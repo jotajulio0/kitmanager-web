@@ -1,0 +1,42 @@
+.km-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.2rem 0.625rem;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.km-pill--success {
+  background-color: var(--km-status-success-bg);
+  color: var(--km-status-success-text);
+  border-color: var(--km-status-success-border);
+}
+
+.km-pill--info {
+  background-color: var(--km-status-info-bg);
+  color: var(--km-status-info-text);
+  border-color: var(--km-status-info-border);
+}
+
+.km-pill--warning {
+  background-color: var(--km-status-warning-bg);
+  color: var(--km-status-warning-text);
+  border-color: var(--km-status-warning-border);
+}
+
+.km-pill--danger {
+  background-color: var(--km-status-danger-bg);
+  color: var(--km-status-danger-text);
+  border-color: var(--km-status-danger-border);
+}
+
+.km-pill--neutral {
+  background-color: var(--km-status-neutral-bg);
+  color: var(--km-status-neutral-text);
+  border-color: var(--km-status-neutral-border);
+}

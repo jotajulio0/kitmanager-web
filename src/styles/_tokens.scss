@@ -1,0 +1,81 @@
+:root {
+  /* Surfaces & Canvas (Crisp White / Aura Noir Light) */
+  --km-bg-canvas: #f8fafc;
+  --km-bg-surface: #ffffff;
+  --km-bg-subtle: #f1f5f9;
+
+  /* Borders */
+  --km-border-subtle: #e2e8f0;
+  --km-border-strong: #cbd5e1;
+
+  /* Typography Colors */
+  --km-text-primary: #0f172a;
+  --km-text-secondary: #475569;
+  --km-text-muted: #64748b;
+
+  /* Radii */
+  --km-radius-sm: 6px;
+  --km-radius-md: 8px;
+  --km-radius-lg: 12px;
+
+  /* Shell Dimensions */
+  --km-sidebar-width: 260px;
+  --km-topbar-height: 64px;
+
+  /* Semantic Pastel Status Tokens */
+  --km-status-success-bg: #ecfdf5;
+  --km-status-success-text: #047857;
+  --km-status-success-border: #a7f3d0;
+
+  --km-status-info-bg: #f0f9ff;
+  --km-status-info-text: #0369a1;
+  --km-status-info-border: #bae6fd;
+
+  --km-status-warning-bg: #fffbeb;
+  --km-status-warning-text: #b45309;
+  --km-status-warning-border: #fde68a;
+
+  --km-status-danger-bg: #fef2f2;
+  --km-status-danger-text: #b91c1c;
+  --km-status-danger-border: #fecaca;
+
+  --km-status-neutral-bg: #f1f5f9;
+  --km-status-neutral-text: #334155;
+  --km-status-neutral-border: #e2e8f0;
+}
+
+/*
+ * Future Dark Theme Placeholder (activated via `.km-dark` on <html>)
+ * Keep in sync with `KitManagerPreset` darkModeSelector: '.km-dark'.
+ *
+ * .km-dark {
+ *   --km-bg-canvas: #09090b;
+ *   --km-bg-surface: #18181b;
+ *   --km-bg-subtle: #27272a;
+ *   --km-border-subtle: #27272a;
+ *   --km-border-strong: #3f3f46;
+ *   --km-text-primary: #fafafa;
+ *   --km-text-secondary: #d4d4d8;
+ *   --km-text-muted: #a1a1aa;
+ *
+ *   --km-status-success-bg: rgba(16, 185, 129, 0.14);
+ *   --km-status-success-text: #6ee7b7;
+ *   --km-status-success-border: rgba(16, 185, 129, 0.3);
+ *
+ *   --km-status-info-bg: rgba(14, 165, 233, 0.14);
+ *   --km-status-info-text: #7dd3fc;
+ *   --km-status-info-border: rgba(14, 165, 233, 0.3);
+ *
+ *   --km-status-warning-bg: rgba(245, 158, 11, 0.14);
+ *   --km-status-warning-text: #fcd34d;
+ *   --km-status-warning-border: rgba(245, 158, 11, 0.3);
+ *
+ *   --km-status-danger-bg: rgba(239, 68, 68, 0.14);
+ *   --km-status-danger-text: #fca5a5;
+ *   --km-status-danger-border: rgba(239, 68, 68, 0.3);
+ *
+ *   --km-status-neutral-bg: #27272a;
+ *   --km-status-neutral-text: #e4e4e7;
+ *   --km-status-neutral-border: #3f3f46;
+ * }
+ */

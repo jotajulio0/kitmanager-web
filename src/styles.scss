@@ -1,0 +1,19 @@
+@use 'styles/tokens';
+@use 'styles/typography';
+@use 'styles/layout';
+@use 'styles/badges';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--km-bg-canvas);
+  color: var(--km-text-primary);
+}
