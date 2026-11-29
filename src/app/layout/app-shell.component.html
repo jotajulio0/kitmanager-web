@@ -1,0 +1,205 @@
+<div class="km-shell" [class.km-shell--collapsed]="sidebarCollapsed()">
+  <!-- Desktop Left Sidebar -->
+  <aside class="km-sidebar" aria-label="Navegação principal">
+    <div class="km-sidebar__brand">
+      <a class="km-brand-link" routerLink="/dashboard">
+        <span class="km-brand-mark" aria-hidden="true">
+          <i class="pi pi-home"></i>
+        </span>
+        @if (!sidebarCollapsed()) {
+          <span class="km-brand-text">KitnetManager</span>
+        }
+      </a>
+    </div>
+
+    <nav class="km-sidebar__nav">
+      @for (item of navItems; track item.route) {
+        <a
+          class="km-nav-link"
+          [routerLink]="item.route"
+          routerLinkActive="km-nav-link--active"
+          [pTooltip]="sidebarCollapsed() ? item.label : ''"
+          tooltipPosition="right"
+        >
+          <i class="km-nav-link__icon" [class]="item.icon" aria-hidden="true"></i>
+          @if (!sidebarCollapsed()) {
+            <span class="km-nav-link__label">{{ item.label }}</span>
+          }
+        </a>
+      }
+    </nav>
+
+    <div class="km-sidebar__bottom">
+      <ng-container *kmHasRole="['ADMIN']">
+        <a
+          class="km-nav-link"
+          routerLink="/settings"
+          routerLinkActive="km-nav-link--active"
+          [pTooltip]="sidebarCollapsed() ? 'Configurações' : ''"
+          tooltipPosition="right"
+        >
+          <i class="km-nav-link__icon pi pi-cog" aria-hidden="true"></i>
+          @if (!sidebarCollapsed()) {
+            <span class="km-nav-link__label">Configurações</span>
+          }
+        </a>
+      </ng-container>
+
+      <div class="km-user-box">
+        <button
+          type="button"
+          class="km-user-trigger"
+          (click)="userMenu.toggle($event)"
+          aria-label="Menu do usuário"
+        >
+          <span class="km-user-avatar" aria-hidden="true">{{ userInitials() }}</span>
+          @if (!sidebarCollapsed()) {
+            <div class="km-user-meta">
+              <span class="km-user-name">{{ authStore.user()?.name }}</span>
+              <km-status-pill [status]="authStore.user()?.role" />
+            </div>
+            <i class="pi pi-ellipsis-v km-user-caret" aria-hidden="true"></i>
+          }
+        </button>
+        <p-menu #userMenu [model]="userMenuItems()" [popup]="true" appendTo="body" />
+      </div>
+    </div>
+  </aside>
+
+  <!-- Mobile Navigation Drawer -->
+  <p-drawer
+    [visible]="mobileDrawerVisible()"
+    (visibleChange)="mobileDrawerVisible.set($event)"
+    position="left"
+    [modal]="true"
+    styleClass="km-mobile-drawer"
+  >
+    <ng-template #header>
+      <div class="km-brand-link">
+        <span class="km-brand-mark" aria-hidden="true">
+          <i class="pi pi-home"></i>
+        </span>
+        <span class="km-brand-text">KitnetManager</span>
+      </div>
+    </ng-template>
+
+    <div class="km-mobile-drawer__body">
+      <nav class="km-sidebar__nav">
+        @for (item of navItems; track item.route) {
+          <a
+            class="km-nav-link"
+            [routerLink]="item.route"
+            routerLinkActive="km-nav-link--active"
+            (click)="closeMobileDrawer()"
+          >
+            <i class="km-nav-link__icon" [class]="item.icon" aria-hidden="true"></i>
+            <span class="km-nav-link__label">{{ item.label }}</span>
+          </a>
+        }
+
+        <ng-container *kmHasRole="['ADMIN']">
+          <a
+            class="km-nav-link"
+            routerLink="/settings"
+            routerLinkActive="km-nav-link--active"
+            (click)="closeMobileDrawer()"
+          >
+            <i class="km-nav-link__icon pi pi-cog" aria-hidden="true"></i>
+            <span class="km-nav-link__label">Configurações</span>
+          </a>
+        </ng-container>
+      </nav>
+
+      <div class="km-mobile-drawer__footer">
+        <div class="km-mobile-user">
+          <span class="km-user-avatar" aria-hidden="true">{{ userInitials() }}</span>
+          <div class="km-user-meta">
+            <span class="km-user-name">{{ authStore.user()?.name }}</span>
+            <km-status-pill [status]="authStore.user()?.role" />
+          </div>
+        </div>
+        <p-button
+          type="button"
+          severity="secondary"
+          label="Sair"
+          icon="pi pi-sign-out"
+          [fluid]="true"
+          (onClick)="logout()"
+        />
+      </div>
+    </div>
+  </p-drawer>
+
+  <!-- Main Column -->
+  <div class="km-shell__main">
+    <header class="km-topbar">
+      <div class="km-topbar__left">
+        <p-button
+          type="button"
+          severity="secondary"
+          [text]="true"
+          icon="pi pi-bars"
+          class="km-mobile-only"
+          ariaLabel="Abrir menu"
+          (onClick)="openMobileDrawer()"
+        />
+        <p-button
+          type="button"
+          severity="secondary"
+          [text]="true"
+          [icon]="sidebarCollapsed() ? 'pi pi-angle-double-right' : 'pi pi-angle-double-left'"
+          class="km-desktop-only"
+          [ariaLabel]="sidebarCollapsed() ? 'Expandir barra lateral' : 'Recolher barra lateral'"
+          (onClick)="toggleSidebarCollapse()"
+        />
+
+        <nav class="km-breadcrumb" aria-label="Localização atual">
+          <span class="km-breadcrumb__root">KitnetManager</span>
+          <i class="pi pi-chevron-right km-breadcrumb__sep" aria-hidden="true"></i>
+          <span class="km-breadcrumb__current">{{ currentSection() }}</span>
+        </nav>
+      </div>
+
+      <div class="km-topbar__right">
+        <label class="km-search-box" aria-label="Busca rápida">
+          <i class="pi pi-search km-search-box__icon" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="search"
+            class="km-search-box__input"
+            placeholder="Buscar unidades, inquilinos, faturas..."
+            [value]="shellAlerts.searchQuery()"
+            (input)="onSearchInput($event)"
+          />
+        </label>
+
+        <button
+          type="button"
+          class="km-alerts-btn"
+          aria-label="Alertas"
+          pTooltip="Alertas do painel"
+          tooltipPosition="bottom"
+          (click)="openAlerts()"
+        >
+          <i class="pi pi-bell" aria-hidden="true"></i>
+          @if (shellAlerts.unreadCount() > 0) {
+            <span class="km-alerts-badge km-numeric">
+              {{ shellAlerts.unreadCount() > 99 ? '99+' : shellAlerts.unreadCount() }}
+            </span>
+          }
+        </button>
+
+        @if (authStore.user()?.organizationName) {
+          <span class="km-org-badge" [title]="authStore.user()?.organizationName">
+            <i class="pi pi-building" aria-hidden="true"></i>
+            <span class="km-org-badge__text">{{ authStore.user()?.organizationName }}</span>
+          </span>
+        }
+      </div>
+    </header>
+
+    <main class="km-shell__content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

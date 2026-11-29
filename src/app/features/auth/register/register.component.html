@@ -1,0 +1,157 @@
+<div class="km-auth-page">
+  <section class="km-auth-card km-auth-card--wide" aria-labelledby="register-heading">
+    <div class="km-auth-brand">
+      <span class="km-auth-brand__mark" aria-hidden="true">
+        <i class="pi pi-home"></i>
+      </span>
+      <span class="km-auth-brand__name">KitnetManager</span>
+    </div>
+
+    <header class="km-auth-header">
+      <h1 id="register-heading" class="km-page-title">Criar conta da organização</h1>
+      <p class="km-page-subtitle">
+        Configure sua carteira de kitnets como pessoa física ou imobiliária.
+      </p>
+    </header>
+
+    @if (serverError(); as error) {
+      <div class="km-auth-error" role="alert">
+        <div class="km-auth-error__title">
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ error.title }}</span>
+        </div>
+        <p class="km-auth-error__detail">{{ error.detail }}</p>
+        @if (error.fieldErrors.length > 0) {
+          <ul class="km-auth-error__list">
+            @for (fieldError of error.fieldErrors; track fieldError.field + fieldError.message) {
+              <li>{{ fieldError.message }}</li>
+            }
+          </ul>
+        }
+      </div>
+    }
+
+    <form class="km-auth-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="km-field">
+        <span class="km-field__label">Tipo de cadastro</span>
+        <p-selectbutton
+          formControlName="documentType"
+          [options]="documentTypeOptions"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+          styleClass="km-doc-toggle"
+        />
+      </div>
+
+      <div class="km-field">
+        <label class="km-field__label" for="reg-org-name">{{ organizationLabel() }}</label>
+        <input
+          id="reg-org-name"
+          pInputText
+          type="text"
+          class="km-field__input"
+          [placeholder]="organizationPlaceholder()"
+          formControlName="organizationName"
+        />
+        @if (isInvalid('organizationName')) {
+          <small class="km-field__error">Informe ao menos 2 caracteres.</small>
+        }
+      </div>
+
+      <div class="km-field">
+        <label class="km-field__label" for="reg-document">{{ documentLabel() }}</label>
+        <input
+          id="reg-document"
+          pInputText
+          type="text"
+          inputmode="numeric"
+          class="km-field__input km-numeric"
+          [placeholder]="documentPlaceholder()"
+          [attr.maxlength]="documentMaxLength()"
+          formControlName="document"
+          (blur)="onDocumentBlur()"
+        />
+        @if (isInvalid('document')) {
+          <small class="km-field__error">
+            @if (form.controls.document.hasError('required')) {
+              Informe o {{ documentLabel() }}.
+            } @else {
+              {{ documentLabel() }} inválido. Verifique os dígitos informados.
+            }
+          </small>
+        }
+      </div>
+
+      <div class="km-field">
+        <label class="km-field__label" for="reg-admin-name">Nome do administrador</label>
+        <input
+          id="reg-admin-name"
+          pInputText
+          type="text"
+          autocomplete="name"
+          placeholder="Seu nome completo"
+          class="km-field__input"
+          formControlName="adminName"
+        />
+        @if (isInvalid('adminName')) {
+          <small class="km-field__error">Informe seu nome completo (mínimo 2 caracteres).</small>
+        }
+      </div>
+
+      <div class="km-field">
+        <label class="km-field__label" for="reg-email">E-mail de acesso</label>
+        <input
+          id="reg-email"
+          pInputText
+          type="email"
+          autocomplete="email"
+          placeholder="voce@empresa.com.br"
+          class="km-field__input"
+          formControlName="email"
+        />
+        @if (isInvalid('email')) {
+          <small class="km-field__error">Informe um e-mail válido.</small>
+        }
+      </div>
+
+      <div class="km-field">
+        <label class="km-field__label" for="reg-password">Senha</label>
+        <p-password
+          inputId="reg-password"
+          formControlName="password"
+          [toggleMask]="true"
+          [fluid]="true"
+          placeholder="Mínimo 8 caracteres com letras e números"
+          autocomplete="new-password"
+          promptLabel="Crie uma senha forte"
+          weakLabel="Fraca"
+          mediumLabel="Média"
+          strongLabel="Forte"
+        />
+        @if (isInvalid('password')) {
+          <small class="km-field__error">
+            A senha deve ter ao menos 8 caracteres, incluindo letras e números.
+          </small>
+        } @else {
+          <small class="km-field__hint">Use ao menos 8 caracteres combinando letras e números.</small>
+        }
+      </div>
+
+      <p-button
+        type="submit"
+        label="Criar conta"
+        icon="pi pi-check"
+        [fluid]="true"
+        class="km-auth-submit"
+        [loading]="submitting()"
+        [disabled]="submitting()"
+      />
+    </form>
+
+    <footer class="km-auth-footer">
+      Já possui uma conta?
+      <a class="km-auth-footer__link" routerLink="/login">Entrar</a>
+    </footer>
+  </section>
+</div>

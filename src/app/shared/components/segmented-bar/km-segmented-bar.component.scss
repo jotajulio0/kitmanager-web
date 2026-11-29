@@ -1,0 +1,53 @@
+.km-segmented-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.km-segmented-bar__track {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+  height: 0.625rem;
+  border-radius: 9999px;
+  overflow: hidden;
+  background-color: var(--km-bg-subtle);
+}
+
+.km-segmented-bar__segment {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.25s ease;
+}
+
+.km-segmented-bar__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.km-segmented-bar__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.km-segmented-bar__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.km-segmented-bar__legend-label {
+  color: var(--km-text-secondary);
+}
+
+.km-segmented-bar__legend-value {
+  font-weight: 600;
+  color: var(--km-text-primary);
+}
