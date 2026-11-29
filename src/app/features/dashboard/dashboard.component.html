@@ -1,0 +1,286 @@
+<div class="km-page">
+  <km-page-header
+    title="Visão Geral"
+    subtitle="Acompanhe ocupação, fluxo de recebimentos e pendências da sua carteira."
+  />
+
+  <!-- Controls Bar: Period Toggle (Left) + Primary Actions (Right) -->
+  <section class="km-dashboard-toolbar" aria-label="Filtros e ações rápidas">
+    <p-selectbutton
+      [ngModel]="period()"
+      (ngModelChange)="onPeriodChange($event)"
+      [options]="periodOptions"
+      optionLabel="label"
+      optionValue="value"
+      [allowEmpty]="false"
+      aria-label="Período do fluxo financeiro"
+    />
+
+    <div class="km-actions-row">
+      <p-button
+        type="button"
+        severity="secondary"
+        icon="pi pi-refresh"
+        label="Atualizar"
+        [loading]="loading()"
+        (onClick)="loadData()"
+      />
+      <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+        <p-button
+          type="button"
+          icon="pi pi-plus"
+          label="Novo Contrato"
+          (onClick)="goToNewLease()"
+        />
+      </ng-container>
+    </div>
+  </section>
+
+  <!-- KPI Cards Row -->
+  <section class="km-kpi-grid" aria-label="Indicadores principais">
+    @if (loading() && !snapshot()) {
+      @for (idx of [1, 2, 3, 4]; track idx) {
+        <div class="km-card km-kpi-skeleton">
+          <div class="km-kpi-skeleton__top">
+            <p-skeleton width="60%" height="0.875rem" />
+            <p-skeleton width="2.25rem" height="2.25rem" borderRadius="8px" />
+          </div>
+          <p-skeleton width="55%" height="1.75rem" />
+          <div class="km-kpi-skeleton__bottom">
+            <p-skeleton width="40%" height="0.75rem" />
+            <p-skeleton width="4.5rem" height="1.25rem" borderRadius="9999px" />
+          </div>
+        </div>
+      }
+    } @else {
+      <km-kpi-card
+        label="Receita Recebida (Mês)"
+        [value]="receivedRevenueFormatted()"
+        icon="pi pi-wallet"
+        tone="success"
+        subtitle="Do previsto no mês"
+        [trendLabel]="collectedPercent() + '% recebido'"
+        trendTone="success"
+      />
+
+      <km-kpi-card
+        label="Saldo Líquido (Mês)"
+        [value]="netCashFlowFormatted()"
+        icon="pi pi-arrow-right-arrow-left"
+        tone="neutral"
+        subtitle="Recebido menos despesas"
+        [trendLabel]="netCashFlowCents() >= 0 ? 'Positivo' : 'Atenção'"
+        [trendTone]="netCashFlowCents() >= 0 ? 'success' : 'warning'"
+      />
+
+      <km-kpi-card
+        label="Taxa de Ocupação"
+        [value]="occupancyPercent() + '%'"
+        icon="pi pi-building"
+        tone="info"
+        subtitle="Carteira atual"
+        [trendLabel]="occupancyRatioLabel()"
+        trendTone="info"
+      />
+
+      <km-kpi-card
+        label="Inadimplência"
+        [value]="overdueFormatted()"
+        icon="pi pi-shield"
+        [tone]="overdueCents() > 0 ? 'danger' : 'success'"
+        subtitle="Faturas vencidas"
+        [trendLabel]="overdueCents() > 0 ? 'Em atraso' : 'Em dia'"
+        [trendTone]="overdueCents() > 0 ? 'danger' : 'success'"
+      />
+    }
+  </section>
+
+  <!-- Empty Portfolio Onboarding CTA -->
+  @if (!loading() && isEmptyPortfolio()) {
+    <km-empty-state
+      icon="pi pi-building"
+      title="Comece cadastrando seu primeiro empreendimento"
+      description="Ainda não há kitnets, contratos ou faturas registrados nesta organização. Cadastre seu primeiro imóvel para acompanhar ocupação e fluxo financeiro aqui."
+    >
+      <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+        <p-button
+          type="button"
+          icon="pi pi-plus"
+          label="Cadastrar empreendimento"
+          (onClick)="goToProperties()"
+        />
+      </ng-container>
+    </km-empty-state>
+  } @else {
+    <!-- Interactive Stacked Bar Chart Card -->
+    <section class="km-card km-chart-card" aria-label="Fluxo Financeiro">
+      <header class="km-card-head">
+        <div>
+          <h2 class="km-section-title">Fluxo Financeiro</h2>
+          <p class="km-page-subtitle">{{ periodSubtitle() }} · Clique em uma barra para filtrar faturas</p>
+        </div>
+
+        <div class="km-chart-legend" role="group" aria-label="Alternar séries do gráfico">
+          @for (item of legendItems(); track item.key) {
+            <button
+              type="button"
+              class="km-legend-btn"
+              [class.km-legend-btn--muted]="isSeriesHidden(item.key)"
+              [attr.aria-pressed]="!isSeriesHidden(item.key)"
+              (click)="toggleSeries(item.key)"
+            >
+              <span
+                class="km-legend-dot"
+                [style.background-color]="item.color"
+                aria-hidden="true"
+              ></span>
+              <span>{{ item.label }}</span>
+            </button>
+          }
+        </div>
+      </header>
+
+      @if (loading() && !snapshot()) {
+        <p-skeleton width="100%" height="280px" borderRadius="8px" />
+      } @else {
+        <div class="km-chart-container">
+          <p-chart
+            type="bar"
+            [data]="chartData()"
+            [options]="chartOptions()"
+            height="280px"
+            ariaLabel="Gráfico de fluxo financeiro"
+            (onDataSelect)="onChartSelect($event)"
+          />
+        </div>
+      }
+    </section>
+
+    <!-- Bottom Split Grid (68% Recent Invoices / 32% Unit Distribution) -->
+    <section class="km-dashboard-split">
+      <!-- Left Card: Recent Invoices -->
+      <article class="km-card km-invoices-card">
+        <header class="km-card-head">
+          <div>
+            <h2 class="km-section-title">Faturas Recentes</h2>
+            <p class="km-page-subtitle">Clique em uma fatura para abrir detalhes e cobrança</p>
+          </div>
+          <km-status-pill
+            [label]="pendingInvoicesCount() + ' pendentes'"
+            [tone]="pendingInvoicesCount() > 0 ? 'warning' : 'success'"
+          />
+        </header>
+
+        @if (loading() && !snapshot()) {
+          <div class="km-table-skeleton">
+            @for (row of [1, 2, 3, 4, 5]; track row) {
+              <p-skeleton width="100%" height="2.25rem" />
+            }
+          </div>
+        } @else if (recentInvoices().length === 0) {
+          <km-empty-state
+            icon="pi pi-receipt"
+            title="Nenhuma fatura emitida"
+            description="Quando os contratos estiverem ativos, as cobranças mensais aparecerão listadas aqui."
+          />
+        } @else {
+          <p-table
+            [value]="recentInvoices()"
+            [paginator]="true"
+            [rows]="5"
+            [rowsPerPageOptions]="[5, 10]"
+            [rowHover]="true"
+            styleClass="km-recent-table"
+          >
+            <ng-template #header>
+              <tr>
+                <th>Unidade / Inquilino</th>
+                <th>Referência</th>
+                <th>Vencimento</th>
+                <th>Status</th>
+                <th class="km-col-right">Valor</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-row>
+              <tr class="km-clickable-row" (click)="openInvoice(row)">
+                <td>
+                  <div class="km-invoice-entity">
+                    <strong class="km-invoice-entity__unit">{{ row.unitLabel }}</strong>
+                    <span class="km-invoice-entity__tenant">{{ row.tenantName }}</span>
+                  </div>
+                </td>
+                <td class="km-numeric">{{ row.referenceMonth | date: 'MM/yyyy' }}</td>
+                <td class="km-numeric">{{ row.dueDate | date: 'dd/MM/yyyy' }}</td>
+                <td>
+                  <km-status-pill [status]="row.status" />
+                </td>
+                <td class="km-col-right km-numeric km-amount-cell">
+                  {{ row.amountCents | centsToBrl }}
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+      </article>
+
+      <!-- Right Card: Unit Distribution -->
+      <article class="km-card km-distribution-card">
+        <header class="km-card-head">
+          <div>
+            <h2 class="km-section-title">Distribuição das Kitnets</h2>
+            <p class="km-page-subtitle">Panorama atual das unidades</p>
+          </div>
+          <km-status-pill [label]="occupancyPercent() + '% ocupação'" tone="info" />
+        </header>
+
+        @if (loading() && !snapshot()) {
+          <div class="km-table-skeleton">
+            <p-skeleton width="45%" height="2rem" />
+            <p-skeleton width="100%" height="0.75rem" borderRadius="9999px" />
+            <p-skeleton width="100%" height="1.75rem" />
+            <p-skeleton width="100%" height="1.75rem" />
+          </div>
+        } @else {
+          <div class="km-distribution-headline">
+            <span class="km-kpi-value km-numeric">{{ summary()?.units?.total ?? 0 }}</span>
+            <span class="km-distribution-headline__label">unidades cadastradas</span>
+          </div>
+
+          <km-segmented-bar
+            [segments]="unitBarSegments()"
+            [showLegend]="false"
+            ariaLabel="Proporção de status das kitnets"
+          />
+
+          <ul class="km-distribution-list">
+            @for (row of unitDistribution(); track row.key) {
+              <li class="km-distribution-row">
+                <div class="km-distribution-row__left">
+                  <span
+                    class="km-legend-dot"
+                    [style.background-color]="row.color"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="km-distribution-row__label">{{ row.label }}</span>
+                  <span class="km-distribution-row__pct km-numeric">{{ row.percent }}%</span>
+                </div>
+                <strong class="km-distribution-row__count km-numeric">{{ row.count }}</strong>
+              </li>
+            }
+          </ul>
+
+          <div class="km-distribution-footer">
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              [fluid]="true"
+              label="Ver empreendimentos →"
+              (onClick)="goToProperties()"
+            />
+          </div>
+        }
+      </article>
+    </section>
+  }
+</div>

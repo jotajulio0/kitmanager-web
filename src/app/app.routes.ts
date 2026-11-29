@@ -32,13 +32,11 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () =>
-          import('./features/placeholder/section-placeholder.component').then(
-            (m) => m.SectionPlaceholderComponent
-          ),
-        title: 'Dashboard — KitnetManager',
+          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+        title: 'Visão Geral — KitnetManager',
         data: {
-          sectionTitle: 'Dashboard',
-          sectionSubtitle: 'Visão consolidada de ocupação, receita e alertas.',
+          sectionTitle: 'Visão Geral',
+          sectionSubtitle: 'Acompanhe ocupação, fluxo de recebimentos e pendências da sua carteira.',
           sectionIcon: 'pi pi-th-large',
         },
       },
@@ -82,7 +80,7 @@ export const routes: Routes = [
         },
       },
       {
-        path: 'invoices',
+        path: 'billing/invoices',
         loadComponent: () =>
           import('./features/placeholder/section-placeholder.component').then(
             (m) => m.SectionPlaceholderComponent
@@ -93,6 +91,11 @@ export const routes: Routes = [
           sectionSubtitle: 'Cobranças mensais, baixas, Pix e boletos.',
           sectionIcon: 'pi pi-receipt',
         },
+      },
+      {
+        path: 'invoices',
+        redirectTo: 'billing/invoices',
+        pathMatch: 'full',
       },
       {
         path: 'expenses',

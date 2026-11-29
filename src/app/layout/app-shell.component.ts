@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,12 +20,15 @@ import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
 import { InputTextModule } from 'primeng/inputtext';
 import { MenuModule } from 'primeng/menu';
+import { Popover, PopoverModule } from 'primeng/popover';
 import { TooltipModule } from 'primeng/tooltip';
 import { filter, map, startWith } from 'rxjs';
 import { AuthStore } from '../core/auth/auth.store';
+import { DashboardAlertsStore } from '../core/state/dashboard-alerts.store';
 import { ShellAlertsStore } from '../core/state/shell-alerts.store';
 import { KmStatusPillComponent } from '../shared/components/status-pill/km-status-pill.component';
 import { HasRoleDirective } from '../shared/directives/has-role.directive';
+import { CentsToBrlPipe } from '../shared/pipes/cents-to-brl.pipe';
 
 interface NavItem {
   label: string;
@@ -37,7 +41,7 @@ const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   { label: 'Empreendimentos', icon: 'pi pi-building', route: '/properties' },
   { label: 'Inquilinos', icon: 'pi pi-users', route: '/tenants' },
   { label: 'Contratos', icon: 'pi pi-file-edit', route: '/leases' },
-  { label: 'Faturas', icon: 'pi pi-receipt', route: '/invoices' },
+  { label: 'Faturas', icon: 'pi pi-receipt', route: '/billing/invoices' },
   { label: 'Despesas', icon: 'pi pi-wallet', route: '/expenses' },
   { label: 'Manutenção', icon: 'pi pi-wrench', route: '/maintenance' },
 ];
@@ -45,6 +49,7 @@ const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
 @Component({
   selector: 'km-app-shell',
   imports: [
+    DatePipe,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -52,9 +57,11 @@ const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
     DrawerModule,
     InputTextModule,
     MenuModule,
+    PopoverModule,
     TooltipModule,
     HasRoleDirective,
     KmStatusPillComponent,
+    CentsToBrlPipe,
   ],
   templateUrl: './app-shell.component.html',
   styleUrl: './app-shell.component.scss',
@@ -65,6 +72,7 @@ export class AppShellComponent {
   private readonly activatedRoute = inject(ActivatedRoute);
   protected readonly authStore = inject(AuthStore);
   protected readonly shellAlerts = inject(ShellAlertsStore);
+  protected readonly dashboardAlerts = inject(DashboardAlertsStore);
 
   protected readonly navItems = PRIMARY_NAV_ITEMS;
   protected readonly sidebarCollapsed = signal(false);
@@ -134,12 +142,26 @@ export class AppShellComponent {
     this.shellAlerts.setSearchQuery(target?.value ?? '');
   }
 
-  protected openAlerts(): void {
-    void this.router.navigate(['/dashboard'], { fragment: 'alerts' });
+  protected toggleAlertsPopover(event: Event, popover: Popover): void {
+    popover.toggle(event);
+    if (!this.dashboardAlerts.loaded()) {
+      this.dashboardAlerts.refresh();
+    }
+  }
+
+  protected navigateToInvoiceAlert(invoiceId: string, popover: Popover): void {
+    popover.hide();
+    void this.router.navigate(['/billing/invoices'], { queryParams: { invoiceId } });
+  }
+
+  protected navigateToLeaseAlert(leaseId: string, popover: Popover): void {
+    popover.hide();
+    void this.router.navigate(['/leases'], { queryParams: { leaseId } });
   }
 
   protected logout(): void {
     this.closeMobileDrawer();
+    this.dashboardAlerts.clear();
     this.authStore.logout().subscribe();
   }
 

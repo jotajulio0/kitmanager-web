@@ -19,4 +19,19 @@ export type RegisterRequest = ApiSchemas['RegisterRequest'];
 export type AuthResponse = ApiSchemas['AuthResponse'];
 export type UserSummary = ApiSchemas['UserSummary'];
 export type OrganizationSummary = ApiSchemas['OrganizationSummary'];
+
 export type DashboardSummaryResponse = ApiSchemas['DashboardSummaryResponse'];
+export type UnitMetrics = ApiSchemas['UnitMetrics'];
+export type FinancialSummary = ApiSchemas['FinancialSummary'];
+export type DashboardAlerts = ApiSchemas['DashboardAlerts'];
+export type LeaseAlert = ApiSchemas['LeaseAlert'];
+export type InvoiceAlert = ApiSchemas['InvoiceAlert'];
+
+export type InvoiceResponse = ApiSchemas['InvoiceResponse'];
+export type ListInvoicesResponse = ApiSchemas['ListInvoicesResponse'];
+export type ExpenseResponse = ApiSchemas['ExpenseResponse'];
+export type ListExpensesResponse = ApiSchemas['ListExpensesResponse'];
+export type UnitResponse = ApiSchemas['UnitResponse'];
+export type ListUnitsResponse = ApiSchemas['ListUnitsResponse'];
+export type TenantResponse = ApiSchemas['TenantResponse'];
+export type ListTenantsResponse = ApiSchemas['ListTenantsResponse'];

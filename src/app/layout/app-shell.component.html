@@ -179,15 +179,93 @@
           aria-label="Alertas"
           pTooltip="Alertas do painel"
           tooltipPosition="bottom"
-          (click)="openAlerts()"
+          (click)="toggleAlertsPopover($event, alertsPopover)"
         >
           <i class="pi pi-bell" aria-hidden="true"></i>
-          @if (shellAlerts.unreadCount() > 0) {
+          @if (dashboardAlerts.totalCount() > 0) {
             <span class="km-alerts-badge km-numeric">
-              {{ shellAlerts.unreadCount() > 99 ? '99+' : shellAlerts.unreadCount() }}
+              {{ dashboardAlerts.totalCount() > 99 ? '99+' : dashboardAlerts.totalCount() }}
             </span>
           }
         </button>
+
+        <p-popover #alertsPopover appendTo="body">
+          <div class="km-alerts-panel">
+            <div class="km-alerts-panel__header">
+              <strong class="km-alerts-panel__title">Alertas da Carteira</strong>
+              <km-status-pill
+                [label]="dashboardAlerts.totalCount() + ' pendentes'"
+                [tone]="dashboardAlerts.hasAlerts() ? 'warning' : 'success'"
+              />
+            </div>
+
+            @if (!dashboardAlerts.hasAlerts()) {
+              <p class="km-alerts-panel__empty">
+                Nenhum vencimento ou reajuste próximo. Tudo em dia!
+              </p>
+            } @else {
+              <div class="km-alerts-panel__list">
+                @if (dashboardAlerts.upcomingDueInvoices().length > 0) {
+                  <span class="km-alerts-group-label">Faturas vencendo (7 dias)</span>
+                  @for (inv of dashboardAlerts.upcomingDueInvoices(); track inv.invoice_id) {
+                    <button
+                      type="button"
+                      class="km-alert-item"
+                      (click)="navigateToInvoiceAlert(inv.invoice_id, alertsPopover)"
+                    >
+                      <div class="km-alert-item__top">
+                        <strong>{{ inv.unit_identifier }} · {{ inv.tenant_name }}</strong>
+                        <span class="km-numeric">{{ inv.total_amount_cents | centsToBrl }}</span>
+                      </div>
+                      <span class="km-alert-item__meta">
+                        Vence em {{ inv.due_date | date: 'dd/MM/yyyy' }}
+                        ({{ inv.days_until_due === 0 ? 'hoje' : 'em ' + inv.days_until_due + 'd' }})
+                      </span>
+                    </button>
+                  }
+                }
+
+                @if (dashboardAlerts.expiringLeases().length > 0) {
+                  <span class="km-alerts-group-label">Contratos vencendo (60 dias)</span>
+                  @for (lease of dashboardAlerts.expiringLeases(); track lease.lease_id) {
+                    <button
+                      type="button"
+                      class="km-alert-item"
+                      (click)="navigateToLeaseAlert(lease.lease_id, alertsPopover)"
+                    >
+                      <div class="km-alert-item__top">
+                        <strong>{{ lease.unit_identifier }} · {{ lease.tenant_name }}</strong>
+                        <km-status-pill [label]="lease.days_remaining + 'd'" tone="warning" />
+                      </div>
+                      <span class="km-alert-item__meta">
+                        Término em {{ lease.target_date | date: 'dd/MM/yyyy' }}
+                      </span>
+                    </button>
+                  }
+                }
+
+                @if (dashboardAlerts.readjustmentDueLeases().length > 0) {
+                  <span class="km-alerts-group-label">Reajustes próximos (60 dias)</span>
+                  @for (lease of dashboardAlerts.readjustmentDueLeases(); track lease.lease_id) {
+                    <button
+                      type="button"
+                      class="km-alert-item"
+                      (click)="navigateToLeaseAlert(lease.lease_id, alertsPopover)"
+                    >
+                      <div class="km-alert-item__top">
+                        <strong>{{ lease.unit_identifier }} · {{ lease.tenant_name }}</strong>
+                        <km-status-pill [label]="lease.readjustment_index" tone="info" />
+                      </div>
+                      <span class="km-alert-item__meta">
+                        Data base {{ lease.target_date | date: 'dd/MM/yyyy' }} ({{ lease.days_remaining }}d)
+                      </span>
+                    </button>
+                  }
+                }
+              </div>
+            }
+          </div>
+        </p-popover>
 
         @if (authStore.user()?.organizationName) {
           <span class="km-org-badge" [title]="authStore.user()?.organizationName">
