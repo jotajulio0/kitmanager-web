@@ -1,0 +1,377 @@
+<div class="km-master-detail">
+  <!-- Left Column: Properties List (~300px) -->
+  <aside class="km-master-pane" aria-label="Lista de empreendimentos">
+    <div class="km-master-pane__header">
+      <div class="km-master-pane__title-row">
+        <h1 class="km-section-title">Empreendimentos</h1>
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <p-button
+            type="button"
+            size="small"
+            icon="pi pi-plus"
+            label="Empreendimento"
+            (onClick)="openNewPropertyDialog()"
+          />
+        </ng-container>
+      </div>
+
+      <label class="km-pane-search" aria-label="Buscar empreendimentos">
+        <i class="pi pi-search km-pane-search__icon" aria-hidden="true"></i>
+        <input
+          pInputText
+          type="search"
+          class="km-pane-search__input"
+          placeholder="Buscar por nome, bairro ou cidade..."
+          [ngModel]="propertySearch()"
+          (ngModelChange)="propertySearch.set($event)"
+        />
+      </label>
+    </div>
+
+    <div class="km-master-pane__list">
+      @if (loading()) {
+        @for (item of [1, 2, 3, 4]; track item) {
+          <div class="km-list-skeleton">
+            <p-skeleton width="70%" height="0.95rem" />
+            <p-skeleton width="50%" height="0.75rem" />
+          </div>
+        }
+      } @else if (filteredProperties().length === 0) {
+        <p class="km-pane-empty">Nenhum empreendimento encontrado.</p>
+      } @else {
+        @for (prop of filteredProperties(); track prop.id) {
+          <button
+            type="button"
+            class="km-property-item"
+            [class.km-property-item--active]="selectedPropertyId() === prop.id"
+            (click)="selectProperty(prop)"
+          >
+            <div class="km-property-item__top">
+              <strong class="km-property-item__name">{{ prop.name }}</strong>
+              <span class="km-pill km-pill--neutral km-numeric">
+                {{ getUnitCount(prop.id) }}
+              </span>
+            </div>
+            <span class="km-property-item__meta">
+              {{ prop.neighborhood }} · {{ prop.city }}/{{ prop.state }}
+            </span>
+          </button>
+        }
+      }
+    </div>
+  </aside>
+
+  <!-- Right Workspace: Selected Property & Visual Kitnet Grid -->
+  <section class="km-detail-pane">
+    @if (loading()) {
+      <div class="km-detail-loading">
+        <p-skeleton width="40%" height="1.5rem" />
+        <p-skeleton width="65%" height="0.875rem" />
+        <div class="km-units-grid">
+          @for (card of [1, 2, 3]; track card) {
+            <p-skeleton width="100%" height="160px" borderRadius="12px" />
+          }
+        </div>
+      </div>
+    } @else if (!selectedProperty()) {
+      <km-empty-state
+        icon="pi pi-building"
+        title="Nenhum empreendimento cadastrado"
+        description="Cadastre seu primeiro prédio ou conjunto de kitnets para começar a organizar unidades e vistorias."
+      >
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <p-button
+            type="button"
+            icon="pi pi-plus"
+            label="Novo Empreendimento"
+            (onClick)="openNewPropertyDialog()"
+          />
+        </ng-container>
+      </km-empty-state>
+    } @else {
+      @let prop = selectedProperty()!;
+
+      <header class="km-detail-header">
+        <div>
+          <h2 class="km-page-title">{{ prop.name }}</h2>
+          <p class="km-page-subtitle">
+            {{ prop.street }}, {{ prop.number }}
+            @if (prop.complement) {
+              — {{ prop.complement }}
+            }
+            · {{ prop.neighborhood }}, {{ prop.city }}/{{ prop.state }} · CEP {{ prop.zip_code }}
+          </p>
+          @if (prop.notes) {
+            <p class="km-property-notes">{{ prop.notes }}</p>
+          }
+        </div>
+
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <div class="km-actions-row">
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-pencil"
+              label="Editar"
+              (onClick)="openEditPropertyDialog(prop)"
+            />
+            <p-button
+              type="button"
+              severity="danger"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-trash"
+              label="Excluir"
+              (onClick)="confirmDeleteProperty(prop)"
+            />
+          </div>
+        </ng-container>
+      </header>
+
+      <hr class="km-divider" />
+
+      <div class="km-units-toolbar">
+        <p-selectbutton
+          [ngModel]="unitStatusFilter()"
+          (ngModelChange)="unitStatusFilter.set($event)"
+          [options]="statusFilterOptions"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+          aria-label="Filtrar unidades por status"
+        />
+
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <p-button
+            type="button"
+            icon="pi pi-plus"
+            label="Nova Kitnet"
+            (onClick)="openNewUnitDialog()"
+          />
+        </ng-container>
+      </div>
+
+      @if (selectedPropertyUnits().length === 0) {
+        <km-empty-state
+          icon="pi pi-home"
+          title="Nenhuma kitnet encontrada"
+          description="Ajuste o filtro acima ou cadastre uma nova unidade neste empreendimento."
+        >
+          <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+            <p-button
+              type="button"
+              icon="pi pi-plus"
+              label="Nova Kitnet"
+              (onClick)="openNewUnitDialog()"
+            />
+          </ng-container>
+        </km-empty-state>
+      } @else {
+        <div class="km-units-grid">
+          @for (unit of selectedPropertyUnits(); track unit.id) {
+            <article class="km-card km-unit-card" (click)="openUnitDrawer(unit)">
+              <div class="km-unit-card__top">
+                <strong class="km-unit-card__title">{{ unit.identifier }}</strong>
+                <km-status-pill [status]="unit.status" />
+              </div>
+
+              <div class="km-unit-card__tags">
+                <span class="km-unit-meta-chip km-numeric">
+                  <i class="pi pi-arrows-alt" aria-hidden="true"></i>
+                  {{ unit.area_sqm }} m²
+                </span>
+                @if (unit.is_furnished) {
+                  <span class="km-pill km-pill--info">Mobiliada</span>
+                }
+              </div>
+
+              <div class="km-unit-card__pricing">
+                <div>
+                  <span class="km-unit-card__label">Aluguel base</span>
+                  <strong class="km-unit-card__price km-numeric">
+                    {{ unit.base_rent_cents | centsToBrl }}
+                  </strong>
+                </div>
+                <div>
+                  <span class="km-unit-card__label">Condomínio</span>
+                  <span class="km-unit-card__subprice km-numeric">
+                    {{ unit.condo_fee_cents | centsToBrl }}
+                  </span>
+                </div>
+              </div>
+
+              @if (unit.water_meter_code || unit.electricity_meter_code) {
+                <div class="km-unit-card__meters">
+                  @if (unit.water_meter_code) {
+                    <span><i class="pi pi-tint" aria-hidden="true"></i> {{ unit.water_meter_code }}</span>
+                  }
+                  @if (unit.electricity_meter_code) {
+                    <span><i class="pi pi-bolt" aria-hidden="true"></i> {{ unit.electricity_meter_code }}</span>
+                  }
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+    }
+  </section>
+</div>
+
+<!-- Unit Detail & Attachments Right Drawer -->
+<p-drawer
+  [visible]="drawerVisible()"
+  (visibleChange)="drawerVisible.set($event)"
+  position="right"
+  [modal]="true"
+  [style]="{ width: '480px', maxWidth: '95vw' }"
+>
+  @if (selectedUnit(); as unit) {
+    <ng-template #header>
+      <div class="km-drawer-head">
+        <strong>{{ unit.identifier }}</strong>
+        <km-status-pill [status]="unit.status" />
+      </div>
+    </ng-template>
+
+    <div class="km-drawer-body">
+      <div class="km-spec-grid">
+        <div class="km-spec-item">
+          <span class="km-spec-item__label">Aluguel base</span>
+          <strong class="km-numeric">{{ unit.base_rent_cents | centsToBrl }}</strong>
+        </div>
+        <div class="km-spec-item">
+          <span class="km-spec-item__label">Condomínio</span>
+          <strong class="km-numeric">{{ unit.condo_fee_cents | centsToBrl }}</strong>
+        </div>
+        <div class="km-spec-item">
+          <span class="km-spec-item__label">Área</span>
+          <strong class="km-numeric">{{ unit.area_sqm }} m²</strong>
+        </div>
+        <div class="km-spec-item">
+          <span class="km-spec-item__label">Mobília</span>
+          <strong>{{ unit.is_furnished ? 'Mobiliada' : 'Sem mobília' }}</strong>
+        </div>
+        <div class="km-spec-item">
+          <span class="km-spec-item__label">Medidor de água</span>
+          <span>{{ unit.water_meter_code || 'Não informado' }}</span>
+        </div>
+        <div class="km-spec-item">
+          <span class="km-spec-item__label">Medidor de energia</span>
+          <span>{{ unit.electricity_meter_code || 'Não informado' }}</span>
+        </div>
+      </div>
+
+      <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+        <div class="km-actions-row">
+          <p-button
+            type="button"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            icon="pi pi-pencil"
+            label="Editar Kitnet"
+            (onClick)="openEditUnitDialog(unit)"
+          />
+          <p-button
+            type="button"
+            severity="danger"
+            [outlined]="true"
+            size="small"
+            icon="pi pi-trash"
+            label="Excluir"
+            (onClick)="confirmDeleteUnit(unit)"
+          />
+        </div>
+      </ng-container>
+
+      <hr class="km-divider" />
+
+      <section class="km-attachments-section">
+        <h3 class="km-section-title">Vistorias e Anexos</h3>
+        <p class="km-page-subtitle">Fotos de vistoria e documentos privados (máx. 5 MB · JPEG, PNG, WebP ou PDF).</p>
+
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <div class="km-upload-controls">
+            <p-select
+              [ngModel]="uploadCategory()"
+              (ngModelChange)="uploadCategory.set($event)"
+              [options]="attachmentCategoryOptions"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+              appendTo="body"
+            />
+            <label class="km-upload-trigger">
+              <i class="pi pi-upload" aria-hidden="true"></i>
+              <span>{{ uploading() ? 'Enviando...' : 'Enviar arquivo' }}</span>
+              <input
+                type="file"
+                class="km-sr-only"
+                [accept]="allowedAccept"
+                [disabled]="uploading()"
+                (change)="onAttachmentSelected($event)"
+              />
+            </label>
+          </div>
+
+          @if (uploading()) {
+            <p-progressbar [value]="uploadProgress()" [showValue]="true" />
+          }
+
+          @if (uploadError(); as errMsg) {
+            <small class="km-upload-error" role="alert">{{ errMsg }}</small>
+          }
+        </ng-container>
+
+        @if (loadingAttachments()) {
+          <p-skeleton width="100%" height="3.25rem" />
+          <p-skeleton width="100%" height="3.25rem" />
+        } @else if (unitAttachments().length === 0) {
+          <p class="km-pane-empty">Nenhum anexo enviado para esta unidade.</p>
+        } @else {
+          <ul class="km-attachment-list">
+            @for (att of unitAttachments(); track att.id) {
+              <li class="km-attachment-item">
+                <div class="km-attachment-item__info">
+                  <strong class="km-attachment-item__name">{{ att.file_name }}</strong>
+                  <span class="km-attachment-item__meta">
+                    {{ attachmentCategoryLabel(att.category) }} · {{ formatFileSize(att.size_bytes) }} ·
+                    {{ att.created_at | date: 'dd/MM/yyyy' }}
+                  </span>
+                </div>
+                <p-button
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  icon="pi pi-external-link"
+                  label="Visualizar / Baixar"
+                  [loading]="openingAttachmentId() === att.id"
+                  (onClick)="openAttachment(att)"
+                />
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+</p-drawer>
+
+<km-property-form-dialog
+  [visible]="propertyDialogVisible()"
+  [property]="editingProperty()"
+  (visibleChange)="propertyDialogVisible.set($event)"
+  (saved)="onPropertySaved($event)"
+/>
+
+<km-unit-form-dialog
+  [visible]="unitDialogVisible()"
+  [propertyId]="selectedPropertyId()"
+  [unit]="editingUnit()"
+  (visibleChange)="unitDialogVisible.set($event)"
+  (saved)="onUnitSaved($event)"
+/>

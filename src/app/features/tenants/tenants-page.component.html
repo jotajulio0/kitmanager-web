@@ -1,0 +1,432 @@
+<div class="km-tenants-layout">
+  <!-- Left List Pane (~340px) -->
+  <aside class="km-tenants-pane" aria-label="Lista de inquilinos">
+    <div class="km-tenants-pane__header">
+      <div class="km-tenants-pane__title-row">
+        <h1 class="km-section-title">Inquilinos</h1>
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <p-button
+            type="button"
+            size="small"
+            icon="pi pi-plus"
+            label="Novo Inquilino"
+            (onClick)="openNewTenantDialog()"
+          />
+        </ng-container>
+      </div>
+
+      <label class="km-pane-search" aria-label="Buscar inquilino por nome ou CPF">
+        <i class="pi pi-search km-pane-search__icon" aria-hidden="true"></i>
+        <input
+          pInputText
+          type="search"
+          class="km-pane-search__input"
+          placeholder="Buscar por nome ou CPF..."
+          [formControl]="searchControl"
+        />
+      </label>
+    </div>
+
+    <div class="km-tenants-pane__list">
+      @if (loadingList()) {
+        @for (item of [1, 2, 3, 4]; track item) {
+          <div class="km-list-skeleton">
+            <p-skeleton shape="circle" size="2.25rem" />
+            <div class="km-list-skeleton__lines">
+              <p-skeleton width="70%" height="0.875rem" />
+              <p-skeleton width="55%" height="0.75rem" />
+            </div>
+          </div>
+        }
+      } @else if (tenants().length === 0) {
+        <p class="km-pane-empty">Nenhum inquilino encontrado.</p>
+      } @else {
+        @for (tenant of tenants(); track tenant.id) {
+          <button
+            type="button"
+            class="km-tenant-item"
+            [class.km-tenant-item--active]="selectedTenantId() === tenant.id"
+            (click)="selectTenant(tenant)"
+          >
+            <span class="km-tenant-avatar" aria-hidden="true">
+              {{ getInitials(tenant.full_name) }}
+            </span>
+            <div class="km-tenant-item__body">
+              <div class="km-tenant-item__top">
+                <strong class="km-tenant-item__name">{{ tenant.full_name }}</strong>
+                @if (tenant.anonymized_at) {
+                  <km-status-pill label="Anonimizado" tone="neutral" />
+                }
+              </div>
+              <span class="km-tenant-item__meta km-numeric">
+                {{ tenant.cpf | cpfCnpj }} · {{ tenant.phone | phoneBr }}
+              </span>
+            </div>
+          </button>
+        }
+      }
+    </div>
+  </aside>
+
+  <!-- Right Detail Workspace -->
+  <section class="km-tenant-workspace">
+    @if (loadingList() && !selectedTenant()) {
+      <p-skeleton width="45%" height="1.75rem" />
+      <p-skeleton width="100%" height="200px" borderRadius="12px" />
+    } @else if (!selectedTenant()) {
+      <km-empty-state
+        icon="pi pi-users"
+        title="Nenhum inquilino cadastrado"
+        description="Cadastre locatários para vincular contratos, acompanhar pontualidade e armazenar documentos privados."
+      >
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <p-button
+            type="button"
+            icon="pi pi-plus"
+            label="Novo Inquilino"
+            (onClick)="openNewTenantDialog()"
+          />
+        </ng-container>
+      </km-empty-state>
+    } @else {
+      @let tenant = selectedTenant()!;
+
+      <header class="km-tenant-header">
+        <div class="km-tenant-identity">
+          <span class="km-tenant-avatar km-tenant-avatar--lg" aria-hidden="true">
+            {{ getInitials(tenant.full_name) }}
+          </span>
+          <div>
+            <div class="km-tenant-title-row">
+              <h2 class="km-page-title">{{ tenant.full_name }}</h2>
+              @if (tenant.anonymized_at) {
+                <km-status-pill label="Anonimizado (LGPD)" tone="neutral" />
+              }
+            </div>
+            <p class="km-page-subtitle km-numeric">
+              CPF {{ tenant.cpf | cpfCnpj }} · {{ tenant.phone | phoneBr }}
+            </p>
+          </div>
+        </div>
+
+        <div class="km-actions-row">
+          @if (!tenant.anonymized_at && tenant.phone) {
+            <a
+              class="km-whatsapp-link"
+              [href]="getWhatsAppUrl(tenant)"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <i class="pi pi-whatsapp" aria-hidden="true"></i>
+              <span>WhatsApp</span>
+            </a>
+          }
+
+          <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+            @if (!tenant.anonymized_at) {
+              <p-button
+                type="button"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                icon="pi pi-pencil"
+                label="Editar"
+                (onClick)="openEditTenantDialog(tenant)"
+              />
+            }
+            <p-button
+              type="button"
+              severity="danger"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-trash"
+              label="Excluir"
+              (onClick)="confirmDeleteTenant(tenant)"
+            />
+          </ng-container>
+        </div>
+      </header>
+
+      <!-- Punctuality Summary Strip -->
+      <section class="km-punctuality-strip" aria-label="Resumo de pontualidade">
+        @if (loadingDetail()) {
+          <p-skeleton width="140px" height="2rem" borderRadius="9999px" />
+          <p-skeleton width="140px" height="2rem" borderRadius="9999px" />
+          <p-skeleton width="140px" height="2rem" borderRadius="9999px" />
+        } @else if (tenantHistory(); as hist) {
+          <span class="km-pill km-pill--neutral km-numeric">
+            Total de Faturas: <strong>{{ hist.punctuality.total_invoices }}</strong>
+          </span>
+          <span class="km-pill km-pill--success km-numeric">
+            Pagas em Dia: <strong>{{ hist.punctuality.paid_on_time_count }}</strong>
+          </span>
+          <span
+            class="km-pill km-numeric"
+            [class.km-pill--danger]="hist.punctuality.overdue_count > 0"
+            [class.km-pill--neutral]="hist.punctuality.overdue_count === 0"
+          >
+            Em Atraso: <strong>{{ hist.punctuality.overdue_count }}</strong>
+          </span>
+        }
+      </section>
+
+      <!-- Collapsible Accordion Sections -->
+      <div class="km-card km-accordion-card">
+        <p-accordion [value]="['0', '1']" [multiple]="true">
+          <!-- 1. Dados Pessoais e Contato de Emergência -->
+          <p-accordion-panel value="0">
+            <p-accordion-header>Dados Pessoais e Contato de Emergência</p-accordion-header>
+            <p-accordion-content>
+              <div class="km-details-grid">
+                <div class="km-detail-field">
+                  <span class="km-detail-field__label">CPF</span>
+                  <strong class="km-numeric">{{ tenant.cpf | cpfCnpj }}</strong>
+                </div>
+                <div class="km-detail-field">
+                  <span class="km-detail-field__label">RG</span>
+                  <span>{{ tenant.rg || 'Não informado' }}</span>
+                </div>
+                <div class="km-detail-field">
+                  <span class="km-detail-field__label">E-mail</span>
+                  <span>{{ tenant.email || 'Não informado' }}</span>
+                </div>
+                <div class="km-detail-field">
+                  <span class="km-detail-field__label">Telefone</span>
+                  <span class="km-numeric">{{ tenant.phone | phoneBr }}</span>
+                </div>
+                <div class="km-detail-field">
+                  <span class="km-detail-field__label">Profissão</span>
+                  <span>{{ tenant.profession || 'Não informada' }}</span>
+                </div>
+                <div class="km-detail-field">
+                  <span class="km-detail-field__label">Renda mensal</span>
+                  <strong class="km-numeric">{{ tenant.monthly_income_cents | centsToBrl }}</strong>
+                </div>
+                <div class="km-detail-field">
+                  <span class="km-detail-field__label">Contato de emergência</span>
+                  <span>{{ tenant.emergency_contact_name || 'Não informado' }}</span>
+                </div>
+                <div class="km-detail-field">
+                  <span class="km-detail-field__label">Telefone de emergência</span>
+                  <span class="km-numeric">
+                    {{ tenant.emergency_contact_phone ? (tenant.emergency_contact_phone | phoneBr) : 'Não informado' }}
+                  </span>
+                </div>
+              </div>
+            </p-accordion-content>
+          </p-accordion-panel>
+
+          <!-- 2. Histórico de Contratos -->
+          <p-accordion-panel value="1">
+            <p-accordion-header>Histórico de Contratos</p-accordion-header>
+            <p-accordion-content>
+              @if (loadingDetail()) {
+                <p-skeleton width="100%" height="3rem" />
+              } @else if (!tenantHistory() || tenantHistory()!.leases.length === 0) {
+                <p class="km-pane-empty">Nenhum contrato vinculado a este inquilino.</p>
+              } @else {
+                <p-table [value]="tenantHistory()!.leases" [rowHover]="true">
+                  <ng-template #header>
+                    <tr>
+                      <th>Unidade</th>
+                      <th>Vigência</th>
+                      <th>Valor mensal</th>
+                      <th>Status</th>
+                      <th></th>
+                    </tr>
+                  </ng-template>
+                  <ng-template #body let-lease>
+                    <tr>
+                      <td><strong>{{ lease.unit_identifier }}</strong></td>
+                      <td class="km-numeric">
+                        {{ lease.start_date | date: 'dd/MM/yyyy' }} — {{ lease.end_date | date: 'dd/MM/yyyy' }}
+                      </td>
+                      <td class="km-numeric">
+                        {{ (lease.rent_amount_cents + lease.condo_fee_cents) | centsToBrl }}
+                      </td>
+                      <td>
+                        <km-status-pill [status]="lease.status" />
+                      </td>
+                      <td class="km-col-right">
+                        <a
+                          class="km-inline-link"
+                          [routerLink]="['/leases']"
+                          [queryParams]="{ leaseId: lease.id }"
+                        >
+                          Ver contrato →
+                        </a>
+                      </td>
+                    </tr>
+                  </ng-template>
+                </p-table>
+              }
+            </p-accordion-content>
+          </p-accordion-panel>
+
+          <!-- 3. Documentos Privados -->
+          <p-accordion-panel value="2">
+            <p-accordion-header>Documentos Privados (RG / CNH / Comprovante de Renda)</p-accordion-header>
+            <p-accordion-content>
+              <div class="km-docs-block">
+                <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+                  @if (!tenant.anonymized_at) {
+                    <div class="km-upload-controls">
+                      <p-select
+                        [ngModel]="docCategory()"
+                        (ngModelChange)="docCategory.set($event)"
+                        [options]="docCategoryOptions"
+                        optionLabel="label"
+                        optionValue="value"
+                        [fluid]="true"
+                        appendTo="body"
+                      />
+                      <label class="km-upload-trigger">
+                        <i class="pi pi-upload" aria-hidden="true"></i>
+                        <span>{{ uploadingDoc() ? 'Enviando...' : 'Enviar documento' }}</span>
+                        <input
+                          type="file"
+                          class="km-sr-only"
+                          [accept]="allowedAccept"
+                          [disabled]="uploadingDoc()"
+                          (change)="onDocumentSelected($event)"
+                        />
+                      </label>
+                    </div>
+
+                    @if (uploadingDoc()) {
+                      <p-progressbar [value]="uploadProgress()" [showValue]="true" />
+                    }
+
+                    @if (uploadError(); as errMsg) {
+                      <small class="km-upload-error" role="alert">{{ errMsg }}</small>
+                    }
+                  }
+                </ng-container>
+
+                @if (loadingDetail()) {
+                  <p-skeleton width="100%" height="3rem" />
+                } @else if (documents().length === 0) {
+                  <p class="km-pane-empty">Nenhum documento privado enviado.</p>
+                } @else {
+                  <ul class="km-attachment-list">
+                    @for (doc of documents(); track doc.id) {
+                      <li class="km-attachment-item">
+                        <div class="km-attachment-item__info">
+                          <strong>{{ doc.file_name }}</strong>
+                          <span class="km-attachment-item__meta">
+                            {{ attachmentCategoryLabel(doc.category) }} · {{ formatFileSize(doc.size_bytes) }} ·
+                            {{ doc.created_at | date: 'dd/MM/yyyy' }}
+                          </span>
+                        </div>
+                        <p-button
+                          type="button"
+                          severity="secondary"
+                          [outlined]="true"
+                          size="small"
+                          icon="pi pi-external-link"
+                          label="Visualizar / Baixar"
+                          [loading]="openingAttachmentId() === doc.id"
+                          (onClick)="openDocument(doc)"
+                        />
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            </p-accordion-content>
+          </p-accordion-panel>
+
+          <!-- 4. Privacidade e LGPD (STRICTLY ADMIN ONLY) -->
+          <ng-container *kmHasRole="['ADMIN']">
+            <p-accordion-panel value="3">
+              <p-accordion-header>Privacidade e LGPD</p-accordion-header>
+              <p-accordion-content>
+                <div class="km-lgpd-box">
+                  <p class="km-lgpd-box__text">
+                    A anonimização sob a <strong>LGPD (Lei 13.709/2018)</strong> remove de forma
+                    <strong>irreversível</strong> nome, CPF, RG, telefone, e-mail, contato de emergência e
+                    documentos privados de identidade/renda, preservando apenas os registros financeiros
+                    contábeis exigidos por lei. Esta ação só é permitida quando o inquilino não possui
+                    contratos ativos nem faturas em aberto.
+                  </p>
+
+                  @if (tenant.anonymized_at) {
+                    <span class="km-pill km-pill--neutral">
+                      Anonimizado em {{ tenant.anonymized_at | date: 'dd/MM/yyyy HH:mm' }}
+                    </span>
+                  } @else {
+                    <div>
+                      <p-button
+                        type="button"
+                        severity="danger"
+                        [outlined]="true"
+                        icon="pi pi-shield"
+                        label="Anonimizar Dados (LGPD)"
+                        (onClick)="openLgpdDialog()"
+                      />
+                    </div>
+                  }
+                </div>
+              </p-accordion-content>
+            </p-accordion-panel>
+          </ng-container>
+        </p-accordion>
+      </div>
+    }
+  </section>
+</div>
+
+<!-- Strict LGPD Confirmation Dialog (ADMIN only) -->
+<p-dialog
+  [visible]="lgpdDialogVisible()"
+  (visibleChange)="lgpdDialogVisible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  header="Confirmar Anonimização LGPD"
+  [style]="{ width: '480px', maxWidth: '95vw' }"
+>
+  <div class="km-lgpd-dialog">
+    <p class="km-lgpd-box__text">
+      Esta ação é <strong>permanente e irreversível</strong>. Todos os dados pessoais e documentos
+      privados de <strong>{{ selectedTenant()?.full_name }}</strong> serão apagados.
+    </p>
+    <div class="km-detail-field">
+      <label class="km-detail-field__label" for="lgpd-confirm-input">
+        Digite <strong>ANONIMIZAR</strong> para confirmar:
+      </label>
+      <input
+        id="lgpd-confirm-input"
+        pInputText
+        type="text"
+        placeholder="ANONIMIZAR"
+        [ngModel]="lgpdConfirmText()"
+        (ngModelChange)="lgpdConfirmText.set($event)"
+      />
+    </div>
+    <div class="km-actions-row">
+      <p-button
+        type="button"
+        severity="secondary"
+        label="Cancelar"
+        (onClick)="lgpdDialogVisible.set(false)"
+      />
+      <p-button
+        type="button"
+        severity="danger"
+        label="Confirmar Anonimização"
+        icon="pi pi-shield"
+        [loading]="anonymizing()"
+        [disabled]="!canConfirmLgpd()"
+        (onClick)="confirmLgpdAnonymization()"
+      />
+    </div>
+  </div>
+</p-dialog>
+
+<km-tenant-form-dialog
+  [visible]="formDialogVisible()"
+  [tenant]="editingTenant()"
+  (visibleChange)="formDialogVisible.set($event)"
+  (saved)="onTenantSaved($event)"
+/>

@@ -1,0 +1,158 @@
+import { registerLocaleData } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import localePt from '@angular/common/locales/pt';
+import { LOCALE_ID } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { TenantHistoryResponse, TenantResponse, UserRole } from '../../core/api/api-types';
+import { AuthStore } from '../../core/auth/auth.store';
+import { TenantsPageComponent } from './tenants-page.component';
+
+registerLocaleData(localePt, 'pt-BR');
+
+const SAMPLE_TENANT: TenantResponse = {
+  id: 'tenant-1',
+  organization_id: 'org-1',
+  full_name: 'Maria Oliveira',
+  cpf: '52998224725',
+  rg: '12.345.678-9',
+  phone: '11987654321',
+  email: 'maria@email.com',
+  emergency_contact_name: 'João Oliveira',
+  emergency_contact_phone: '11999998888',
+  profession: 'Analista',
+  monthly_income_cents: 450000,
+  anonymized_at: null,
+  created_at: '2026-10-01T10:00:00Z',
+  updated_at: '2026-10-01T10:00:00Z',
+};
+
+const SAMPLE_HISTORY: TenantHistoryResponse = {
+  tenant: SAMPLE_TENANT,
+  leases: [
+    {
+      id: 'lease-1',
+      unit_id: 'unit-1',
+      unit_identifier: 'Kitnet 01',
+      start_date: '2026-01-01',
+      end_date: '2026-12-31',
+      due_day: 5,
+      rent_amount_cents: 120000,
+      condo_fee_cents: 15000,
+      readjustment_index: 'IPCA',
+      guarantee_type: 'DEPOSIT',
+      deposit_amount_cents: 240000,
+      status: 'ACTIVE',
+    },
+  ],
+  punctuality: {
+    total_invoices: 10,
+    paid_on_time_count: 9,
+    paid_late_count: 1,
+    overdue_count: 0,
+    pending_count: 0,
+  },
+};
+
+describe('TenantsPageComponent RBAC & Master-Detail', () => {
+  let httpTesting: HttpTestingController;
+  let authStore: AuthStore;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [TenantsPageComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        MessageService,
+        ConfirmationService,
+        { provide: LOCALE_ID, useValue: 'pt-BR' },
+      ],
+    }).compileComponents();
+
+    httpTesting = TestBed.inject(HttpTestingController);
+    authStore = TestBed.inject(AuthStore);
+  });
+
+  afterEach(() => {
+    httpTesting.verify();
+  });
+
+  function loginAs(role: UserRole): void {
+    authStore.login({ email: 'user@kitnets.com', password: 'Password123' }).subscribe();
+    httpTesting.expectOne('/api/v1/auth/login').flush({
+      access_token: 'tok',
+      token_type: 'Bearer',
+      expires_at: '2026-11-29T23:00:00Z',
+      user: {
+        id: 'u1',
+        organization_id: 'org-1',
+        name: 'Usuário Teste',
+        email: 'user@kitnets.com',
+        role,
+      },
+    });
+  }
+
+  function flushTenantWorkspace(): void {
+    httpTesting
+      .expectOne((r) => r.url === '/api/v1/tenants')
+      .flush({ data: [SAMPLE_TENANT], limit: 100, offset: 0 });
+    httpTesting.expectOne('/api/v1/tenants/tenant-1/history').flush(SAMPLE_HISTORY);
+    httpTesting.expectOne('/api/v1/tenants/tenant-1/attachments').flush({ data: [] });
+  }
+
+  it('hides all mutating actions and LGPD section for VIEWER', () => {
+    loginAs('VIEWER');
+
+    const fixture = TestBed.createComponent(TenantsPageComponent);
+    fixture.detectChanges();
+    flushTenantWorkspace();
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Maria Oliveira');
+    expect(text).toContain('529.982.247-25');
+    expect(text).toContain('Total de Faturas:');
+    expect(text).toContain('Pagas em Dia:');
+    expect(text).not.toContain('Novo Inquilino');
+    expect(text).not.toContain('Editar');
+    expect(text).not.toContain('Excluir');
+    expect(text).not.toContain('Enviar documento');
+    expect(text).not.toContain('Privacidade e LGPD');
+    expect(text).not.toContain('Anonimizar Dados (LGPD)');
+  });
+
+  it('allows create/edit/delete/upload for MANAGER but strictly hides LGPD anonymization', () => {
+    loginAs('MANAGER');
+
+    const fixture = TestBed.createComponent(TenantsPageComponent);
+    fixture.detectChanges();
+    flushTenantWorkspace();
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Novo Inquilino');
+    expect(text).toContain('Editar');
+    expect(text).toContain('Excluir');
+    expect(text).toContain('Enviar documento');
+    expect(text).not.toContain('Privacidade e LGPD');
+    expect(text).not.toContain('Anonimizar Dados (LGPD)');
+  });
+
+  it('renders Privacidade e LGPD section strictly for ADMIN', () => {
+    loginAs('ADMIN');
+
+    const fixture = TestBed.createComponent(TenantsPageComponent);
+    fixture.detectChanges();
+    flushTenantWorkspace();
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Privacidade e LGPD');
+    expect(text).toContain('Anonimizar Dados (LGPD)');
+  });
+});

@@ -43,8 +43,8 @@ export const routes: Routes = [
       {
         path: 'properties',
         loadComponent: () =>
-          import('./features/placeholder/section-placeholder.component').then(
-            (m) => m.SectionPlaceholderComponent
+          import('./features/properties/properties-page.component').then(
+            (m) => m.PropertiesPageComponent
           ),
         title: 'Empreendimentos — KitnetManager',
         data: {
@@ -56,8 +56,8 @@ export const routes: Routes = [
       {
         path: 'tenants',
         loadComponent: () =>
-          import('./features/placeholder/section-placeholder.component').then(
-            (m) => m.SectionPlaceholderComponent
+          import('./features/tenants/tenants-page.component').then(
+            (m) => m.TenantsPageComponent
           ),
         title: 'Inquilinos — KitnetManager',
         data: {
