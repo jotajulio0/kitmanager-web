@@ -1,0 +1,268 @@
+<div class="km-maint-layout">
+  <!-- Left Queue Pane -->
+  <aside class="km-maint-queue" aria-label="Fila de chamados de manutenção">
+    <div class="km-maint-queue__header">
+      <div class="km-maint-queue__title-row">
+        <h1 class="km-section-title">Manutenção</h1>
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <p-button
+            type="button"
+            size="small"
+            icon="pi pi-plus"
+            label="Novo Chamado"
+            (onClick)="openNewDialog()"
+          />
+        </ng-container>
+      </div>
+
+      <p-selectbutton
+        [ngModel]="statusTab()"
+        (ngModelChange)="statusTab.set($event)"
+        [options]="statusTabOptions"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+        styleClass="km-status-tabs"
+        aria-label="Filtrar chamados por status"
+      />
+
+      <p-select
+        [ngModel]="priorityFilter()"
+        (ngModelChange)="priorityFilter.set($event)"
+        [options]="priorityOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Todas as prioridades"
+        [showClear]="true"
+        [fluid]="true"
+      />
+    </div>
+
+    <div class="km-maint-queue__list">
+      @if (loading()) {
+        @for (item of [1, 2, 3, 4]; track item) {
+          <div class="km-queue-skeleton">
+            <p-skeleton width="75%" height="0.95rem" />
+            <p-skeleton width="55%" height="0.75rem" />
+          </div>
+        }
+      } @else if (filteredTickets().length === 0) {
+        <p class="km-pane-empty">Nenhum chamado nesta fila.</p>
+      } @else {
+        @for (ticket of filteredTickets(); track ticket.id) {
+          <button
+            type="button"
+            class="km-ticket-card"
+            [class.km-ticket-card--active]="selectedTicketId() === ticket.id"
+            (click)="selectTicket(ticket)"
+          >
+            <div class="km-ticket-card__top">
+              <strong class="km-ticket-card__title">{{ ticket.title }}</strong>
+              <km-status-pill [status]="ticket.priority" />
+            </div>
+            <span class="km-ticket-card__loc">{{ getLocationLabel(ticket) }}</span>
+            <div class="km-ticket-card__bottom">
+              <km-status-pill [status]="ticket.status" />
+              <span class="km-ticket-card__date km-numeric">
+                {{ ticket.created_at | date: 'dd/MM/yyyy' }}
+              </span>
+            </div>
+          </button>
+        }
+      }
+    </div>
+  </aside>
+
+  <!-- Right Detail Workspace -->
+  <section class="km-maint-detail">
+    @if (loading() && !selectedTicket()) {
+      <p-skeleton width="45%" height="1.5rem" />
+      <p-skeleton width="100%" height="160px" borderRadius="12px" />
+    } @else if (!selectedTicket()) {
+      <km-empty-state
+        icon="pi pi-wrench"
+        title="Nenhum chamado selecionado"
+        description="Selecione um chamado na fila à esquerda ou abra uma nova solicitação de manutenção."
+      >
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <p-button
+            type="button"
+            icon="pi pi-plus"
+            label="Novo Chamado"
+            (onClick)="openNewDialog()"
+          />
+        </ng-container>
+      </km-empty-state>
+    } @else {
+      @let ticket = selectedTicket()!;
+
+      <header class="km-detail-head">
+        <div>
+          <div class="km-detail-badges">
+            <km-status-pill [status]="ticket.status" />
+            <km-status-pill [status]="ticket.priority" />
+          </div>
+          <h2 class="km-page-title">{{ ticket.title }}</h2>
+          <p class="km-page-subtitle">
+            {{ getLocationLabel(ticket) }} · Aberto em {{ ticket.created_at | date: 'dd/MM/yyyy HH:mm' }}
+          </p>
+        </div>
+
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <div class="km-actions-row">
+            @if (ticket.status === 'OPEN') {
+              <p-button
+                type="button"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                icon="pi pi-play"
+                label="Iniciar atendimento"
+                [loading]="transitioning()"
+                (onClick)="transitionStatus(ticket, 'IN_PROGRESS')"
+              />
+            }
+            @if (isEditable(ticket.status)) {
+              <p-button
+                type="button"
+                size="small"
+                icon="pi pi-check-circle"
+                label="Concluir"
+                (onClick)="openCompleteDialog()"
+              />
+              <p-button
+                type="button"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                icon="pi pi-pencil"
+                label="Editar"
+                (onClick)="openEditDialog(ticket)"
+              />
+            }
+            @if (ticket.status !== 'COMPLETED') {
+              <p-button
+                type="button"
+                severity="danger"
+                [outlined]="true"
+                size="small"
+                icon="pi pi-trash"
+                ariaLabel="Excluir chamado"
+                (onClick)="confirmDeleteTicket(ticket)"
+              />
+            }
+          </div>
+        </ng-container>
+      </header>
+
+      <article class="km-card km-detail-card">
+        <h3 class="km-section-title">Descrição do Incidente</h3>
+        <p class="km-detail-desc">{{ ticket.description }}</p>
+
+        <hr class="km-divider" />
+
+        <div class="km-meta-grid">
+          <div class="km-meta-item">
+            <span class="km-meta-item__label">Custo registrado</span>
+            <strong class="km-numeric">{{ ticket.cost_cents | centsToBrl }}</strong>
+          </div>
+          <div class="km-meta-item">
+            <span class="km-meta-item__label">Concluído em</span>
+            <span class="km-numeric">
+              {{ ticket.resolved_at ? (ticket.resolved_at | date: 'dd/MM/yyyy HH:mm') : 'Em aberto' }}
+            </span>
+          </div>
+          @if (ticket.expense_id) {
+            <div class="km-meta-item">
+              <span class="km-meta-item__label">Despesa vinculada</span>
+              <a class="km-expense-link" routerLink="/billing/expenses">
+                <i class="pi pi-wallet" aria-hidden="true"></i>
+                Ver despesa no Financeiro →
+              </a>
+            </div>
+          }
+        </div>
+      </article>
+
+      <!-- Unit Photos / Attachments Section -->
+      @if (ticket.unit_id) {
+        <article class="km-card km-photos-card">
+          <div class="km-photos-head">
+            <div>
+              <h3 class="km-section-title">Fotos e Anexos da Unidade</h3>
+              <p class="km-page-subtitle">
+                Envie registros fotográficos ou orçamentos vinculados à unidade (máx. 5 MB).
+              </p>
+            </div>
+            <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+              <label class="km-upload-trigger">
+                <i class="pi pi-upload" aria-hidden="true"></i>
+                <span>{{ uploadingPhoto() ? 'Enviando...' : 'Anexar foto' }}</span>
+                <input
+                  type="file"
+                  class="km-sr-only"
+                  [accept]="allowedAccept"
+                  [disabled]="uploadingPhoto()"
+                  (change)="onPhotoSelected($event)"
+                />
+              </label>
+            </ng-container>
+          </div>
+
+          @if (uploadingPhoto()) {
+            <p-progressbar [value]="uploadProgress()" [showValue]="true" />
+          }
+          @if (uploadError(); as err) {
+            <small class="km-upload-error">{{ err }}</small>
+          }
+
+          @if (loadingPhotos()) {
+            <p-skeleton width="100%" height="3rem" />
+          } @else if (unitPhotos().length === 0) {
+            <p class="km-pane-empty">Nenhuma foto ou documento anexado nesta unidade.</p>
+          } @else {
+            <ul class="km-attachment-list">
+              @for (att of unitPhotos(); track att.id) {
+                <li class="km-attachment-item">
+                  <div class="km-attachment-info">
+                    <strong>{{ att.file_name }}</strong>
+                    <span class="km-attachment-meta">
+                      {{ attachmentCategoryLabel(att.category) }} · {{ formatFileSize(att.size_bytes) }} ·
+                      {{ att.created_at | date: 'dd/MM/yyyy' }}
+                    </span>
+                  </div>
+                  <p-button
+                    type="button"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    icon="pi pi-external-link"
+                    label="Visualizar"
+                    [loading]="openingAttachmentId() === att.id"
+                    (onClick)="openAttachment(att)"
+                  />
+                </li>
+              }
+            </ul>
+          }
+        </article>
+      }
+    }
+  </section>
+</div>
+
+<km-ticket-form-dialog
+  [visible]="formDialogVisible()"
+  [ticket]="editingTicket()"
+  [properties]="properties()"
+  [units]="units()"
+  (visibleChange)="formDialogVisible.set($event)"
+  (saved)="onTicketSaved($event)"
+/>
+
+<km-complete-ticket-dialog
+  [visible]="completeDialogVisible()"
+  [ticket]="selectedTicket()"
+  (visibleChange)="completeDialogVisible.set($event)"
+  (completed)="onTicketCompleted($event)"
+/>

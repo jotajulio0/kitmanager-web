@@ -75,3 +75,17 @@ export type InvoiceChargeResponse = ApiSchemas['InvoiceChargeResponse'];
 export type ExpenseRequest = ApiSchemas['ExpenseRequest'];
 export type ExpenseResponse = ApiSchemas['ExpenseResponse'];
 export type ListExpensesResponse = ApiSchemas['ListExpensesResponse'];
+
+export type CreateTicketRequest = ApiSchemas['CreateTicketRequest'];
+export type UpdateTicketRequest = ApiSchemas['UpdateTicketRequest'];
+export type CompleteTicketRequest = ApiSchemas['CompleteTicketRequest'];
+export type TicketResponse = ApiSchemas['TicketResponse'];
+export type ListTicketsResponse = ApiSchemas['ListTicketsResponse'];
+
+export type CreateOrgUserRequest = ApiSchemas['CreateOrgUserRequest'];
+export type OrgUserResponse = ApiSchemas['OrgUserResponse'];
+export type ListUsersResponse = ApiSchemas['ListUsersResponse'];
+
+export type UpsertPaymentGatewayConfigRequest = ApiSchemas['UpsertPaymentGatewayConfigRequest'];
+export type PaymentGatewayConfigResponse = ApiSchemas['PaymentGatewayConfigResponse'];
+export type RotateWebhookSecretResponse = ApiSchemas['RotateWebhookSecretResponse'];

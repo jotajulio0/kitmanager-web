@@ -9,14 +9,14 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     loadComponent: () =>
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
-    title: 'Entrar — KitnetManager',
+    title: 'Entrar',
   },
   {
     path: 'register',
     canActivate: [guestGuard],
     loadComponent: () =>
       import('./features/auth/register/register.component').then((m) => m.RegisterComponent),
-    title: 'Criar conta — KitnetManager',
+    title: 'Criar conta',
   },
   {
     path: '',
@@ -33,12 +33,8 @@ export const routes: Routes = [
         path: 'dashboard',
         loadComponent: () =>
           import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
-        title: 'Visão Geral — KitnetManager',
-        data: {
-          sectionTitle: 'Visão Geral',
-          sectionSubtitle: 'Acompanhe ocupação, fluxo de recebimentos e pendências da sua carteira.',
-          sectionIcon: 'pi pi-th-large',
-        },
+        title: 'Dashboard',
+        data: { sectionTitle: 'Visão Geral' },
       },
       {
         path: 'properties',
@@ -46,12 +42,8 @@ export const routes: Routes = [
           import('./features/properties/properties-page.component').then(
             (m) => m.PropertiesPageComponent
           ),
-        title: 'Empreendimentos — KitnetManager',
-        data: {
-          sectionTitle: 'Empreendimentos',
-          sectionSubtitle: 'Prédios, blocos e unidades cadastradas.',
-          sectionIcon: 'pi pi-building',
-        },
+        title: 'Empreendimentos',
+        data: { sectionTitle: 'Empreendimentos' },
       },
       {
         path: 'tenants',
@@ -59,23 +51,15 @@ export const routes: Routes = [
           import('./features/tenants/tenants-page.component').then(
             (m) => m.TenantsPageComponent
           ),
-        title: 'Inquilinos — KitnetManager',
-        data: {
-          sectionTitle: 'Inquilinos',
-          sectionSubtitle: 'Cadastro de locatários, histórico e documentos.',
-          sectionIcon: 'pi pi-users',
-        },
+        title: 'Inquilinos',
+        data: { sectionTitle: 'Inquilinos' },
       },
       {
         path: 'leases',
         loadComponent: () =>
           import('./features/leases/leases-page.component').then((m) => m.LeasesPageComponent),
-        title: 'Contratos — KitnetManager',
-        data: {
-          sectionTitle: 'Contratos',
-          sectionSubtitle: 'Contratos ativos, reajustes e rescisões.',
-          sectionIcon: 'pi pi-file-edit',
-        },
+        title: 'Contratos',
+        data: { sectionTitle: 'Contratos' },
       },
       {
         path: 'billing/invoices',
@@ -83,12 +67,8 @@ export const routes: Routes = [
           import('./features/billing/invoices/invoices-page.component').then(
             (m) => m.InvoicesPageComponent
           ),
-        title: 'Faturas — KitnetManager',
-        data: {
-          sectionTitle: 'Faturas',
-          sectionSubtitle: 'Cobranças mensais, baixas, Pix e boletos.',
-          sectionIcon: 'pi pi-receipt',
-        },
+        title: 'Faturas',
+        data: { sectionTitle: 'Faturas' },
       },
       {
         path: 'invoices',
@@ -101,12 +81,8 @@ export const routes: Routes = [
           import('./features/billing/expenses/expenses-page.component').then(
             (m) => m.ExpensesPageComponent
           ),
-        title: 'Despesas — KitnetManager',
-        data: {
-          sectionTitle: 'Despesas',
-          sectionSubtitle: 'Controle de custos por empreendimento e unidade.',
-          sectionIcon: 'pi pi-wallet',
-        },
+        title: 'Despesas',
+        data: { sectionTitle: 'Despesas' },
       },
       {
         path: 'billing/expenses',
@@ -116,43 +92,45 @@ export const routes: Routes = [
       {
         path: 'maintenance',
         loadComponent: () =>
-          import('./features/placeholder/section-placeholder.component').then(
-            (m) => m.SectionPlaceholderComponent
+          import('./features/maintenance/maintenance-page.component').then(
+            (m) => m.MaintenancePageComponent
           ),
-        title: 'Manutenção — KitnetManager',
-        data: {
-          sectionTitle: 'Manutenção',
-          sectionSubtitle: 'Chamados técnicos e vistorias.',
-          sectionIcon: 'pi pi-wrench',
-        },
+        title: 'Manutenção',
+        data: { sectionTitle: 'Manutenção' },
       },
       {
         path: 'settings',
         canActivate: [roleGuard(['ADMIN'])],
         loadComponent: () =>
-          import('./features/placeholder/section-placeholder.component').then(
-            (m) => m.SectionPlaceholderComponent
+          import('./features/settings/settings-shell.component').then(
+            (m) => m.SettingsShellComponent
           ),
-        title: 'Configurações — KitnetManager',
-        data: {
-          sectionTitle: 'Configurações',
-          sectionSubtitle: 'Equipe da organização e integração de pagamentos.',
-          sectionIcon: 'pi pi-cog',
-        },
-      },
-      {
-        path: 'settings/payments',
-        canActivate: [roleGuard(['ADMIN'])],
-        loadComponent: () =>
-          import('./features/placeholder/section-placeholder.component').then(
-            (m) => m.SectionPlaceholderComponent
-          ),
-        title: 'Gateway Asaas — KitnetManager',
-        data: {
-          sectionTitle: 'Pagamentos (Asaas)',
-          sectionSubtitle: 'Configuração da integração Asaas API v3 e webhook.',
-          sectionIcon: 'pi pi-credit-card',
-        },
+        data: { sectionTitle: 'Configurações' },
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            redirectTo: 'team',
+          },
+          {
+            path: 'team',
+            loadComponent: () =>
+              import('./features/settings/team-settings.component').then(
+                (m) => m.TeamSettingsComponent
+              ),
+            title: 'Equipe e Permissões',
+            data: { sectionTitle: 'Configurações · Equipe' },
+          },
+          {
+            path: 'payments',
+            loadComponent: () =>
+              import('./features/settings/payment-gateway-settings.component').then(
+                (m) => m.PaymentGatewaySettingsComponent
+              ),
+            title: 'Gateway Asaas',
+            data: { sectionTitle: 'Configurações · Pagamentos (Asaas)' },
+          },
+        ],
       },
     ],
   },

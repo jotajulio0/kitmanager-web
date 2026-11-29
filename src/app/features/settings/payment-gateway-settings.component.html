@@ -1,0 +1,241 @@
+@if (loading()) {
+  <div class="km-card km-gateway-skeleton">
+    <p-skeleton width="40%" height="1.25rem" />
+    <p-skeleton width="100%" height="2.5rem" />
+    <p-skeleton width="100%" height="2.5rem" />
+  </div>
+} @else if (!config() && !showOnboardingForm()) {
+  <section class="km-card km-onboarding-card">
+    <div class="km-onboarding-icon" aria-hidden="true">
+      <i class="pi pi-qrcode"></i>
+    </div>
+    <h2 class="km-section-title">Conecte sua conta Asaas (Pix e Boleto)</h2>
+    <p class="km-page-subtitle">
+      Emita cobranças Pix com QR Code e boletos registrados diretamente pelo KitnetManager, com baixa
+      automática via webhook autenticado. Comece no ambiente Sandbox ou conecte sua conta de Produção.
+    </p>
+    <div>
+      <p-button
+        type="button"
+        icon="pi pi-bolt"
+        label="Configurar integração Asaas"
+        (onClick)="startOnboarding()"
+      />
+    </div>
+  </section>
+} @else {
+  <div class="km-gateway-grid">
+    <!-- One-Time Secret Reveal Warning Banner -->
+    @if (revealedWebhookSecret(); as secret) {
+      <section class="km-secret-banner" role="alert">
+        <div class="km-secret-banner__head">
+          <strong>
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            Segredo do Webhook gerado (exibição única)
+          </strong>
+          <p-button
+            type="button"
+            severity="secondary"
+            [text]="true"
+            size="small"
+            icon="pi pi-times"
+            ariaLabel="Fechar aviso"
+            (onClick)="dismissRevealedSecret()"
+          />
+        </div>
+        <p class="km-secret-banner__notice">
+          Este segredo (asaas-access-token) é exibido apenas uma vez. Guarde-o e cole no painel do
+          Asaas agora.
+        </p>
+        <div class="km-copy-field">
+          <code class="km-code-value">{{ secret }}</code>
+          <p-button
+            type="button"
+            size="small"
+            icon="pi pi-copy"
+            label="Copiar segredo"
+            (onClick)="copyValue(secret, 'Segredo do webhook')"
+          />
+        </div>
+      </section>
+    }
+
+    <!-- Configuration Form Card -->
+    <section class="km-card km-gateway-card">
+      <header class="km-gateway-card__head">
+        <div>
+          <h2 class="km-section-title">Credenciais Asaas API v3</h2>
+          <p class="km-page-subtitle">
+            Sua chave de API é criptografada com AES-256-GCM antes de ser armazenada.
+          </p>
+        </div>
+        @if (config(); as cfg) {
+          <km-status-pill
+            [label]="cfg.environment === 'PRODUCTION' ? 'Produção' : 'Sandbox'"
+            [tone]="cfg.environment === 'PRODUCTION' ? 'success' : 'warning'"
+          />
+        }
+      </header>
+
+      @if (serverError(); as error) {
+        <div class="km-inline-error" role="alert">
+          <strong>{{ error.title }}</strong> — {{ error.detail }}
+        </div>
+      }
+
+      <form class="km-gateway-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        <div class="km-field">
+          <span class="km-field__label">Ambiente</span>
+          <p-selectbutton
+            formControlName="environment"
+            [options]="environmentOptions"
+            optionLabel="label"
+            optionValue="value"
+            [allowEmpty]="false"
+          />
+        </div>
+
+        <div class="km-field">
+          <label class="km-field__label" for="asaas-api-key">
+            Chave de API Asaas
+            @if (config()?.api_key_masked; as masked) {
+              <span class="km-masked-badge km-numeric">Atual: {{ masked }}</span>
+            }
+          </label>
+          <p-password
+            inputId="asaas-api-key"
+            formControlName="api_key"
+            [feedback]="false"
+            [toggleMask]="true"
+            [fluid]="true"
+            [placeholder]="
+              config()
+                ? 'Deixe em branco para manter a chave atual'
+                : 'Cole sua chave $aact_... do Asaas'
+            "
+          />
+        </div>
+
+        <div class="km-field">
+          <label class="km-field__label" for="asaas-billing-type">Tipo de cobrança padrão</label>
+          <p-select
+            inputId="asaas-billing-type"
+            formControlName="default_billing_type"
+            [options]="billingTypeOptions"
+            optionLabel="label"
+            optionValue="value"
+            [fluid]="true"
+            appendTo="body"
+          />
+        </div>
+
+        <div class="km-toggle-list">
+          <label class="km-toggle-row" for="toggle-auto-issue">
+            <div>
+              <strong>Emitir cobrança automaticamente ao gerar faturas mensais</strong>
+              <span class="km-toggle-row__hint">
+                Cada nova fatura mensal já nasce com cobrança Pix/Boleto no Asaas.
+              </span>
+            </div>
+            <p-toggleswitch
+              inputId="toggle-auto-issue"
+              formControlName="auto_issue_on_invoice_generation"
+            />
+          </label>
+
+          <label class="km-toggle-row" for="toggle-asaas-notif">
+            <div>
+              <strong>Permitir notificações nativas do Asaas ao inquilino</strong>
+              <span class="km-toggle-row__hint">
+                Desative caso prefira enviar os links manualmente via WhatsApp pelo KitnetManager.
+              </span>
+            </div>
+            <p-toggleswitch
+              inputId="toggle-asaas-notif"
+              formControlName="asaas_notifications_enabled"
+            />
+          </label>
+        </div>
+
+        <div class="km-actions-row">
+          @if (config()) {
+            <p-button
+              type="button"
+              severity="danger"
+              [outlined]="true"
+              icon="pi pi-power-off"
+              label="Desativar integração"
+              [loading]="disabling()"
+              (onClick)="confirmDeactivate()"
+            />
+          }
+          <p-button
+            type="submit"
+            icon="pi pi-check"
+            label="Salvar configuração"
+            [loading]="saving()"
+            [disabled]="saving()"
+          />
+        </div>
+      </form>
+    </section>
+
+    <!-- Webhook Setup Card -->
+    @if (config(); as cfg) {
+      <section class="km-card km-gateway-card">
+        <header class="km-gateway-card__head">
+          <div>
+            <h2 class="km-section-title">Configuração do Webhook no Asaas</h2>
+            <p class="km-page-subtitle">
+              Necessário para baixar faturas automaticamente quando o inquilino pagar via Pix ou
+              Boleto.
+            </p>
+          </div>
+          <km-status-pill label="Baixa automática" tone="info" />
+        </header>
+
+        <div class="km-field">
+          <span class="km-field__label">URL do Webhook (somente leitura)</span>
+          <div class="km-copy-field">
+            <code class="km-code-value">{{ cfg.webhook_url }}</code>
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-copy"
+              label="Copiar URL"
+              (onClick)="copyValue(cfg.webhook_url, 'URL do webhook')"
+            />
+          </div>
+        </div>
+
+        <ol class="km-webhook-steps">
+          <li>Acesse o painel do Asaas e abra <strong>Integrações → Webhooks</strong>.</li>
+          <li>Clique em <strong>Novo Webhook</strong> e cole a URL acima.</li>
+          <li>
+            No campo <strong>Token de autenticação (asaas-access-token)</strong>, cole o segredo
+            exibido na criação ou gere um novo abaixo.
+          </li>
+          <li>
+            Ative os eventos de pagamento (<code>PAYMENT_RECEIVED</code>,
+            <code>PAYMENT_CONFIRMED</code>, <code>PAYMENT_OVERDUE</code> e
+            <code>PAYMENT_REFUNDED</code>).
+          </li>
+        </ol>
+
+        <div class="km-actions-row">
+          <p-button
+            type="button"
+            severity="secondary"
+            [outlined]="true"
+            icon="pi pi-key"
+            label="Rotacionar Segredo do Webhook"
+            [loading]="rotating()"
+            (onClick)="confirmRotateSecret()"
+          />
+        </div>
+      </section>
+    }
+  </div>
+}
