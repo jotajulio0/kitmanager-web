@@ -1,0 +1,478 @@
+<div class="km-page">
+  <km-page-header
+    title="Faturas e Cobranças"
+    subtitle="Gerencie mensalidades, lançamentos extras, cobranças Pix/Boleto via Asaas e baixas idempotentes."
+  >
+    <p-button
+      type="button"
+      severity="secondary"
+      icon="pi pi-refresh"
+      label="Atualizar"
+      [loading]="loading()"
+      (onClick)="loadInvoices()"
+    />
+  </km-page-header>
+
+  <!-- Filters Bar -->
+  <section class="km-invoices-filters">
+    <p-selectbutton
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event)"
+      [options]="statusOptions"
+      optionLabel="label"
+      optionValue="value"
+      [allowEmpty]="false"
+      aria-label="Filtrar faturas por status"
+    />
+
+    <div class="km-invoices-filters__right">
+      <p-datepicker
+        [ngModel]="referenceMonthDate()"
+        (ngModelChange)="referenceMonthDate.set($event)"
+        view="month"
+        dateFormat="mm/yy"
+        placeholder="Mês de referência"
+        [showIcon]="true"
+        [showClear]="true"
+      />
+
+      <input
+        pInputText
+        type="search"
+        placeholder="Buscar unidade ou inquilino..."
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)"
+      />
+    </div>
+  </section>
+
+  <!-- Invoices Table -->
+  <section class="km-card km-table-card">
+    @if (loading()) {
+      <div class="km-skeleton-stack">
+        @for (row of [1, 2, 3, 4, 5]; track row) {
+          <p-skeleton width="100%" height="2.75rem" />
+        }
+      </div>
+    } @else if (rows().length === 0) {
+      <km-empty-state
+        icon="pi pi-receipt"
+        title="Nenhuma fatura encontrada"
+        description="Ajuste os filtros de status ou mês de referência para visualizar outras faturas."
+      />
+    } @else {
+      <p-table
+        [value]="rows()"
+        [paginator]="true"
+        [rows]="10"
+        [rowsPerPageOptions]="[10, 25]"
+        [rowHover]="true"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Unidade / Inquilino</th>
+            <th>Mês Ref.</th>
+            <th>Vencimento</th>
+            <th class="km-col-right">Base + Multa/Juros</th>
+            <th class="km-col-right">Total</th>
+            <th>Status</th>
+            <th>Asaas</th>
+            <th class="km-col-right">Ações</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr class="km-clickable-row" (click)="openInvoiceDrawer(row.invoice)">
+            <td>
+              <div class="km-cell-stack">
+                <strong>{{ row.unitLabel }}</strong>
+                <span class="km-cell-sub">{{ row.tenantName }}</span>
+              </div>
+            </td>
+            <td class="km-numeric">{{ row.invoice.reference_month | date: 'MM/yyyy' }}</td>
+            <td class="km-numeric">{{ row.invoice.due_date | date: 'dd/MM/yyyy' }}</td>
+            <td class="km-col-right km-numeric">
+              <div class="km-cell-stack km-cell-stack--right">
+                <span>{{ row.invoice.total_amount_cents | centsToBrl }}</span>
+                @if (row.fineAndInterestCents > 0) {
+                  <span class="km-cell-sub km-cell-sub--danger">
+                    + {{ row.fineAndInterestCents | centsToBrl }}
+                  </span>
+                }
+              </div>
+            </td>
+            <td class="km-col-right km-numeric">
+              <strong>{{ row.invoice.total_due_cents | centsToBrl }}</strong>
+            </td>
+            <td>
+              <km-status-pill [status]="row.invoice.status" />
+            </td>
+            <td>
+              @if (row.hasActiveCharge) {
+                <km-status-pill label="Asaas ativo" tone="info" />
+              } @else {
+                <span class="km-cell-sub">—</span>
+              }
+            </td>
+            <td class="km-col-right">
+              <p-button
+                type="button"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                icon="pi pi-eye"
+                label="Detalhes"
+                (onClick)="$event.stopPropagation(); openInvoiceDrawer(row.invoice)"
+              />
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+  </section>
+</div>
+
+<!-- Invoice Detail & Asaas Charge Right Drawer -->
+<p-drawer
+  [visible]="drawerVisible()"
+  (visibleChange)="drawerVisible.set($event)"
+  position="right"
+  [modal]="true"
+  [style]="{ width: '540px', maxWidth: '96vw' }"
+>
+  @if (selectedInvoice(); as inv) {
+    <ng-template #header>
+      <div class="km-drawer-head">
+        <div>
+          <strong>Fatura {{ inv.reference_month | date: 'MM/yyyy' }}</strong>
+          <span class="km-cell-sub">
+            · Venc. {{ inv.due_date | date: 'dd/MM/yyyy' }}
+          </span>
+        </div>
+        <km-status-pill [status]="inv.status" />
+      </div>
+    </ng-template>
+
+    <div class="km-drawer-body">
+      <!-- 1. Itemized Breakdown -->
+      <section class="km-drawer-section">
+        <h3 class="km-section-title">Composição da Fatura</h3>
+
+        @if (loadingDetail()) {
+          <p-skeleton width="100%" height="5rem" />
+        } @else {
+          <ul class="km-breakdown-list">
+            @for (item of inv.items ?? []; track item.id) {
+              <li class="km-breakdown-row">
+                <div>
+                  <span class="km-breakdown-type">{{ invoiceItemTypeLabel(item.item_type) }}</span>
+                  <span class="km-cell-sub"> · {{ item.description }}</span>
+                </div>
+                <span class="km-numeric">{{ item.amount_cents | centsToBrl }}</span>
+              </li>
+            }
+            @if (inv.fine_cents > 0) {
+              <li class="km-breakdown-row km-breakdown-row--danger">
+                <span>Multa por atraso (2%)</span>
+                <span class="km-numeric">{{ inv.fine_cents | centsToBrl }}</span>
+              </li>
+            }
+            @if (inv.interest_cents > 0) {
+              <li class="km-breakdown-row km-breakdown-row--danger">
+                <span>Juros diários (1% a.m.)</span>
+                <span class="km-numeric">{{ inv.interest_cents | centsToBrl }}</span>
+              </li>
+            }
+            <li class="km-breakdown-row km-breakdown-row--total">
+              <strong>Total da Fatura</strong>
+              <strong class="km-numeric">{{ inv.total_due_cents | centsToBrl }}</strong>
+            </li>
+          </ul>
+        }
+      </section>
+
+      <!-- 2. Add Item Inline Form (PENDING / OVERDUE, ADMIN / MANAGER) -->
+      @if (isSelectedOpen()) {
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <hr class="km-divider" />
+          <section class="km-drawer-section">
+            <h3 class="km-section-title">Adicionar Lançamento</h3>
+
+            @if (activeSelectedCharge()) {
+              <p class="km-info-callout">
+                Há uma cobrança Asaas ativa: o valor no Asaas será sincronizado automaticamente ao
+                adicionar um lançamento.
+              </p>
+            }
+
+            <form class="km-add-item-form" [formGroup]="addItemForm" (ngSubmit)="submitAddItem()">
+              <div class="km-form-grid">
+                <p-select
+                  formControlName="item_type"
+                  [options]="itemTypeOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  [fluid]="true"
+                  appendTo="body"
+                />
+                <input
+                  pInputText
+                  type="text"
+                  inputmode="numeric"
+                  class="km-numeric"
+                  placeholder="R$ 0,00"
+                  formControlName="amount_brl"
+                  (blur)="formatAddItemAmount()"
+                />
+              </div>
+              <div class="km-add-item-row">
+                <input
+                  pInputText
+                  type="text"
+                  class="km-flex-1"
+                  placeholder="Descrição (ex.: Consumo água 11/2026)"
+                  formControlName="description"
+                />
+                <p-button
+                  type="submit"
+                  size="small"
+                  icon="pi pi-plus"
+                  label="Incluir"
+                  [loading]="addingItem()"
+                  [disabled]="addingItem()"
+                />
+              </div>
+              @if (addItemError(); as err) {
+                <small class="km-text-danger">{{ err }}</small>
+              }
+            </form>
+          </section>
+        </ng-container>
+      }
+
+      <!-- 3. Asaas Payment Charge Panel -->
+      <hr class="km-divider" />
+      <section class="km-drawer-section">
+        <h3 class="km-section-title">Cobrança Asaas (Pix / Boleto)</h3>
+
+        @if (loadingCharge()) {
+          <p-skeleton width="100%" height="5rem" />
+        } @else if (activeSelectedCharge(); as charge) {
+          <div class="km-asaas-card">
+            <div class="km-asaas-card__top">
+              <div>
+                <strong>{{ billingTypeLabel(charge.billing_type) }}</strong>
+                <span class="km-cell-sub km-numeric">
+                  · {{ charge.amount_cents | centsToBrl }} · Venc. {{ charge.due_date | date: 'dd/MM/yyyy' }}
+                </span>
+              </div>
+              <km-status-pill [status]="charge.status" />
+            </div>
+
+            @if (charge.pix_expires_at) {
+              <span class="km-cell-sub">
+                Pix válido até {{ charge.pix_expires_at | date: 'dd/MM/yyyy HH:mm' }}
+              </span>
+            }
+
+            @if (pixImageSrc(); as qrSrc) {
+              <div class="km-pix-frame">
+                <img [src]="qrSrc" alt="QR Code Pix Asaas" width="180" height="180" />
+              </div>
+            }
+
+            @if (charge.pix_qr_code_payload) {
+              <p-button
+                type="button"
+                severity="secondary"
+                [outlined]="true"
+                [fluid]="true"
+                icon="pi pi-copy"
+                label="Copiar Pix Copia e Cola"
+                (onClick)="copyText(charge.pix_qr_code_payload, 'Pix Copia e Cola')"
+              />
+            }
+
+            @if (charge.bar_code) {
+              <div class="km-barcode-box">
+                <code class="km-barcode-text km-numeric">{{ charge.bar_code }}</code>
+                <p-button
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  icon="pi pi-copy"
+                  label="Copiar"
+                  (onClick)="copyText(charge.bar_code, 'Linha digitável')"
+                />
+              </div>
+            }
+
+            <div class="km-asaas-links">
+              @if (charge.invoice_url) {
+                <a
+                  class="km-ext-link"
+                  [href]="charge.invoice_url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <i class="pi pi-external-link" aria-hidden="true"></i>
+                  Abrir Fatura Asaas
+                </a>
+              }
+              @if (charge.bank_slip_url) {
+                <a
+                  class="km-ext-link"
+                  [href]="charge.bank_slip_url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <i class="pi pi-file-pdf" aria-hidden="true"></i>
+                  Baixar Boleto
+                </a>
+              }
+            </div>
+
+            @if (selectedWhatsAppUrl(); as waUrl) {
+              <a
+                class="km-whatsapp-cta"
+                [href]="waUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <i class="pi pi-whatsapp" aria-hidden="true"></i>
+                Enviar cobrança no WhatsApp
+              </a>
+            }
+
+            @if (isSelectedOpen()) {
+              <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+                <div class="km-actions-row">
+                  <p-button
+                    type="button"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    icon="pi pi-sync"
+                    label="Sincronizar"
+                    [loading]="syncingCharge()"
+                    (onClick)="syncAsaasCharge()"
+                  />
+                  <p-button
+                    type="button"
+                    severity="danger"
+                    [outlined]="true"
+                    size="small"
+                    icon="pi pi-trash"
+                    label="Cancelar Cobrança Asaas"
+                    [loading]="cancelingCharge()"
+                    (onClick)="confirmCancelAsaasCharge()"
+                  />
+                </div>
+              </ng-container>
+            }
+          </div>
+        } @else if (isSelectedOpen()) {
+          <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+            <div class="km-issue-charge-box">
+              <p-select
+                [ngModel]="billingType()"
+                (ngModelChange)="billingType.set($event)"
+                [options]="billingTypeOptions"
+                optionLabel="label"
+                optionValue="value"
+                [fluid]="true"
+                appendTo="body"
+              />
+              <p-button
+                type="button"
+                icon="pi pi-qrcode"
+                label="Emitir Cobrança Asaas"
+                [fluid]="true"
+                [loading]="issuingCharge()"
+                [disabled]="issuingCharge()"
+                (onClick)="issueAsaasCharge()"
+              />
+
+              @if (gatewayNotConfigured()) {
+                <div class="km-warning-callout">
+                  A integração com o Asaas ainda não foi configurada nesta organização.
+                  <ng-container *kmHasRole="['ADMIN']">
+                    <a class="km-callout-link" routerLink="/settings/payments">
+                      Configurar Asaas agora →
+                    </a>
+                  </ng-container>
+                </div>
+              } @else if (chargeError(); as err) {
+                <small class="km-text-danger">{{ err }}</small>
+              }
+            </div>
+          </ng-container>
+        } @else {
+          <p class="km-cell-sub">Nenhuma cobrança Asaas emitida para esta fatura.</p>
+        }
+      </section>
+
+      <!-- 4 & 5. Manual Settlement OR Settled Receipt PDF -->
+      <hr class="km-divider" />
+      <section class="km-drawer-section">
+        @if (isSelectedOpen()) {
+          <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              [fluid]="true"
+              icon="pi pi-check-circle"
+              label="Registrar Baixa Manual"
+              (onClick)="openSettleDialog()"
+            />
+          </ng-container>
+        } @else if (inv.status === 'PAID') {
+          <h3 class="km-section-title">Quitação e Recibo</h3>
+          <div class="km-settled-box">
+            <div class="km-breakdown-row">
+              <span>Pago em</span>
+              <strong class="km-numeric">{{ inv.paid_at | date: 'dd/MM/yyyy HH:mm' }}</strong>
+            </div>
+            <div class="km-breakdown-row">
+              <span>Forma de pagamento</span>
+              <strong>{{ paymentMethodLabel(inv.payment_method) }}</strong>
+            </div>
+            <div class="km-breakdown-row">
+              <span>Valor liquidado</span>
+              <strong class="km-numeric">{{ inv.paid_amount_cents | centsToBrl }}</strong>
+            </div>
+            @if (selectedCharge()?.net_value_cents) {
+              <div class="km-breakdown-row">
+                <span>Valor líquido (Asaas)</span>
+                <span class="km-numeric">{{ selectedCharge()!.net_value_cents | centsToBrl }}</span>
+              </div>
+            }
+            @if (selectedCharge()?.gateway_fee_cents) {
+              <div class="km-breakdown-row">
+                <span>Taxa do gateway Asaas</span>
+                <span class="km-numeric">{{ selectedCharge()!.gateway_fee_cents | centsToBrl }}</span>
+              </div>
+            }
+          </div>
+
+          <p-button
+            type="button"
+            icon="pi pi-file-pdf"
+            label="Baixar Recibo (PDF)"
+            [fluid]="true"
+            [loading]="downloadingReceipt()"
+            (onClick)="downloadReceipt(inv)"
+          />
+        }
+      </section>
+    </div>
+  }
+</p-drawer>
+
+<km-manual-settlement-dialog
+  [visible]="settleDialogVisible()"
+  [invoice]="selectedInvoice()"
+  (visibleChange)="settleDialogVisible.set($event)"
+  (settled)="onInvoiceSettled($event)"
+/>

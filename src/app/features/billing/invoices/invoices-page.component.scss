@@ -1,0 +1,230 @@
+.km-invoices-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.km-invoices-filters__right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.km-table-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.km-skeleton-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+}
+
+.km-clickable-row {
+  cursor: pointer;
+}
+
+.km-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.km-cell-stack--right {
+  align-items: flex-end;
+}
+
+.km-cell-sub {
+  font-size: 0.75rem;
+  color: var(--km-text-muted);
+}
+
+.km-cell-sub--danger,
+.km-text-danger {
+  color: var(--km-status-danger-text);
+  font-size: 0.75rem;
+}
+
+.km-col-right {
+  text-align: right;
+}
+
+/* Drawer */
+.km-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.km-drawer-body,
+.km-drawer-section,
+.km-asaas-card,
+.km-issue-charge-box,
+.km-settled-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.km-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.km-breakdown-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.km-breakdown-type {
+  font-weight: 600;
+  color: var(--km-text-primary);
+}
+
+.km-breakdown-row--danger {
+  color: var(--km-status-danger-text);
+}
+
+.km-breakdown-row--total {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--km-border-subtle);
+  font-size: 0.9375rem;
+}
+
+.km-add-item-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.km-add-item-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.km-flex-1 {
+  flex: 1;
+}
+
+.km-info-callout {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--km-radius-sm);
+  border: 1px solid var(--km-status-info-border);
+  background: var(--km-status-info-bg);
+  color: var(--km-status-info-text);
+  font-size: 0.75rem;
+}
+
+.km-warning-callout {
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--km-radius-md);
+  border: 1px solid var(--km-status-warning-border);
+  background: var(--km-status-warning-bg);
+  color: var(--km-status-warning-text);
+  font-size: 0.8125rem;
+}
+
+.km-callout-link {
+  display: inline-block;
+  margin-top: 0.25rem;
+  font-weight: 600;
+  color: var(--km-text-primary);
+}
+
+.km-asaas-card {
+  padding: 1rem;
+  border: 1px solid var(--km-border-subtle);
+  border-radius: var(--km-radius-md);
+  background: var(--km-bg-canvas);
+}
+
+.km-asaas-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.km-pix-frame {
+  display: flex;
+  justify-content: center;
+  padding: 0.75rem;
+  background: #ffffff;
+  border: 1px solid var(--km-border-subtle);
+  border-radius: var(--km-radius-md);
+}
+
+.km-barcode-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--km-radius-sm);
+  background: #ffffff;
+  border: 1px solid var(--km-border-subtle);
+}
+
+.km-barcode-text {
+  font-size: 0.75rem;
+  word-break: break-all;
+}
+
+.km-asaas-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.km-ext-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--km-text-primary);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.km-whatsapp-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.625rem 1rem;
+  border-radius: var(--km-radius-md);
+  border: 1px solid var(--km-status-success-border);
+  background: var(--km-status-success-bg);
+  color: var(--km-status-success-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.km-settled-box {
+  padding: 0.875rem;
+  border-radius: var(--km-radius-md);
+  border: 1px solid var(--km-border-subtle);
+  background: var(--km-bg-canvas);
+}

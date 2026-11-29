@@ -1,0 +1,181 @@
+<div class="km-page">
+  <km-page-header
+    title="Despesas"
+    subtitle="Registre custos de manutenção, IPTU, concessionárias e reformas por empreendimento ou unidade."
+  >
+    <p-button
+      type="button"
+      severity="secondary"
+      icon="pi pi-refresh"
+      label="Atualizar"
+      [loading]="loading()"
+      (onClick)="reloadExpenses()"
+    />
+    <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+      <p-button
+        type="button"
+        icon="pi pi-plus"
+        label="Nova Despesa"
+        (onClick)="openCreateDialog()"
+      />
+    </ng-container>
+  </km-page-header>
+
+  <!-- Filters -->
+  <section class="km-expenses-filters">
+    <p-select
+      [ngModel]="categoryFilter()"
+      (ngModelChange)="categoryFilter.set($event); reloadExpenses()"
+      [options]="categoryOptions"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Todas as categorias"
+      [showClear]="true"
+    />
+
+    <p-select
+      [ngModel]="propertyFilter()"
+      (ngModelChange)="propertyFilter.set($event); reloadExpenses()"
+      [options]="propertyFilterOptions()"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Todos os empreendimentos"
+      [showClear]="true"
+    />
+
+    <p-datepicker
+      [ngModel]="fromDate()"
+      (ngModelChange)="fromDate.set($event); reloadExpenses()"
+      dateFormat="dd/mm/yy"
+      placeholder="De"
+      [showIcon]="true"
+      [showClear]="true"
+    />
+
+    <p-datepicker
+      [ngModel]="toDate()"
+      (ngModelChange)="toDate.set($event); reloadExpenses()"
+      dateFormat="dd/mm/yy"
+      placeholder="Até"
+      [showIcon]="true"
+      [showClear]="true"
+    />
+
+    <p-button
+      type="button"
+      severity="secondary"
+      [text]="true"
+      label="Limpar filtros"
+      (onClick)="clearFilters()"
+    />
+  </section>
+
+  <!-- Summary Total Bar -->
+  <section class="km-card km-summary-bar" aria-label="Total filtrado de despesas">
+    <div>
+      <span class="km-summary-bar__label">Total no período filtrado</span>
+      <span class="km-summary-bar__count km-numeric">
+        {{ rows().length }} lançamento(s)
+      </span>
+    </div>
+    <strong class="km-kpi-value km-numeric">
+      {{ totalFilteredCents() | centsToBrl }}
+    </strong>
+  </section>
+
+  <!-- Expenses Table -->
+  <section class="km-card km-table-card">
+    @if (loading()) {
+      <div class="km-skeleton-stack">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <p-skeleton width="100%" height="2.5rem" />
+        }
+      </div>
+    } @else if (rows().length === 0) {
+      <km-empty-state
+        icon="pi pi-wallet"
+        title="Nenhuma despesa registrada"
+        description="Ajuste os filtros ou registre uma nova despesa operacional."
+      >
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <p-button
+            type="button"
+            icon="pi pi-plus"
+            label="Nova Despesa"
+            (onClick)="openCreateDialog()"
+          />
+        </ng-container>
+      </km-empty-state>
+    } @else {
+      <p-table
+        [value]="rows()"
+        [paginator]="true"
+        [rows]="10"
+        [rowsPerPageOptions]="[10, 25]"
+        [rowHover]="true"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Data</th>
+            <th>Empreendimento / Unidade</th>
+            <th>Categoria</th>
+            <th>Descrição</th>
+            <th class="km-col-right">Valor</th>
+            <th class="km-col-right">Ações</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td class="km-numeric">{{ row.expense.expense_date | date: 'dd/MM/yyyy' }}</td>
+            <td>
+              <div class="km-cell-stack">
+                <strong>{{ row.propertyName }}</strong>
+                <span class="km-cell-sub">{{ row.unitLabel || 'Geral do empreendimento' }}</span>
+              </div>
+            </td>
+            <td>
+              <km-status-pill [label]="expenseCategoryLabel(row.expense.category)" tone="neutral" />
+            </td>
+            <td>{{ row.expense.description }}</td>
+            <td class="km-col-right km-numeric">
+              <strong>{{ row.expense.amount_cents | centsToBrl }}</strong>
+            </td>
+            <td class="km-col-right">
+              <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+                <div class="km-row-actions">
+                  <p-button
+                    type="button"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    icon="pi pi-pencil"
+                    ariaLabel="Editar despesa"
+                    (onClick)="openEditDialog(row.expense)"
+                  />
+                  <p-button
+                    type="button"
+                    severity="danger"
+                    [outlined]="true"
+                    size="small"
+                    icon="pi pi-trash"
+                    ariaLabel="Excluir despesa"
+                    (onClick)="confirmDelete(row.expense)"
+                  />
+                </div>
+              </ng-container>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+  </section>
+</div>
+
+<km-expense-form-dialog
+  [visible]="dialogVisible()"
+  [expense]="editingExpense()"
+  [properties]="properties()"
+  [units]="units()"
+  (visibleChange)="dialogVisible.set($event)"
+  (saved)="reloadExpenses()"
+/>

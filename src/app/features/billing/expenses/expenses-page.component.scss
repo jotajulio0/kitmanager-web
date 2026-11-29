@@ -1,0 +1,59 @@
+.km-expenses-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.km-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.km-summary-bar__label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--km-text-muted);
+}
+
+.km-summary-bar__count {
+  font-size: 0.75rem;
+  color: var(--km-text-secondary);
+}
+
+.km-table-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.km-skeleton-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+}
+
+.km-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.km-cell-sub {
+  font-size: 0.75rem;
+  color: var(--km-text-muted);
+}
+
+.km-col-right {
+  text-align: right;
+}
+
+.km-row-actions {
+  display: inline-flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}

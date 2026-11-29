@@ -10,9 +10,17 @@ export type DocumentType = ApiSchemas['DocumentType'];
 export type UnitStatus = ApiSchemas['UnitStatus'];
 export type AttachmentCategory = ApiSchemas['AttachmentCategory'];
 export type LeaseStatus = ApiSchemas['LeaseStatus'];
+export type ReadjustmentIndex = ApiSchemas['ReadjustmentIndex'];
+export type GuaranteeType = ApiSchemas['GuaranteeType'];
 export type InvoiceStatus = ApiSchemas['InvoiceStatus'];
+export type InvoiceItemType = ApiSchemas['InvoiceItemType'];
+export type PaymentMethod = ApiSchemas['PaymentMethod'];
+export type ExpenseCategory = ApiSchemas['ExpenseCategory'];
 export type TicketPriority = ApiSchemas['TicketPriority'];
 export type TicketStatus = ApiSchemas['TicketStatus'];
+export type PaymentProvider = ApiSchemas['PaymentProvider'];
+export type PaymentEnvironment = ApiSchemas['PaymentEnvironment'];
+export type PaymentBillingType = ApiSchemas['PaymentBillingType'];
 export type ChargeStatus = ApiSchemas['ChargeStatus'];
 
 export type LoginRequest = ApiSchemas['LoginRequest'];
@@ -48,7 +56,22 @@ export type TenantLeaseSummary = ApiSchemas['TenantLeaseSummary'];
 export type PunctualityMetrics = ApiSchemas['PunctualityMetrics'];
 export type TenantHistoryResponse = ApiSchemas['TenantHistoryResponse'];
 
+export type CreateLeaseRequest = ApiSchemas['CreateLeaseRequest'];
+export type CreateLeaseResponse = ApiSchemas['CreateLeaseResponse'];
+export type TerminateLeaseRequest = ApiSchemas['TerminateLeaseRequest'];
+export type TerminateLeaseResponse = ApiSchemas['TerminateLeaseResponse'];
+export type LeaseResponse = ApiSchemas['LeaseResponse'];
+export type ListLeasesResponse = ApiSchemas['ListLeasesResponse'];
+
+export type AddInvoiceItemRequest = ApiSchemas['AddInvoiceItemRequest'];
+export type PayInvoiceRequest = ApiSchemas['PayInvoiceRequest'];
+export type InvoiceItemResponse = ApiSchemas['InvoiceItemResponse'];
 export type InvoiceResponse = ApiSchemas['InvoiceResponse'];
 export type ListInvoicesResponse = ApiSchemas['ListInvoicesResponse'];
+
+export type CreateInvoiceChargeRequest = ApiSchemas['CreateInvoiceChargeRequest'];
+export type InvoiceChargeResponse = ApiSchemas['InvoiceChargeResponse'];
+
+export type ExpenseRequest = ApiSchemas['ExpenseRequest'];
 export type ExpenseResponse = ApiSchemas['ExpenseResponse'];
 export type ListExpensesResponse = ApiSchemas['ListExpensesResponse'];

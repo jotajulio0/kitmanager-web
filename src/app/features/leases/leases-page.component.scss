@@ -1,0 +1,49 @@
+.km-leases-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.km-table-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.km-skeleton-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+}
+
+.km-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.km-cell-stack--right {
+  align-items: flex-end;
+}
+
+.km-cell-sub {
+  font-size: 0.75rem;
+  color: var(--km-text-muted);
+}
+
+.km-col-right {
+  text-align: right;
+}
+
+.km-row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.km-row-highlighted {
+  background-color: var(--km-status-info-bg) !important;
+}

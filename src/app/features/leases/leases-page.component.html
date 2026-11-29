@@ -1,0 +1,162 @@
+<div class="km-page">
+  <km-page-header
+    title="Contratos"
+    subtitle="Gerencie locações ativas, downloads de contratos em PDF e rescisões com cálculo pro-rata."
+  >
+    <p-button
+      type="button"
+      severity="secondary"
+      icon="pi pi-refresh"
+      label="Atualizar"
+      [loading]="loading()"
+      (onClick)="loadAll()"
+    />
+    <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+      <p-button
+        type="button"
+        icon="pi pi-plus"
+        label="Novo Contrato"
+        (onClick)="openCreateDialog()"
+      />
+    </ng-container>
+  </km-page-header>
+
+  <section class="km-leases-toolbar">
+    <p-selectbutton
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event)"
+      [options]="statusOptions"
+      optionLabel="label"
+      optionValue="value"
+      [allowEmpty]="false"
+      aria-label="Filtrar contratos por status"
+    />
+  </section>
+
+  <section class="km-card km-table-card">
+    @if (loading()) {
+      <div class="km-skeleton-stack">
+        @for (row of [1, 2, 3, 4, 5]; track row) {
+          <p-skeleton width="100%" height="2.75rem" />
+        }
+      </div>
+    } @else if (rows().length === 0) {
+      <km-empty-state
+        icon="pi pi-file-edit"
+        title="Nenhum contrato encontrado"
+        description="Crie um novo contrato vinculando uma kitnet disponível a um inquilino."
+      >
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <p-button
+            type="button"
+            icon="pi pi-plus"
+            label="Novo Contrato"
+            (onClick)="openCreateDialog()"
+          />
+        </ng-container>
+      </km-empty-state>
+    } @else {
+      <p-table
+        [value]="rows()"
+        [paginator]="true"
+        [rows]="10"
+        [rowsPerPageOptions]="[10, 25]"
+        [rowHover]="true"
+      >
+        <ng-template #header>
+          <tr>
+            <th>Unidade / Empreendimento</th>
+            <th>Inquilino</th>
+            <th>Vigência</th>
+            <th>Venc.</th>
+            <th class="km-col-right">Aluguel + Cond.</th>
+            <th>Garantia</th>
+            <th>Status</th>
+            <th class="km-col-right">Ações</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr [class.km-row-highlighted]="highlightedLeaseId() === row.lease.id">
+            <td>
+              <div class="km-cell-stack">
+                <strong>{{ row.unitLabel }}</strong>
+                <span class="km-cell-sub">{{ row.propertyName }}</span>
+              </div>
+            </td>
+            <td>{{ row.tenantName }}</td>
+            <td class="km-numeric">
+              {{ row.lease.start_date | date: 'dd/MM/yyyy' }} —
+              {{ row.lease.end_date | date: 'dd/MM/yyyy' }}
+            </td>
+            <td class="km-numeric">Dia {{ row.lease.due_day }}</td>
+            <td class="km-col-right km-numeric">
+              <div class="km-cell-stack km-cell-stack--right">
+                <strong>{{ row.totalMonthlyCents | centsToBrl }}</strong>
+                <span class="km-cell-sub">
+                  {{ row.lease.rent_amount_cents | centsToBrl }} +
+                  {{ row.lease.condo_fee_cents | centsToBrl }}
+                </span>
+              </div>
+            </td>
+            <td>
+              <div class="km-cell-stack">
+                <span>{{ guaranteeTypeLabel(row.lease.guarantee_type) }}</span>
+                @if (row.lease.guarantee_type === 'DEPOSIT' && row.lease.deposit_amount_cents > 0) {
+                  <span class="km-cell-sub km-numeric">
+                    {{ row.lease.deposit_amount_cents | centsToBrl }}
+                  </span>
+                }
+              </div>
+            </td>
+            <td>
+              <km-status-pill [status]="row.lease.status" />
+            </td>
+            <td class="km-col-right">
+              <div class="km-row-actions">
+                <p-button
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  icon="pi pi-file-pdf"
+                  label="Baixar Contrato (PDF)"
+                  [loading]="downloadingPdfId() === row.lease.id"
+                  (onClick)="downloadContract(row)"
+                />
+                @if (row.lease.status === 'ACTIVE') {
+                  <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+                    <p-button
+                      type="button"
+                      severity="danger"
+                      [outlined]="true"
+                      size="small"
+                      icon="pi pi-times-circle"
+                      label="Rescindir"
+                      (onClick)="openTerminateDialog(row.lease)"
+                    />
+                  </ng-container>
+                }
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+  </section>
+</div>
+
+<km-create-lease-dialog
+  [visible]="createDialogVisible()"
+  [properties]="properties()"
+  [units]="units()"
+  [tenants]="tenants()"
+  (visibleChange)="createDialogVisible.set($event)"
+  (created)="loadAll()"
+/>
+
+<km-terminate-lease-dialog
+  [visible]="terminateDialogVisible()"
+  [lease]="terminatingLease()"
+  (visibleChange)="terminateDialogVisible.set($event)"
+  (terminated)="loadAll()"
+/>

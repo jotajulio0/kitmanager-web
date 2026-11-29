@@ -1,0 +1,128 @@
+import { HttpContext } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { ApiClientService } from '../../../core/api/api-client.service';
+import {
+  AddInvoiceItemRequest,
+  CreateInvoiceChargeRequest,
+  InvoiceChargeResponse,
+  InvoiceItemType,
+  InvoiceResponse,
+  InvoiceStatus,
+  ListInvoicesResponse,
+  PayInvoiceRequest,
+  PaymentBillingType,
+  PaymentMethod,
+} from '../../../core/api/api-types';
+import { SKIP_ERROR_TOAST } from '../../../core/api/http-context.tokens';
+
+export interface InvoiceListFilters {
+  status?: InvoiceStatus | null;
+  referenceMonth?: string | null;
+  limit?: number;
+  offset?: number;
+}
+
+const ITEM_TYPE_LABELS: Readonly<Record<InvoiceItemType, string>> = {
+  RENT: 'Aluguel',
+  CONDO: 'Condomínio',
+  WATER: 'Água',
+  ELECTRICITY: 'Energia',
+  DISCOUNT: 'Desconto',
+  EXTRA: 'Extra',
+};
+
+const PAYMENT_METHOD_LABELS: Readonly<Record<PaymentMethod, string>> = {
+  PIX: 'Pix',
+  CASH: 'Dinheiro',
+  TRANSFER: 'Transferência',
+  BOLETO: 'Boleto',
+};
+
+const BILLING_TYPE_LABELS: Readonly<Record<PaymentBillingType, string>> = {
+  PIX: 'Pix',
+  BOLETO: 'Boleto Bancário',
+  UNDEFINED: 'Pix ou Boleto',
+};
+
+export function invoiceItemTypeLabel(type: InvoiceItemType): string {
+  return ITEM_TYPE_LABELS[type] ?? type;
+}
+
+export function paymentMethodLabel(method: PaymentMethod | null | undefined): string {
+  if (!method) {
+    return '—';
+  }
+  return PAYMENT_METHOD_LABELS[method] ?? method;
+}
+
+export function billingTypeLabel(type: PaymentBillingType): string {
+  return BILLING_TYPE_LABELS[type] ?? type;
+}
+
+@Injectable({ providedIn: 'root' })
+export class InvoicesService {
+  private readonly api = inject(ApiClientService);
+
+  listInvoices(filters: InvoiceListFilters = {}): Observable<ListInvoicesResponse> {
+    const params: Record<string, string | number> = {
+      limit: filters.limit ?? 100,
+      offset: filters.offset ?? 0,
+    };
+    if (filters.status) {
+      params['status'] = filters.status;
+    }
+    if (filters.referenceMonth) {
+      params['reference_month'] = filters.referenceMonth;
+    }
+    return this.api.get<ListInvoicesResponse>('/invoices', { params });
+  }
+
+  getInvoice(id: string): Observable<InvoiceResponse> {
+    return this.api.get<InvoiceResponse>(`/invoices/${id}`);
+  }
+
+  addInvoiceItem(id: string, payload: AddInvoiceItemRequest): Observable<InvoiceResponse> {
+    return this.api.post<InvoiceResponse>(`/invoices/${id}/items`, payload, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  payInvoice(
+    id: string,
+    payload: PayInvoiceRequest,
+    idempotencyKey: string
+  ): Observable<InvoiceResponse> {
+    return this.api.post<InvoiceResponse>(`/invoices/${id}/pay`, payload, {
+      idempotencyKey,
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  downloadReceiptPdf(id: string): Observable<Blob> {
+    return this.api.getBlob(`/invoices/${id}/receipt-pdf`);
+  }
+
+  getInvoiceCharge(id: string): Observable<InvoiceChargeResponse> {
+    return this.api.get<InvoiceChargeResponse>(`/invoices/${id}/charge`, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  createInvoiceCharge(
+    id: string,
+    payload: CreateInvoiceChargeRequest
+  ): Observable<InvoiceChargeResponse> {
+    return this.api.post<InvoiceChargeResponse>(`/invoices/${id}/charge`, payload, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  cancelInvoiceCharge(id: string): Observable<void> {
+    return this.api.delete<void>(`/invoices/${id}/charge`);
+  }
+
+  syncInvoiceCharge(id: string): Observable<InvoiceChargeResponse> {
+    return this.api.post<InvoiceChargeResponse>(`/invoices/${id}/charge/sync`, null);
+  }
+}

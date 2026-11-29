@@ -69,9 +69,7 @@ export const routes: Routes = [
       {
         path: 'leases',
         loadComponent: () =>
-          import('./features/placeholder/section-placeholder.component').then(
-            (m) => m.SectionPlaceholderComponent
-          ),
+          import('./features/leases/leases-page.component').then((m) => m.LeasesPageComponent),
         title: 'Contratos — KitnetManager',
         data: {
           sectionTitle: 'Contratos',
@@ -82,8 +80,8 @@ export const routes: Routes = [
       {
         path: 'billing/invoices',
         loadComponent: () =>
-          import('./features/placeholder/section-placeholder.component').then(
-            (m) => m.SectionPlaceholderComponent
+          import('./features/billing/invoices/invoices-page.component').then(
+            (m) => m.InvoicesPageComponent
           ),
         title: 'Faturas — KitnetManager',
         data: {
@@ -100,8 +98,8 @@ export const routes: Routes = [
       {
         path: 'expenses',
         loadComponent: () =>
-          import('./features/placeholder/section-placeholder.component').then(
-            (m) => m.SectionPlaceholderComponent
+          import('./features/billing/expenses/expenses-page.component').then(
+            (m) => m.ExpensesPageComponent
           ),
         title: 'Despesas — KitnetManager',
         data: {
@@ -109,6 +107,11 @@ export const routes: Routes = [
           sectionSubtitle: 'Controle de custos por empreendimento e unidade.',
           sectionIcon: 'pi pi-wallet',
         },
+      },
+      {
+        path: 'billing/expenses',
+        redirectTo: 'expenses',
+        pathMatch: 'full',
       },
       {
         path: 'maintenance',
@@ -135,6 +138,20 @@ export const routes: Routes = [
           sectionTitle: 'Configurações',
           sectionSubtitle: 'Equipe da organização e integração de pagamentos.',
           sectionIcon: 'pi pi-cog',
+        },
+      },
+      {
+        path: 'settings/payments',
+        canActivate: [roleGuard(['ADMIN'])],
+        loadComponent: () =>
+          import('./features/placeholder/section-placeholder.component').then(
+            (m) => m.SectionPlaceholderComponent
+          ),
+        title: 'Gateway Asaas — KitnetManager',
+        data: {
+          sectionTitle: 'Pagamentos (Asaas)',
+          sectionSubtitle: 'Configuração da integração Asaas API v3 e webhook.',
+          sectionIcon: 'pi pi-credit-card',
         },
       },
     ],
