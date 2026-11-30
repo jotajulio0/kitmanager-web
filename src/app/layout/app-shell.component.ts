@@ -6,9 +6,11 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
+  ActivatedRouteSnapshot,
+  Data,
   NavigationEnd,
   Router,
   RouterLink,
@@ -22,7 +24,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MenuModule } from 'primeng/menu';
 import { Popover, PopoverModule } from 'primeng/popover';
 import { TooltipModule } from 'primeng/tooltip';
-import { filter, map, startWith } from 'rxjs';
+import { filter } from 'rxjs';
 import { AuthStore } from '../core/auth/auth.store';
 import { DashboardAlertsStore } from '../core/state/dashboard-alerts.store';
 import { ShellAlertsStore } from '../core/state/shell-alerts.store';
@@ -36,6 +38,8 @@ interface NavItem {
   route: string;
 }
 
+const DEFAULT_SECTION_LABEL = 'Visão Geral';
+
 const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   { label: 'Dashboard', icon: 'pi pi-th-large', route: '/dashboard' },
   { label: 'Empreendimentos', icon: 'pi pi-building', route: '/properties' },
@@ -44,6 +48,21 @@ const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   { label: 'Faturas', icon: 'pi pi-receipt', route: '/billing/invoices' },
   { label: 'Despesas', icon: 'pi pi-wallet', route: '/expenses' },
   { label: 'Manutenção', icon: 'pi pi-wrench', route: '/maintenance' },
+];
+
+const URL_SECTION_FALLBACKS: readonly { prefix: string; label: string }[] = [
+  { prefix: '/settings/payments', label: 'Configurações · Pagamentos (Asaas)' },
+  { prefix: '/settings/team', label: 'Configurações · Equipe' },
+  { prefix: '/settings', label: 'Configurações' },
+  { prefix: '/billing/invoices', label: 'Faturas' },
+  { prefix: '/invoices', label: 'Faturas' },
+  { prefix: '/billing/expenses', label: 'Despesas' },
+  { prefix: '/expenses', label: 'Despesas' },
+  { prefix: '/properties', label: 'Empreendimentos' },
+  { prefix: '/tenants', label: 'Inquilinos' },
+  { prefix: '/leases', label: 'Contratos' },
+  { prefix: '/maintenance', label: 'Manutenção' },
+  { prefix: '/dashboard', label: 'Visão Geral' },
 ];
 
 @Component({
@@ -77,15 +96,7 @@ export class AppShellComponent {
   protected readonly navItems = PRIMARY_NAV_ITEMS;
   protected readonly sidebarCollapsed = signal(false);
   protected readonly mobileDrawerVisible = signal(false);
-
-  protected readonly currentSection = toSignal(
-    this.router.events.pipe(
-      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-      startWith(null),
-      map(() => this.resolveCurrentSection())
-    ),
-    { initialValue: this.resolveCurrentSection() }
-  );
+  protected readonly currentSection = signal<string>(DEFAULT_SECTION_LABEL);
 
   protected readonly userInitials = computed(() => {
     const name = this.authStore.user()?.name?.trim();
@@ -124,6 +135,19 @@ export class AppShellComponent {
     ];
     return items;
   });
+
+  constructor() {
+    this.currentSection.set(this.resolveCurrentSection());
+
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed()
+      )
+      .subscribe(() => {
+        this.currentSection.set(this.resolveCurrentSection());
+      });
+  }
 
   protected toggleSidebarCollapse(): void {
     this.sidebarCollapsed.update((collapsed) => !collapsed);
@@ -165,18 +189,81 @@ export class AppShellComponent {
     this.authStore.logout().subscribe();
   }
 
-  private resolveCurrentSection(): string {
-    let route: ActivatedRoute | null = this.activatedRoute;
-    let title = 'Dashboard';
-
-    while (route) {
-      const routeTitle = route.snapshot.data['sectionTitle'];
-      if (typeof routeTitle === 'string' && routeTitle.length > 0) {
-        title = routeTitle;
-      }
-      route = route.firstChild;
+  resolveCurrentSection(): string {
+    const fromRouterSnapshot = this.extractSectionFromSnapshot(
+      this.router.routerState?.snapshot?.root
+    );
+    if (fromRouterSnapshot) {
+      return fromRouterSnapshot;
     }
 
-    return title;
+    const fromActivatedRoute = this.extractSectionFromActivatedRoute(this.activatedRoute);
+    if (fromActivatedRoute) {
+      return fromActivatedRoute;
+    }
+
+    return this.resolveSectionFromUrl(this.router.url) ?? DEFAULT_SECTION_LABEL;
+  }
+
+  private extractSectionFromSnapshot(
+    root: ActivatedRouteSnapshot | null | undefined
+  ): string | null {
+    let current: ActivatedRouteSnapshot | null | undefined = root;
+    let resolved: string | null = null;
+
+    while (current) {
+      const label = this.readSectionLabel(current);
+      if (label) {
+        resolved = label;
+      }
+      current = current.firstChild;
+    }
+
+    return resolved;
+  }
+
+  private extractSectionFromActivatedRoute(
+    root: ActivatedRoute | null | undefined
+  ): string | null {
+    let current: ActivatedRoute | null | undefined = root;
+    let resolved: string | null = null;
+
+    while (current) {
+      const label =
+        this.readSectionLabel(current.snapshot) ??
+        this.readSectionFromData(current.routeConfig?.data);
+      if (label) {
+        resolved = label;
+      }
+      current = current.firstChild;
+    }
+
+    return resolved;
+  }
+
+  private readSectionLabel(snapshot: ActivatedRouteSnapshot | null | undefined): string | null {
+    return (
+      this.readSectionFromData(snapshot?.data) ??
+      this.readSectionFromData(snapshot?.routeConfig?.data)
+    );
+  }
+
+  private readSectionFromData(data: Data | null | undefined): string | null {
+    const candidate = data?.['sectionTitle'] ?? data?.['section'] ?? data?.['title'];
+    if (typeof candidate === 'string' && candidate.trim().length > 0) {
+      return candidate.trim();
+    }
+    return null;
+  }
+
+  private resolveSectionFromUrl(url: string | null | undefined): string | null {
+    if (!url) {
+      return null;
+    }
+    const cleanPath = url.split(/[?#]/)[0] ?? '';
+    const match = URL_SECTION_FALLBACKS.find(
+      (entry) => cleanPath === entry.prefix || cleanPath.startsWith(`${entry.prefix}/`)
+    );
+    return match?.label ?? null;
   }
 }
