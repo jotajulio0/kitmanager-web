@@ -20,10 +20,10 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
-    "@primeng/themes": "^21.0.4",
+    "@primeng/themes": "21.0.4",
     "chart.js": "^4.6.2",
-    "primeicons": "^8.0.2",
-    "primeng": "^22.1.6",
+    "primeicons": "7.0.0",
+    "primeng": "21.1.10",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -40,6 +40,14 @@
   "overrides": {
     "openapi-typescript": {
       "typescript": "$typescript"
+    },
+    "primeng": {
+      "@angular/cdk": "$@angular/cdk",
+      "@angular/common": "$@angular/common",
+      "@angular/core": "$@angular/core",
+      "@angular/forms": "$@angular/forms",
+      "@angular/platform-browser": "$@angular/platform-browser",
+      "@angular/router": "$@angular/router"
     }
   }
 }
