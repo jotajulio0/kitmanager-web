@@ -237,4 +237,80 @@ describe('AppShellComponent', () => {
     await harness.navigateByUrl('/settings/payments');
     expect(getBreadcrumb()).toBe('Configurações · Pagamentos (Asaas)');
   });
+
+  it('keeps only sidebar and main column inside .km-shell and places overlays outside the shell container', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AppShellComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(AppShellComponent);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const shell = host.querySelector('.km-shell') as HTMLElement | null;
+    expect(shell).toBeTruthy();
+
+    const directChildren = Array.from(shell?.children ?? []);
+    expect(directChildren.length).toBe(2);
+    expect(directChildren[0].tagName.toLowerCase()).toBe('aside');
+    expect(directChildren[0].classList.contains('km-sidebar')).toBe(true);
+    expect(directChildren[1].classList.contains('km-shell__main')).toBe(true);
+
+    // Non-layout overlays must live outside .km-shell so they never displace .km-shell__main
+    expect(shell?.querySelector('p-drawer')).toBeNull();
+    expect(shell?.querySelector('p-menu')).toBeNull();
+    expect(shell?.querySelector('p-popover')).toBeNull();
+    expect(host.querySelector(':scope > p-drawer')).toBeTruthy();
+    expect(host.querySelector(':scope > p-menu')).toBeTruthy();
+    expect(host.querySelector(':scope > p-popover')).toBeTruthy();
+
+    // Topbar must sit flush at the top of .km-shell__main above .km-shell__content
+    const mainChildren = Array.from(directChildren[1].children);
+    expect(mainChildren[0].classList.contains('km-topbar')).toBe(true);
+    expect(mainChildren[1].classList.contains('km-shell__content')).toBe(true);
+    expect(mainChildren[1].querySelector('router-outlet')).toBeTruthy();
+  });
+
+  it('toggles collapsed sidebar state and updates .km-shell--collapsed class and labels', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AppShellComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(AppShellComponent);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const shell = host.querySelector('.km-shell') as HTMLElement;
+    const collapseBtn = host.querySelector(
+      '.km-topbar__left .km-desktop-only button'
+    ) as HTMLButtonElement | null;
+
+    expect(shell.classList.contains('km-shell--collapsed')).toBe(false);
+    expect(shell.querySelector('.km-sidebar .km-brand-text')).toBeTruthy();
+    expect(shell.querySelectorAll('.km-sidebar .km-nav-link__label').length).toBeGreaterThan(0);
+    expect(collapseBtn).toBeTruthy();
+
+    collapseBtn?.click();
+    fixture.detectChanges();
+
+    expect(shell.classList.contains('km-shell--collapsed')).toBe(true);
+    expect(shell.querySelector('.km-sidebar .km-brand-text')).toBeNull();
+    expect(shell.querySelectorAll('.km-sidebar .km-nav-link__label').length).toBe(0);
+
+    collapseBtn?.click();
+    fixture.detectChanges();
+
+    expect(shell.classList.contains('km-shell--collapsed')).toBe(false);
+    expect(shell.querySelector('.km-sidebar .km-brand-text')).toBeTruthy();
+  });
 });

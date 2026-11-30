@@ -1,24 +1,30 @@
-.km-shell {
-  display: grid;
-  grid-template-columns: var(--km-sidebar-width) minmax(0, 1fr);
+:host {
+  display: block;
+  width: 100%;
   min-height: 100vh;
-  background: var(--km-bg-canvas);
-  transition: grid-template-columns 0.2s ease;
 }
 
-.km-shell--collapsed {
-  grid-template-columns: 76px minmax(0, 1fr);
+.km-shell {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 100vh;
+  background: var(--km-bg-canvas);
 }
 
 .km-sidebar {
-  position: sticky;
+  position: fixed;
   top: 0;
-  height: 100vh;
+  left: 0;
+  bottom: 0;
+  width: var(--km-sidebar-width);
+  z-index: 30;
   display: flex;
   flex-direction: column;
   background: var(--km-bg-surface);
   border-right: 1px solid var(--km-border-subtle);
   overflow-y: auto;
+  transition: width 0.2s ease;
 }
 
 .km-sidebar__brand {
@@ -111,6 +117,15 @@
 }
 
 .km-shell--collapsed {
+  .km-sidebar {
+    width: var(--km-sidebar-collapsed-width, 76px);
+  }
+
+  .km-shell__main {
+    width: calc(100% - var(--km-sidebar-collapsed-width, 76px));
+    margin-left: var(--km-sidebar-collapsed-width, 76px);
+  }
+
   .km-sidebar__brand {
     justify-content: center;
     padding: 0;
@@ -194,7 +209,13 @@
 .km-shell__main {
   display: flex;
   flex-direction: column;
+  min-height: 100vh;
   min-width: 0;
+  width: calc(100% - var(--km-sidebar-width));
+  margin-left: var(--km-sidebar-width);
+  transition:
+    margin-left 0.2s ease,
+    width 0.2s ease;
 }
 
 .km-topbar {
@@ -205,10 +226,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  height: var(--km-topbar-height);
+  width: 100%;
+  height: var(--km-topbar-height, 64px);
   padding: 0 1.5rem;
   background: var(--km-bg-surface);
   border-bottom: 1px solid var(--km-border-subtle);
+  flex-shrink: 0;
 }
 
 .km-topbar__left,
@@ -304,7 +327,11 @@
 }
 
 .km-shell__content {
+  display: flex;
+  flex-direction: column;
   flex: 1;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -410,15 +437,16 @@
   color: var(--km-text-muted);
 }
 
-@media (max-width: 1024px) {
-  .km-shell,
-  .km-shell--collapsed {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
+@media (max-width: 1023px) {
   .km-sidebar,
   .km-desktop-only {
     display: none;
+  }
+
+  .km-shell__main,
+  .km-shell--collapsed .km-shell__main {
+    width: 100%;
+    margin-left: 0;
   }
 
   .km-mobile-only {

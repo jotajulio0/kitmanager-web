@@ -61,74 +61,9 @@
             <i class="pi pi-ellipsis-v km-user-caret" aria-hidden="true"></i>
           }
         </button>
-        <p-menu #userMenu [model]="userMenuItems()" [popup]="true" appendTo="body" />
       </div>
     </div>
   </aside>
-
-  <!-- Mobile Navigation Drawer -->
-  <p-drawer
-    [visible]="mobileDrawerVisible()"
-    (visibleChange)="mobileDrawerVisible.set($event)"
-    position="left"
-    [modal]="true"
-    styleClass="km-mobile-drawer"
-  >
-    <ng-template #header>
-      <div class="km-brand-link">
-        <span class="km-brand-mark" aria-hidden="true">
-          <i class="pi pi-home"></i>
-        </span>
-        <span class="km-brand-text">KitnetManager</span>
-      </div>
-    </ng-template>
-
-    <div class="km-mobile-drawer__body">
-      <nav class="km-sidebar__nav">
-        @for (item of navItems; track item.route) {
-          <a
-            class="km-nav-link"
-            [routerLink]="item.route"
-            routerLinkActive="km-nav-link--active"
-            (click)="closeMobileDrawer()"
-          >
-            <i class="km-nav-link__icon" [class]="item.icon" aria-hidden="true"></i>
-            <span class="km-nav-link__label">{{ item.label }}</span>
-          </a>
-        }
-
-        <ng-container *kmHasRole="['ADMIN']">
-          <a
-            class="km-nav-link"
-            routerLink="/settings"
-            routerLinkActive="km-nav-link--active"
-            (click)="closeMobileDrawer()"
-          >
-            <i class="km-nav-link__icon pi pi-cog" aria-hidden="true"></i>
-            <span class="km-nav-link__label">Configurações</span>
-          </a>
-        </ng-container>
-      </nav>
-
-      <div class="km-mobile-drawer__footer">
-        <div class="km-mobile-user">
-          <span class="km-user-avatar" aria-hidden="true">{{ userInitials() }}</span>
-          <div class="km-user-meta">
-            <span class="km-user-name">{{ authStore.user()?.name }}</span>
-            <km-status-pill [status]="authStore.user()?.role" />
-          </div>
-        </div>
-        <p-button
-          type="button"
-          severity="secondary"
-          label="Sair"
-          icon="pi pi-sign-out"
-          [fluid]="true"
-          (onClick)="logout()"
-        />
-      </div>
-    </div>
-  </p-drawer>
 
   <!-- Main Column -->
   <div class="km-shell__main">
@@ -189,84 +124,6 @@
           }
         </button>
 
-        <p-popover #alertsPopover appendTo="body">
-          <div class="km-alerts-panel">
-            <div class="km-alerts-panel__header">
-              <strong class="km-alerts-panel__title">Alertas da Carteira</strong>
-              <km-status-pill
-                [label]="dashboardAlerts.totalCount() + ' pendentes'"
-                [tone]="dashboardAlerts.hasAlerts() ? 'warning' : 'success'"
-              />
-            </div>
-
-            @if (!dashboardAlerts.hasAlerts()) {
-              <p class="km-alerts-panel__empty">
-                Nenhum vencimento ou reajuste próximo. Tudo em dia!
-              </p>
-            } @else {
-              <div class="km-alerts-panel__list">
-                @if (dashboardAlerts.upcomingDueInvoices().length > 0) {
-                  <span class="km-alerts-group-label">Faturas vencendo (7 dias)</span>
-                  @for (inv of dashboardAlerts.upcomingDueInvoices(); track inv.invoice_id) {
-                    <button
-                      type="button"
-                      class="km-alert-item"
-                      (click)="navigateToInvoiceAlert(inv.invoice_id, alertsPopover)"
-                    >
-                      <div class="km-alert-item__top">
-                        <strong>{{ inv.unit_identifier }} · {{ inv.tenant_name }}</strong>
-                        <span class="km-numeric">{{ inv.total_amount_cents | centsToBrl }}</span>
-                      </div>
-                      <span class="km-alert-item__meta">
-                        Vence em {{ inv.due_date | date: 'dd/MM/yyyy' }}
-                        ({{ inv.days_until_due === 0 ? 'hoje' : 'em ' + inv.days_until_due + 'd' }})
-                      </span>
-                    </button>
-                  }
-                }
-
-                @if (dashboardAlerts.expiringLeases().length > 0) {
-                  <span class="km-alerts-group-label">Contratos vencendo (60 dias)</span>
-                  @for (lease of dashboardAlerts.expiringLeases(); track lease.lease_id) {
-                    <button
-                      type="button"
-                      class="km-alert-item"
-                      (click)="navigateToLeaseAlert(lease.lease_id, alertsPopover)"
-                    >
-                      <div class="km-alert-item__top">
-                        <strong>{{ lease.unit_identifier }} · {{ lease.tenant_name }}</strong>
-                        <km-status-pill [label]="lease.days_remaining + 'd'" tone="warning" />
-                      </div>
-                      <span class="km-alert-item__meta">
-                        Término em {{ lease.target_date | date: 'dd/MM/yyyy' }}
-                      </span>
-                    </button>
-                  }
-                }
-
-                @if (dashboardAlerts.readjustmentDueLeases().length > 0) {
-                  <span class="km-alerts-group-label">Reajustes próximos (60 dias)</span>
-                  @for (lease of dashboardAlerts.readjustmentDueLeases(); track lease.lease_id) {
-                    <button
-                      type="button"
-                      class="km-alert-item"
-                      (click)="navigateToLeaseAlert(lease.lease_id, alertsPopover)"
-                    >
-                      <div class="km-alert-item__top">
-                        <strong>{{ lease.unit_identifier }} · {{ lease.tenant_name }}</strong>
-                        <km-status-pill [label]="lease.readjustment_index" tone="info" />
-                      </div>
-                      <span class="km-alert-item__meta">
-                        Data base {{ lease.target_date | date: 'dd/MM/yyyy' }} ({{ lease.days_remaining }}d)
-                      </span>
-                    </button>
-                  }
-                }
-              </div>
-            }
-          </div>
-        </p-popover>
-
         @if (authStore.user()?.organizationName) {
           <span class="km-org-badge" [title]="authStore.user()?.organizationName">
             <i class="pi pi-building" aria-hidden="true"></i>
@@ -281,3 +138,148 @@
     </main>
   </div>
 </div>
+
+<!-- Non-layout overlays -->
+<p-menu #userMenu [model]="userMenuItems()" [popup]="true" appendTo="body" />
+
+<p-popover #alertsPopover appendTo="body">
+  <div class="km-alerts-panel">
+    <div class="km-alerts-panel__header">
+      <strong class="km-alerts-panel__title">Alertas da Carteira</strong>
+      <km-status-pill
+        [label]="dashboardAlerts.totalCount() + ' pendentes'"
+        [tone]="dashboardAlerts.hasAlerts() ? 'warning' : 'success'"
+      />
+    </div>
+
+    @if (!dashboardAlerts.hasAlerts()) {
+      <p class="km-alerts-panel__empty">
+        Nenhum vencimento ou reajuste próximo. Tudo em dia!
+      </p>
+    } @else {
+      <div class="km-alerts-panel__list">
+        @if (dashboardAlerts.upcomingDueInvoices().length > 0) {
+          <span class="km-alerts-group-label">Faturas vencendo (7 dias)</span>
+          @for (inv of dashboardAlerts.upcomingDueInvoices(); track inv.invoice_id) {
+            <button
+              type="button"
+              class="km-alert-item"
+              (click)="navigateToInvoiceAlert(inv.invoice_id, alertsPopover)"
+            >
+              <div class="km-alert-item__top">
+                <strong>{{ inv.unit_identifier }} · {{ inv.tenant_name }}</strong>
+                <span class="km-numeric">{{ inv.total_amount_cents | centsToBrl }}</span>
+              </div>
+              <span class="km-alert-item__meta">
+                Vence em {{ inv.due_date | date: 'dd/MM/yyyy' }}
+                ({{ inv.days_until_due === 0 ? 'hoje' : 'em ' + inv.days_until_due + 'd' }})
+              </span>
+            </button>
+          }
+        }
+
+        @if (dashboardAlerts.expiringLeases().length > 0) {
+          <span class="km-alerts-group-label">Contratos vencendo (60 dias)</span>
+          @for (lease of dashboardAlerts.expiringLeases(); track lease.lease_id) {
+            <button
+              type="button"
+              class="km-alert-item"
+              (click)="navigateToLeaseAlert(lease.lease_id, alertsPopover)"
+            >
+              <div class="km-alert-item__top">
+                <strong>{{ lease.unit_identifier }} · {{ lease.tenant_name }}</strong>
+                <km-status-pill [label]="lease.days_remaining + 'd'" tone="warning" />
+              </div>
+              <span class="km-alert-item__meta">
+                Término em {{ lease.target_date | date: 'dd/MM/yyyy' }}
+              </span>
+            </button>
+          }
+        }
+
+        @if (dashboardAlerts.readjustmentDueLeases().length > 0) {
+          <span class="km-alerts-group-label">Reajustes próximos (60 dias)</span>
+          @for (lease of dashboardAlerts.readjustmentDueLeases(); track lease.lease_id) {
+            <button
+              type="button"
+              class="km-alert-item"
+              (click)="navigateToLeaseAlert(lease.lease_id, alertsPopover)"
+            >
+              <div class="km-alert-item__top">
+                <strong>{{ lease.unit_identifier }} · {{ lease.tenant_name }}</strong>
+                <km-status-pill [label]="lease.readjustment_index" tone="info" />
+              </div>
+              <span class="km-alert-item__meta">
+                Data base {{ lease.target_date | date: 'dd/MM/yyyy' }} ({{ lease.days_remaining }}d)
+              </span>
+            </button>
+          }
+        }
+      </div>
+    }
+  </div>
+</p-popover>
+
+<!-- Mobile Navigation Drawer (non-layout overlay) -->
+<p-drawer
+  [visible]="mobileDrawerVisible()"
+  (visibleChange)="mobileDrawerVisible.set($event)"
+  position="left"
+  [modal]="true"
+  styleClass="km-mobile-drawer"
+>
+  <ng-template #header>
+    <div class="km-brand-link">
+      <span class="km-brand-mark" aria-hidden="true">
+        <i class="pi pi-home"></i>
+      </span>
+      <span class="km-brand-text">KitnetManager</span>
+    </div>
+  </ng-template>
+
+  <div class="km-mobile-drawer__body">
+    <nav class="km-sidebar__nav">
+      @for (item of navItems; track item.route) {
+        <a
+          class="km-nav-link"
+          [routerLink]="item.route"
+          routerLinkActive="km-nav-link--active"
+          (click)="closeMobileDrawer()"
+        >
+          <i class="km-nav-link__icon" [class]="item.icon" aria-hidden="true"></i>
+          <span class="km-nav-link__label">{{ item.label }}</span>
+        </a>
+      }
+
+      <ng-container *kmHasRole="['ADMIN']">
+        <a
+          class="km-nav-link"
+          routerLink="/settings"
+          routerLinkActive="km-nav-link--active"
+          (click)="closeMobileDrawer()"
+        >
+          <i class="km-nav-link__icon pi pi-cog" aria-hidden="true"></i>
+          <span class="km-nav-link__label">Configurações</span>
+        </a>
+      </ng-container>
+    </nav>
+
+    <div class="km-mobile-drawer__footer">
+      <div class="km-mobile-user">
+        <span class="km-user-avatar" aria-hidden="true">{{ userInitials() }}</span>
+        <div class="km-user-meta">
+          <span class="km-user-name">{{ authStore.user()?.name }}</span>
+          <km-status-pill [status]="authStore.user()?.role" />
+        </div>
+      </div>
+      <p-button
+        type="button"
+        severity="secondary"
+        label="Sair"
+        icon="pi pi-sign-out"
+        [fluid]="true"
+        (onClick)="logout()"
+      />
+    </div>
+  </div>
+</p-drawer>
