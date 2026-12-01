@@ -1,12 +1,16 @@
 .km-master-detail {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-columns: 340px minmax(0, 1fr);
   min-height: calc(100vh - var(--km-topbar-height));
 }
 
 .km-master-pane {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
   background: var(--km-bg-surface);
   border-right: 1px solid var(--km-border-subtle);
 }
@@ -15,6 +19,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  min-width: 0;
   padding: 1.25rem 1rem 1rem;
   border-bottom: 1px solid var(--km-border-subtle);
 }
@@ -24,6 +29,18 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  min-width: 0;
+
+  .km-section-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  p-button {
+    flex-shrink: 0;
+  }
 }
 
 .km-pane-search {

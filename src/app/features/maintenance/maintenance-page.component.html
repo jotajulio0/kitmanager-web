@@ -15,16 +15,24 @@
         </ng-container>
       </div>
 
-      <p-selectbutton
-        [ngModel]="statusTab()"
-        (ngModelChange)="statusTab.set($event)"
-        [options]="statusTabOptions"
-        optionLabel="label"
-        optionValue="value"
-        [allowEmpty]="false"
-        styleClass="km-status-tabs"
+      <div
+        class="km-status-filter"
+        role="radiogroup"
         aria-label="Filtrar chamados por status"
-      />
+      >
+        @for (option of statusTabOptions; track option.value) {
+          <button
+            type="button"
+            role="radio"
+            class="km-status-filter__pill"
+            [class.km-status-filter__pill--active]="statusTab() === option.value"
+            [attr.aria-checked]="statusTab() === option.value"
+            (click)="statusTab.set(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
 
       <p-select
         [ngModel]="priorityFilter()"

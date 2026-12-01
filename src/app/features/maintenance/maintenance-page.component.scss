@@ -1,12 +1,16 @@
 .km-maint-layout {
   display: grid;
-  grid-template-columns: 360px minmax(0, 1fr);
+  grid-template-columns: 340px minmax(0, 1fr);
   min-height: calc(100vh - var(--km-topbar-height));
 }
 
 .km-maint-queue {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
   background: var(--km-bg-surface);
   border-right: 1px solid var(--km-border-subtle);
 }
@@ -15,6 +19,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  min-width: 0;
   padding: 1.25rem 1rem 1rem;
   border-bottom: 1px solid var(--km-border-subtle);
 }
@@ -24,18 +29,72 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  min-width: 0;
+
+  .km-section-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  p-button {
+    flex-shrink: 0;
+  }
 }
 
-:host ::ng-deep .km-status-tabs {
+.km-status-filter {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
   width: 100%;
+  padding: 0.25rem;
+  border-radius: 10px;
+  background: var(--km-bg-subtle);
+  border: 1px solid var(--km-border-subtle);
+  box-sizing: border-box;
 }
 
-:host ::ng-deep .km-status-tabs .p-togglebutton {
+.km-status-filter__pill {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  font-size: 0.75rem;
-  padding: 0.4rem 0.5rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.4375rem 0.625rem;
+  border: 1px solid transparent;
+  border-radius: var(--km-radius-md);
+  background: transparent;
+  color: var(--km-text-secondary);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+
+  &:hover:not(.km-status-filter__pill--active) {
+    background: rgba(15, 23, 42, 0.04);
+    color: var(--km-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(24, 24, 27, 0.16);
+    outline-offset: -1px;
+  }
+}
+
+.km-status-filter__pill--active {
+  background: var(--km-bg-surface);
+  border-color: var(--km-border-subtle);
+  color: var(--km-text-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
 .km-maint-queue__list {

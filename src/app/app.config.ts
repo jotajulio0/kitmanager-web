@@ -38,7 +38,7 @@ export const appConfig: ApplicationConfig = {
           darkModeSelector: '.km-dark',
         },
       },
-      ripple: true,
+      ripple: false,
       translation: PRIMENG_PT_BR,
     }),
   ],

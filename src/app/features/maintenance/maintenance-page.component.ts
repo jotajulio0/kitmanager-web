@@ -13,7 +13,6 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { SelectModule } from 'primeng/select';
-import { SelectButtonModule } from 'primeng/selectbutton';
 import { SkeletonModule } from 'primeng/skeleton';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import {
@@ -51,7 +50,6 @@ type StatusTab = 'OPEN' | 'IN_PROGRESS' | 'COMPLETED' | 'ALL';
     ButtonModule,
     ProgressBarModule,
     SelectModule,
-    SelectButtonModule,
     SkeletonModule,
     HasRoleDirective,
     CentsToBrlPipe,
@@ -100,7 +98,7 @@ export class MaintenancePageComponent implements OnInit {
 
   protected readonly statusTabOptions = [
     { label: 'Abertos', value: 'OPEN' as StatusTab },
-    { label: 'Em Andamento', value: 'IN_PROGRESS' as StatusTab },
+    { label: 'Em andamento', value: 'IN_PROGRESS' as StatusTab },
     { label: 'Concluídos', value: 'COMPLETED' as StatusTab },
     { label: 'Todos', value: 'ALL' as StatusTab },
   ];

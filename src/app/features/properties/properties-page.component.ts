@@ -16,6 +16,7 @@ import { ProgressBarModule } from 'primeng/progressbar';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { SkeletonModule } from 'primeng/skeleton';
+import { TooltipModule } from 'primeng/tooltip';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import {
   AttachmentResponse,
@@ -62,6 +63,7 @@ interface CategoryOption {
     SelectModule,
     SelectButtonModule,
     SkeletonModule,
+    TooltipModule,
     HasRoleDirective,
     CentsToBrlPipe,
     KmEmptyStateComponent,

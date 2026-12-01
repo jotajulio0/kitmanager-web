@@ -218,6 +218,7 @@ export const KitManagerPreset = definePreset(Aura, {
         paddingX: '0.875rem',
         paddingY: '0.5rem',
         gap: '0.5rem',
+        transitionDuration: '150ms',
         label: {
           fontWeight: '500',
         },
@@ -330,6 +331,171 @@ export const KitManagerPreset = definePreset(Aura, {
           },
         },
       },
+      css: `
+        .p-button {
+          transition:
+            background-color 150ms ease,
+            border-color 150ms ease,
+            color 150ms ease,
+            box-shadow 150ms ease,
+            opacity 150ms ease;
+        }
+        .p-button:not(:disabled):active {
+          opacity: 0.92;
+        }
+      `,
+    },
+
+    selectbutton: {
+      root: {
+        borderRadius: '{border.radius.lg}',
+      },
+      css: `
+        .p-selectbutton {
+          display: inline-flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 2px;
+          width: fit-content;
+          max-width: 100%;
+          padding: 4px;
+          background: var(--km-bg-subtle, #f1f5f9);
+          border: 1px solid transparent;
+          border-radius: 10px;
+        }
+        .p-selectbutton.p-selectbutton-fluid {
+          width: 100%;
+        }
+        .p-selectbutton .p-togglebutton,
+        .p-selectbutton .p-togglebutton:first-child,
+        .p-selectbutton .p-togglebutton:last-child {
+          background: transparent;
+          border: 0;
+          border-width: 0;
+          padding: 0;
+          border-radius: 8px;
+          overflow: visible;
+        }
+        .p-selectbutton .p-togglebutton:not(:disabled):not(.p-togglebutton-checked):hover {
+          background: var(--p-togglebutton-hover-background, rgba(15, 23, 42, 0.04));
+          color: var(--km-text-primary, #0f172a);
+        }
+        .p-selectbutton .p-togglebutton.p-togglebutton-checked,
+        .p-selectbutton .p-togglebutton.p-togglebutton-checked:hover {
+          background: transparent;
+        }
+        .p-selectbutton .p-togglebutton .p-togglebutton-content {
+          border-radius: 8px;
+        }
+        .p-selectbutton .p-togglebutton:focus-visible {
+          outline: 2px solid rgba(24, 24, 27, 0.16);
+          outline-offset: -1px;
+        }
+      `,
+    },
+
+    togglebutton: {
+      root: {
+        padding: '0',
+        borderRadius: '{border.radius.md}',
+        gap: '0.375rem',
+        fontWeight: '500',
+        transitionDuration: '150ms',
+        focusRing: {
+          width: '2px',
+          style: 'solid',
+          color: 'rgba(24, 24, 27, 0.16)',
+          offset: '0px',
+          shadow: 'none',
+        },
+        sm: {
+          fontSize: '0.8125rem',
+          padding: '0',
+        },
+        lg: {
+          fontSize: '0.9375rem',
+          padding: '0',
+        },
+      },
+      content: {
+        padding: '0.375rem 0.75rem',
+        borderRadius: '{border.radius.md}',
+        checkedShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
+        sm: {
+          padding: '0.25rem 0.625rem',
+        },
+        lg: {
+          padding: '0.5rem 0.875rem',
+        },
+      },
+      colorScheme: {
+        light: {
+          root: {
+            background: 'transparent',
+            hoverBackground: 'rgba(15, 23, 42, 0.04)',
+            checkedBackground: 'transparent',
+            borderColor: 'transparent',
+            checkedBorderColor: 'transparent',
+            color: '{surface.600}',
+            hoverColor: '{surface.900}',
+            checkedColor: '{surface.900}',
+          },
+          content: {
+            checkedBackground: '#ffffff',
+          },
+          icon: {
+            color: '{surface.500}',
+            hoverColor: '{surface.900}',
+            checkedColor: '{surface.900}',
+          },
+        },
+        dark: {
+          root: {
+            background: 'transparent',
+            hoverBackground: 'rgba(255, 255, 255, 0.06)',
+            checkedBackground: 'transparent',
+            borderColor: 'transparent',
+            checkedBorderColor: 'transparent',
+            color: '{zinc.400}',
+            hoverColor: '{zinc.50}',
+            checkedColor: '#ffffff',
+          },
+          content: {
+            checkedBackground: '{zinc.800}',
+          },
+          icon: {
+            color: '{zinc.400}',
+            hoverColor: '{zinc.50}',
+            checkedColor: '#ffffff',
+          },
+        },
+      },
+      css: `
+        .p-togglebutton {
+          font-size: 0.8125rem;
+          line-height: 1.25;
+          border: 0;
+          transition:
+            background-color 150ms ease,
+            color 150ms ease,
+            box-shadow 150ms ease;
+        }
+        .p-togglebutton-content {
+          white-space: nowrap;
+          border: 1px solid transparent;
+          transition:
+            background-color 150ms ease,
+            color 150ms ease,
+            border-color 150ms ease,
+            box-shadow 150ms ease;
+        }
+        .p-togglebutton.p-togglebutton-checked {
+          font-weight: 600;
+        }
+        .p-togglebutton.p-togglebutton-checked .p-togglebutton-content {
+          border-color: var(--km-border-subtle, #e2e8f0);
+        }
+      `,
     },
 
     card: {

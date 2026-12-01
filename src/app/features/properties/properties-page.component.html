@@ -1,5 +1,5 @@
 <div class="km-master-detail">
-  <!-- Left Column: Properties List (~300px) -->
+  <!-- Left Column: Properties List (340px) -->
   <aside class="km-master-pane" aria-label="Lista de empreendimentos">
     <div class="km-master-pane__header">
       <div class="km-master-pane__title-row">
@@ -9,7 +9,10 @@
             type="button"
             size="small"
             icon="pi pi-plus"
-            label="Empreendimento"
+            label="Novo"
+            pTooltip="Novo empreendimento"
+            tooltipPosition="bottom"
+            ariaLabel="Novo empreendimento"
             (onClick)="openNewPropertyDialog()"
           />
         </ng-container>
