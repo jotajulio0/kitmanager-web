@@ -1,0 +1,164 @@
+<div class="km-portal-leases">
+  <header class="km-portal-page-head">
+    <div>
+      <h1 class="km-page-title">Meus Contratos</h1>
+      <p class="km-page-subtitle">
+        Consulte os dados da sua locação ativa, histórico de contratos e baixe a minuta em PDF.
+      </p>
+    </div>
+
+    <p-button
+      type="button"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      icon="pi pi-refresh"
+      label="Atualizar"
+      [loading]="loading()"
+      (onClick)="loadLeases()"
+    />
+  </header>
+
+  @if (loading()) {
+    <p-skeleton width="100%" height="220px" borderRadius="12px" />
+    <p-skeleton width="100%" height="180px" borderRadius="12px" />
+  } @else if (leases().length === 0) {
+    <section class="km-card">
+      <km-empty-state
+        icon="pi pi-file-edit"
+        title="Nenhum contrato encontrado"
+        description="Quando houver um contrato de locação vinculado à sua conta, ele aparecerá aqui."
+      />
+    </section>
+  } @else {
+    @if (activeLeases().length > 0) {
+      <section class="km-lease-group" aria-label="Contrato ativo">
+        <h2 class="km-lease-group__title">Contrato ativo</h2>
+
+        @for (lease of activeLeases(); track lease.id) {
+          <article class="km-lease-card km-lease-card--active">
+            <div class="km-lease-card__header">
+              <div class="km-lease-card__title-block">
+                <div class="km-lease-card__title-row">
+                  <h3>{{ lease.unit_identifier }} — {{ lease.property_name }}</h3>
+                  <km-status-pill [status]="lease.status" />
+                </div>
+                <p class="km-lease-card__address">{{ formatAddress(lease) }}</p>
+              </div>
+
+              <p-button
+                type="button"
+                icon="pi pi-file-pdf"
+                label="Baixar Minuta do Contrato (PDF)"
+                [loading]="downloadingLeaseId() === lease.id"
+                (onClick)="downloadContract(lease)"
+              />
+            </div>
+
+            <div class="km-lease-metrics-grid">
+              <div class="km-lease-metric">
+                <span class="km-lease-metric__label">Total mensal</span>
+                <strong class="km-lease-metric__value km-numeric">
+                  {{ lease.total_monthly_cents | centsToBrl }}
+                </strong>
+              </div>
+              <div class="km-lease-metric">
+                <span class="km-lease-metric__label">Aluguel</span>
+                <strong class="km-numeric">{{ lease.rent_amount_cents | centsToBrl }}</strong>
+              </div>
+              <div class="km-lease-metric">
+                <span class="km-lease-metric__label">Condomínio</span>
+                <strong class="km-numeric">{{ lease.condo_fee_cents | centsToBrl }}</strong>
+              </div>
+              <div class="km-lease-metric">
+                <span class="km-lease-metric__label">Dia de vencimento</span>
+                <strong class="km-numeric">Todo dia {{ lease.due_day }}</strong>
+              </div>
+              <div class="km-lease-metric">
+                <span class="km-lease-metric__label">Vigência</span>
+                <strong class="km-numeric">
+                  {{ lease.start_date | date: 'dd/MM/yyyy' }} — {{ lease.end_date | date: 'dd/MM/yyyy' }}
+                </strong>
+              </div>
+              <div class="km-lease-metric">
+                <span class="km-lease-metric__label">Índice de reajuste</span>
+                <strong>{{ indexLabel(lease.readjustment_index) }}</strong>
+              </div>
+              <div class="km-lease-metric">
+                <span class="km-lease-metric__label">Garantia</span>
+                <strong>
+                  {{ guaranteeLabel(lease.guarantee_type) }}
+                  @if (lease.guarantee_type === 'DEPOSIT' && lease.deposit_amount_cents > 0) {
+                    <span class="km-numeric">({{ lease.deposit_amount_cents | centsToBrl }})</span>
+                  }
+                </strong>
+              </div>
+              <div class="km-lease-metric">
+                <span class="km-lease-metric__label">Características</span>
+                <span>
+                  {{ lease.area_sqm }} m² · {{ lease.is_furnished ? 'Mobiliada' : 'Sem mobília' }}
+                </span>
+              </div>
+            </div>
+          </article>
+        }
+      </section>
+    }
+
+    @if (pastLeases().length > 0) {
+      <section class="km-lease-group" aria-label="Contratos anteriores">
+        <h2 class="km-lease-group__title">Contratos anteriores</h2>
+
+        @for (lease of pastLeases(); track lease.id) {
+          <article class="km-lease-card">
+            <div class="km-lease-card__header">
+              <div class="km-lease-card__title-block">
+                <div class="km-lease-card__title-row">
+                  <h3>{{ lease.unit_identifier }} — {{ lease.property_name }}</h3>
+                  <km-status-pill [status]="lease.status" />
+                </div>
+                <p class="km-lease-card__address">{{ formatAddress(lease) }}</p>
+              </div>
+
+              <p-button
+                type="button"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                icon="pi pi-file-pdf"
+                label="Baixar Minuta do Contrato (PDF)"
+                [loading]="downloadingLeaseId() === lease.id"
+                (onClick)="downloadContract(lease)"
+              />
+            </div>
+
+            <div class="km-lease-metrics-grid">
+              <div class="km-lease-metric">
+                <span class="km-lease-metric__label">Total mensal</span>
+                <strong class="km-numeric">{{ lease.total_monthly_cents | centsToBrl }}</strong>
+              </div>
+              <div class="km-lease-metric">
+                <span class="km-lease-metric__label">Aluguel / Condomínio</span>
+                <span class="km-numeric">
+                  {{ lease.rent_amount_cents | centsToBrl }} + {{ lease.condo_fee_cents | centsToBrl }}
+                </span>
+              </div>
+              <div class="km-lease-metric">
+                <span class="km-lease-metric__label">Vigência</span>
+                <span class="km-numeric">
+                  {{ lease.start_date | date: 'dd/MM/yyyy' }} — {{ lease.end_date | date: 'dd/MM/yyyy' }}
+                </span>
+              </div>
+              <div class="km-lease-metric">
+                <span class="km-lease-metric__label">Reajuste / Garantia</span>
+                <span>
+                  {{ indexLabel(lease.readjustment_index) }} · {{ guaranteeLabel(lease.guarantee_type) }}
+                </span>
+              </div>
+            </div>
+          </article>
+        }
+      </section>
+    }
+  }
+</div>

@@ -1,0 +1,360 @@
+<div class="km-portal-maint">
+  <header class="km-portal-page-head">
+    <div>
+      <h1 class="km-page-title">Chamados de Manutenção</h1>
+      <p class="km-page-subtitle">
+        Acompanhe o andamento das suas solicitações e anexe fotos do problema para agilizar o
+        atendimento.
+      </p>
+    </div>
+
+    <div class="km-portal-page-actions">
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-refresh"
+        label="Atualizar"
+        [loading]="loading()"
+        (onClick)="loadWorkspace()"
+      />
+      <p-button
+        type="button"
+        size="small"
+        icon="pi pi-plus"
+        label="Abrir Chamado"
+        [disabled]="!loading() && !hasActiveLease()"
+        (onClick)="openCreateDialog()"
+      />
+    </div>
+  </header>
+
+  @if (!loading() && !hasActiveLease()) {
+    <div class="km-no-lease-notice" role="status">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      <span>
+        Você não possui um contrato ativo no momento. Apenas contratos ativos podem abrir novos
+        chamados de manutenção.
+      </span>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="km-maint-split">
+      <p-skeleton width="100%" height="280px" borderRadius="12px" />
+      <p-skeleton width="100%" height="360px" borderRadius="12px" />
+    </div>
+  } @else if (tickets().length === 0) {
+    <section class="km-card">
+      <km-empty-state
+        icon="pi pi-wrench"
+        title="Nenhum chamado registrado"
+        description="Precisando de algum reparo na unidade? Abra um chamado e anexe fotos para o proprietário."
+      >
+        @if (hasActiveLease()) {
+          <p-button
+            type="button"
+            icon="pi pi-plus"
+            label="Abrir Chamado"
+            (onClick)="openCreateDialog()"
+          />
+        }
+      </km-empty-state>
+    </section>
+  } @else {
+    <div class="km-maint-split">
+      <!-- Left Ticket List -->
+      <aside class="km-card km-tickets-pane" aria-label="Meus chamados">
+        <div class="km-tickets-pane__head">
+          <strong>Meus chamados ({{ tickets().length }})</strong>
+        </div>
+
+        <div class="km-tickets-list">
+          @for (ticket of tickets(); track ticket.id) {
+            <button
+              type="button"
+              class="km-ticket-item"
+              [class.km-ticket-item--active]="selectedTicketId() === ticket.id"
+              (click)="selectTicket(ticket)"
+            >
+              <div class="km-ticket-item__top">
+                <strong class="km-ticket-item__title">{{ ticket.title }}</strong>
+                <km-status-pill [status]="ticket.status" />
+              </div>
+              <div class="km-ticket-item__meta">
+                <span>
+                  {{ ticket.unit_identifier ? ticket.unit_identifier + ' · ' : ''
+                  }}{{ ticket.property_name }}
+                </span>
+                <span class="km-numeric">{{ ticket.created_at | date: 'dd/MM/yyyy' }}</span>
+              </div>
+            </button>
+          }
+        </div>
+      </aside>
+
+      <!-- Right Ticket Detail + Timeline + Photos -->
+      <section class="km-card km-ticket-detail" aria-label="Detalhes do chamado">
+        @if (selectedTicket(); as ticket) {
+          <div class="km-ticket-detail__header">
+            <div class="km-ticket-detail__title-block">
+              <div class="km-ticket-detail__pills">
+                <km-status-pill [status]="ticket.status" />
+                <km-status-pill [status]="ticket.priority" />
+              </div>
+              <h2 class="km-ticket-detail__title">{{ ticket.title }}</h2>
+              <p class="km-ticket-detail__meta">
+                {{ ticket.unit_identifier ? ticket.unit_identifier + ' — ' : ''
+                }}{{ ticket.property_name }} · Aberto em
+                <span class="km-numeric">{{ ticket.created_at | date: 'dd/MM/yyyy HH:mm' }}</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Status Timeline -->
+          <section class="km-timeline" aria-label="Linha do tempo do atendimento">
+            <span class="km-subsection-label">Andamento</span>
+            <ol class="km-timeline__steps">
+              @for (step of timelineSteps(); track step.key) {
+                <li
+                  class="km-timeline__step"
+                  [class.km-timeline__step--done]="step.done"
+                  [class.km-timeline__step--current]="step.current"
+                >
+                  <span class="km-timeline__dot" aria-hidden="true">
+                    @if (step.done) {
+                      <i class="pi pi-check"></i>
+                    }
+                  </span>
+                  <span class="km-timeline__label">{{ step.label }}</span>
+                </li>
+              }
+            </ol>
+            @if (ticket.resolved_at) {
+              <p class="km-timeline__resolved km-numeric">
+                Finalizado em {{ ticket.resolved_at | date: 'dd/MM/yyyy HH:mm' }}
+              </p>
+            }
+          </section>
+
+          <!-- Description -->
+          <section class="km-ticket-desc">
+            <span class="km-subsection-label">Descrição do problema</span>
+            <p class="km-ticket-desc__text">{{ ticket.description }}</p>
+          </section>
+
+          <!-- Attachments / Photos -->
+          <section class="km-ticket-attachments">
+            <div class="km-ticket-attachments__head">
+              <span class="km-subsection-label">Fotos e Anexos</span>
+              <label class="km-upload-btn">
+                <i class="pi pi-camera" aria-hidden="true"></i>
+                <span>{{ uploadingAttachment() ? 'Enviando...' : 'Anexar foto / PDF' }}</span>
+                <input
+                  type="file"
+                  class="km-sr-only"
+                  [accept]="allowedAccept"
+                  [disabled]="uploadingAttachment()"
+                  (change)="onDetailAttachmentSelected($event)"
+                />
+              </label>
+            </div>
+
+            @if (uploadingAttachment()) {
+              <p-progressbar [value]="uploadProgress()" [showValue]="true" />
+            }
+
+            @if (uploadError(); as err) {
+              <small class="km-field-error" role="alert">{{ err }}</small>
+            }
+
+            @if (loadingAttachments()) {
+              <p-skeleton width="100%" height="3rem" />
+            } @else if (attachments().length === 0) {
+              <p class="km-attachments-empty">
+                Nenhuma foto anexada a este chamado. Envie imagens (JPEG, PNG, WebP) ou PDF de até 5
+                MB.
+              </p>
+            } @else {
+              <ul class="km-attachment-list">
+                @for (att of attachments(); track att.id) {
+                  <li class="km-attachment-row">
+                    <div class="km-attachment-row__info">
+                      <i
+                        [class]="att.content_type.startsWith('image/') ? 'pi pi-image' : 'pi pi-file-pdf'"
+                        aria-hidden="true"
+                      ></i>
+                      <div>
+                        <strong>{{ att.file_name }}</strong>
+                        <span class="km-numeric">
+                          {{ formatFileSize(att.size_bytes) }} ·
+                          {{ att.created_at | date: 'dd/MM/yyyy HH:mm' }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <p-button
+                      type="button"
+                      severity="secondary"
+                      [outlined]="true"
+                      size="small"
+                      icon="pi pi-external-link"
+                      label="Abrir"
+                      [loading]="openingAttachmentId() === att.id"
+                      (onClick)="openAttachment(att)"
+                    />
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
+      </section>
+    </div>
+  }
+</div>
+
+<!-- Dialog: Abrir Chamado -->
+<p-dialog
+  [visible]="createDialogVisible()"
+  (visibleChange)="createDialogVisible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  header="Abrir Chamado de Manutenção"
+  [style]="{ width: '520px', maxWidth: '95vw' }"
+>
+  @if (!hasActiveLease()) {
+    <div class="km-no-lease-notice" role="status">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      <span>
+        Não é possível abrir chamados porque você não possui nenhum contrato ativo vinculado.
+      </span>
+    </div>
+  } @else {
+    <form
+      class="km-ticket-form"
+      [formGroup]="createForm"
+      (ngSubmit)="submitCreateTicket()"
+      novalidate
+    >
+      @if (createError(); as error) {
+        <div class="km-form-error-box" role="alert">
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ error.detail }}</span>
+        </div>
+      }
+
+      @if (leaseOptions().length > 1) {
+        <div class="km-form-field">
+          <label class="km-form-field__label" for="portal-ticket-lease">Unidade / Contrato</label>
+          <p-select
+            inputId="portal-ticket-lease"
+            formControlName="leaseId"
+            [options]="leaseOptions()"
+            optionLabel="label"
+            optionValue="value"
+            [fluid]="true"
+            appendTo="body"
+          />
+        </div>
+      } @else {
+        <div class="km-selected-lease-chip">
+          <i class="pi pi-home" aria-hidden="true"></i>
+          <span>{{ leaseOptions()[0]?.label }}</span>
+        </div>
+      }
+
+      <div class="km-form-field">
+        <label class="km-form-field__label" for="portal-ticket-title">Título</label>
+        <input
+          id="portal-ticket-title"
+          pInputText
+          type="text"
+          placeholder="Ex.: Vazamento sob a pia da cozinha"
+          formControlName="title"
+        />
+        @if (isFieldInvalid('title')) {
+          <small class="km-field-error">Informe um título entre 3 e 150 caracteres.</small>
+        }
+      </div>
+
+      <div class="km-form-field">
+        <label class="km-form-field__label" for="portal-ticket-priority">Prioridade</label>
+        <p-select
+          inputId="portal-ticket-priority"
+          formControlName="priority"
+          [options]="priorityOptions"
+          optionLabel="label"
+          optionValue="value"
+          [fluid]="true"
+          appendTo="body"
+        />
+      </div>
+
+      <div class="km-form-field">
+        <label class="km-form-field__label" for="portal-ticket-desc">Descrição detalhada</label>
+        <textarea
+          id="portal-ticket-desc"
+          pTextarea
+          rows="4"
+          [autoResize]="true"
+          placeholder="Descreva o problema e o melhor horário para visita técnica..."
+          formControlName="description"
+        ></textarea>
+        @if (isFieldInvalid('description')) {
+          <small class="km-field-error">Descreva o problema (mínimo de 3 caracteres).</small>
+        }
+      </div>
+
+      <div class="km-form-field">
+        <span class="km-form-field__label">Foto ou anexo (opcional, até 5 MB)</span>
+        @if (pendingFile(); as file) {
+          <div class="km-pending-file">
+            <span>{{ file.name }} ({{ formatFileSize(file.size) }})</span>
+            <p-button
+              type="button"
+              severity="secondary"
+              [text]="true"
+              size="small"
+              icon="pi pi-times"
+              ariaLabel="Remover arquivo selecionado"
+              (onClick)="removePendingFile()"
+            />
+          </div>
+        } @else {
+          <label class="km-upload-btn km-upload-btn--full">
+            <i class="pi pi-camera" aria-hidden="true"></i>
+            <span>Selecionar foto (JPEG, PNG, WebP) ou PDF</span>
+            <input
+              type="file"
+              class="km-sr-only"
+              [accept]="allowedAccept"
+              (change)="onPendingFileSelected($event)"
+            />
+          </label>
+        }
+        @if (pendingFileError(); as fileErr) {
+          <small class="km-field-error" role="alert">{{ fileErr }}</small>
+        }
+      </div>
+
+      <div class="km-actions-row">
+        <p-button
+          type="button"
+          severity="secondary"
+          label="Cancelar"
+          (onClick)="createDialogVisible.set(false)"
+        />
+        <p-button
+          type="submit"
+          icon="pi pi-send"
+          label="Enviar Chamado"
+          [loading]="submitting()"
+          [disabled]="submitting() || !hasActiveLease()"
+        />
+      </div>
+    </form>
+  }
+</p-dialog>

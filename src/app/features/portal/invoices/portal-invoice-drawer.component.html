@@ -1,0 +1,262 @@
+<p-drawer
+  [visible]="visible()"
+  (visibleChange)="onDrawerVisibleChange($event)"
+  position="right"
+  [modal]="true"
+  [style]="{ width: '500px', maxWidth: '100vw' }"
+  styleClass="km-portal-invoice-drawer"
+>
+  <ng-template #header>
+    <div class="km-drawer-head">
+      <div class="km-drawer-head__title-row">
+        <h2 class="km-drawer-head__title">Detalhes da Fatura</h2>
+        @if (invoice(); as inv) {
+          <km-status-pill [status]="inv.status" />
+        }
+      </div>
+      @if (invoice(); as inv) {
+        <span class="km-drawer-head__sub">
+          {{ inv.unit_identifier }} · {{ inv.property_name }} · Ref.
+          {{ inv.reference_month | date: 'MM/yyyy' }}
+        </span>
+      }
+    </div>
+  </ng-template>
+
+  @if (loading() && !invoice()) {
+    <div class="km-drawer-skeleton">
+      <p-skeleton width="100%" height="5rem" borderRadius="10px" />
+      <p-skeleton width="100%" height="10rem" borderRadius="10px" />
+      <p-skeleton width="100%" height="12rem" borderRadius="10px" />
+    </div>
+  } @else if (invoice(); as inv) {
+    <div class="km-drawer-body">
+      <!-- 1. Transparent Itemized Breakdown -->
+      <section class="km-drawer-section" aria-label="Composição da fatura">
+        <div class="km-drawer-section__head">
+          <h3>Composição da Fatura</h3>
+          <span class="km-drawer-due km-numeric">
+            Vencimento: <strong>{{ inv.due_date | date: 'dd/MM/yyyy' }}</strong>
+          </span>
+        </div>
+
+        <ul class="km-breakdown-list">
+          @for (item of inv.items; track item.id) {
+            <li class="km-breakdown-row">
+              <div class="km-breakdown-row__label">
+                <span class="km-breakdown-tag">{{ itemLabel(item.item_type) }}</span>
+                <span>{{ item.description }}</span>
+              </div>
+              <strong
+                class="km-numeric"
+                [class.km-breakdown-discount]="item.item_type === 'DISCOUNT' || item.amount_cents < 0"
+              >
+                {{ item.amount_cents | centsToBrl }}
+              </strong>
+            </li>
+          }
+
+          @if (inv.fine_cents > 0) {
+            <li class="km-breakdown-row km-breakdown-row--penalty">
+              <span>Multa por atraso (2%)</span>
+              <strong class="km-numeric">{{ inv.fine_cents | centsToBrl }}</strong>
+            </li>
+          }
+
+          @if (inv.interest_cents > 0) {
+            <li class="km-breakdown-row km-breakdown-row--penalty">
+              <span>Juros de mora</span>
+              <strong class="km-numeric">{{ inv.interest_cents | centsToBrl }}</strong>
+            </li>
+          }
+        </ul>
+
+        <div class="km-breakdown-total">
+          <span>{{ inv.status === 'PAID' ? 'Total da Fatura' : 'Total a Pagar' }}</span>
+          <strong class="km-breakdown-total__value km-numeric">
+            {{ inv.total_due_cents | centsToBrl }}
+          </strong>
+        </div>
+      </section>
+
+      <!-- 2. Pay Now / 2ª Via Section (PENDING or OVERDUE) -->
+      @if (isPayable()) {
+        <section class="km-drawer-section" aria-label="Pagamento e 2ª via">
+          <div class="km-drawer-section__head">
+            <h3>Pagamento / 2ª Via</h3>
+            @if (activeCharge(); as ch) {
+              <km-status-pill [label]="billingTypeLabel(ch.billing_type)" tone="info" />
+            }
+          </div>
+
+          @if (activeCharge(); as charge) {
+            <div class="km-charge-box">
+              @if (pixQrImageSrc(); as qrSrc) {
+                <div class="km-pix-frame">
+                  <img
+                    class="km-pix-frame__img"
+                    [src]="qrSrc"
+                    alt="QR Code Pix para pagamento da fatura"
+                    width="196"
+                    height="196"
+                  />
+                  @if (charge.pix_expires_at) {
+                    <span class="km-pix-frame__exp km-numeric">
+                      Pix válido até {{ charge.pix_expires_at | date: 'dd/MM/yyyy HH:mm' }}
+                    </span>
+                  }
+                </div>
+              }
+
+              @if (charge.pix_qr_code_payload) {
+                <div class="km-copy-block">
+                  <span class="km-copy-block__label">Pix Copia e Cola</span>
+                  <p-button
+                    type="button"
+                    [icon]="copiedField() === 'pix' ? 'pi pi-check' : 'pi pi-copy'"
+                    [label]="
+                      copiedField() === 'pix'
+                        ? 'Código Pix copiado'
+                        : 'Copiar código Pix (Copia e Cola)'
+                    "
+                    [fluid]="true"
+                    (onClick)="copyText(charge.pix_qr_code_payload, 'pix')"
+                  />
+                </div>
+              }
+
+              @if (charge.bar_code) {
+                <div class="km-copy-block">
+                  <span class="km-copy-block__label">Linha digitável do Boleto</span>
+                  <code class="km-barcode-text km-numeric">{{ charge.bar_code }}</code>
+                  <p-button
+                    type="button"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    [icon]="copiedField() === 'barcode' ? 'pi pi-check' : 'pi pi-copy'"
+                    [label]="copiedField() === 'barcode' ? 'Linha digitável copiada' : 'Copiar linha digitável'"
+                    [fluid]="true"
+                    (onClick)="copyText(charge.bar_code, 'barcode')"
+                  />
+                </div>
+              }
+
+              <div class="km-charge-meta km-numeric">
+                <span>Vencimento da cobrança: <strong>{{ charge.due_date | date: 'dd/MM/yyyy' }}</strong></span>
+                <span>Valor: <strong>{{ charge.amount_cents | centsToBrl }}</strong></span>
+              </div>
+
+              @if (charge.invoice_url || charge.bank_slip_url) {
+                <div class="km-external-links">
+                  @if (charge.invoice_url) {
+                    <a
+                      class="km-ext-link"
+                      [href]="charge.invoice_url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <i class="pi pi-external-link" aria-hidden="true"></i>
+                      <span>Abrir Fatura</span>
+                    </a>
+                  }
+                  @if (charge.bank_slip_url) {
+                    <a
+                      class="km-ext-link"
+                      [href]="charge.bank_slip_url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <i class="pi pi-file-pdf" aria-hidden="true"></i>
+                      <span>Abrir Boleto (PDF)</span>
+                    </a>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            @if (onlinePaymentDisabled()) {
+              <div class="km-online-disabled-card" role="status">
+                <i class="pi pi-info-circle" aria-hidden="true"></i>
+                <p>
+                  Pagamento online ainda não está habilitado pelo proprietário. Entre em contato com
+                  <strong>{{ organizationName() }}</strong> para combinar o pagamento.
+                </p>
+              </div>
+            } @else {
+              <div class="km-issue-box">
+                <p class="km-issue-box__hint">
+                  Escolha a forma de pagamento preferida para emitir sua 2ª via instantânea com QR
+                  Code Pix ou Boleto bancário.
+                </p>
+
+                <p-selectbutton
+                  [ngModel]="billingType()"
+                  (ngModelChange)="billingType.set($event)"
+                  [options]="billingTypeOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  [allowEmpty]="false"
+                  aria-label="Forma de pagamento da 2ª via"
+                />
+
+                @if (chargeError(); as err) {
+                  <div class="km-drawer-error" role="alert">
+                    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                    <span>{{ err }}</span>
+                  </div>
+                }
+
+                <p-button
+                  type="button"
+                  icon="pi pi-qrcode"
+                  label="Gerar 2ª Via (Pix / Boleto)"
+                  [fluid]="true"
+                  [loading]="issuingCharge()"
+                  [disabled]="issuingCharge()"
+                  (onClick)="issueCharge()"
+                />
+              </div>
+            }
+          }
+        </section>
+      }
+
+      <!-- 3. Paid Invoice Section -->
+      @if (inv.status === 'PAID') {
+        <section class="km-drawer-section km-paid-box" aria-label="Comprovante de pagamento">
+          <div class="km-paid-box__head">
+            <i class="pi pi-check-circle" aria-hidden="true"></i>
+            <strong>Pagamento confirmado</strong>
+          </div>
+
+          <dl class="km-paid-grid">
+            <div>
+              <dt>Data do pagamento</dt>
+              <dd class="km-numeric">
+                {{ inv.paid_at ? (inv.paid_at | date: 'dd/MM/yyyy HH:mm') : '—' }}
+              </dd>
+            </div>
+            <div>
+              <dt>Forma de pagamento</dt>
+              <dd>{{ paymentMethodLabel(inv.payment_method) }}</dd>
+            </div>
+            <div>
+              <dt>Valor pago</dt>
+              <dd class="km-numeric"><strong>{{ inv.paid_amount_cents | centsToBrl }}</strong></dd>
+            </div>
+          </dl>
+
+          <p-button
+            type="button"
+            icon="pi pi-file-pdf"
+            label="Baixar Recibo de Pagamento (PDF)"
+            [fluid]="true"
+            [loading]="downloadingReceipt()"
+            (onClick)="downloadReceipt()"
+          />
+        </section>
+      }
+    </div>
+  }
+</p-drawer>

@@ -1,0 +1,238 @@
+<div class="km-portal-home">
+  <!-- Greeting Header -->
+  <header class="km-home-header">
+    <div class="km-home-header__copy">
+      <h1 class="km-page-title">Olá, {{ firstName() }}</h1>
+      @if (activeLease(); as lease) {
+        <p class="km-home-header__subtitle">
+          <strong>{{ lease.unit_identifier }} — {{ lease.property_name }}</strong>
+          @if (organizationName()) {
+            <span class="km-home-header__sep">·</span>
+            <span>{{ organizationName() }}</span>
+          }
+        </p>
+        <p class="km-home-header__address">{{ propertyAddress() }}</p>
+      } @else if (organizationName()) {
+        <p class="km-home-header__subtitle">{{ organizationName() }}</p>
+      }
+    </div>
+
+    <p-button
+      type="button"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      icon="pi pi-refresh"
+      label="Atualizar"
+      [loading]="loading()"
+      (onClick)="loadDashboard()"
+    />
+  </header>
+
+  @if (loading()) {
+    <p-skeleton width="100%" height="148px" borderRadius="12px" />
+    <div class="km-home-cards-grid">
+      <p-skeleton width="100%" height="168px" borderRadius="12px" />
+      <p-skeleton width="100%" height="168px" borderRadius="12px" />
+      <p-skeleton width="100%" height="168px" borderRadius="12px" />
+    </div>
+  } @else {
+    <!-- Priority Payment Banner (Hero Card) -->
+    @switch (heroMode()) {
+      @case ('overdue') {
+        @let inv = nextInvoice()!;
+        <section class="km-hero-card km-hero-card--overdue" aria-label="Fatura em atraso">
+          <div class="km-hero-card__content">
+            <div class="km-hero-card__badges">
+              <km-status-pill status="OVERDUE" />
+              <span class="km-hero-card__ref">
+                Ref. {{ inv.reference_month | date: 'MM/yyyy' }} · {{ inv.unit_identifier }}
+              </span>
+            </div>
+            <h2 class="km-hero-card__title">Você possui uma fatura em atraso</h2>
+            <div class="km-hero-card__metrics">
+              <span class="km-hero-card__amount km-numeric">
+                {{ inv.total_due_cents | centsToBrl }}
+              </span>
+              <span class="km-hero-card__due km-numeric">
+                Vencida em <strong>{{ inv.due_date | date: 'dd/MM/yyyy' }}</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="km-hero-card__cta">
+            <p-button
+              type="button"
+              icon="pi pi-qrcode"
+              label="Pagar agora / 2ª Via"
+              (onClick)="openNextInvoicePayment()"
+            />
+          </div>
+        </section>
+      }
+
+      @case ('pending') {
+        @let inv = nextInvoice()!;
+        <section class="km-hero-card km-hero-card--pending" aria-label="Próxima fatura">
+          <div class="km-hero-card__content">
+            <div class="km-hero-card__badges">
+              <km-status-pill status="PENDING" />
+              <span class="km-hero-card__ref">
+                Ref. {{ inv.reference_month | date: 'MM/yyyy' }} · {{ inv.unit_identifier }}
+              </span>
+            </div>
+            <h2 class="km-hero-card__title">Próxima fatura em aberto</h2>
+            <div class="km-hero-card__metrics">
+              <span class="km-hero-card__amount km-numeric">
+                {{ inv.total_due_cents | centsToBrl }}
+              </span>
+              <span class="km-hero-card__due km-numeric">
+                Vence em <strong>{{ inv.due_date | date: 'dd/MM/yyyy' }}</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="km-hero-card__cta">
+            <p-button
+              type="button"
+              icon="pi pi-qrcode"
+              label="Pagar / Ver Pix e Boleto"
+              (onClick)="openNextInvoicePayment()"
+            />
+          </div>
+        </section>
+      }
+
+      @default {
+        <section class="km-hero-card km-hero-card--clear" aria-label="Situação financeira em dia">
+          <div class="km-hero-clear-body">
+            <span class="km-hero-clear-icon" aria-hidden="true">
+              <i class="pi pi-check-circle"></i>
+            </span>
+            <div>
+              <h2 class="km-hero-card__title">Tudo em dia! Nenhuma fatura pendente.</h2>
+              <p class="km-hero-clear-desc">
+                Todas as suas cobranças estão quitadas. Você pode consultar seus recibos pagos a
+                qualquer momento.
+              </p>
+            </div>
+          </div>
+          <a class="km-hero-clear-link" routerLink="/portal/invoices">Ver histórico de faturas →</a>
+        </section>
+      }
+    }
+
+    <!-- 3 Compact Summary Cards -->
+    <section class="km-home-cards-grid" aria-label="Resumo do portal">
+      <!-- 1. Meu Contrato -->
+      <article class="km-summary-card">
+        <div class="km-summary-card__head">
+          <span class="km-summary-card__label">Meu Contrato</span>
+          <i class="pi pi-file-edit km-summary-card__icon" aria-hidden="true"></i>
+        </div>
+
+        @if (activeLease(); as lease) {
+          <div class="km-summary-card__body">
+            <strong class="km-summary-card__value km-numeric">
+              {{ lease.total_monthly_cents | centsToBrl }}
+              <span class="km-summary-card__unit">/mês</span>
+            </strong>
+            <p class="km-summary-card__meta km-numeric">
+              Aluguel {{ lease.rent_amount_cents | centsToBrl }}
+              @if (lease.condo_fee_cents > 0) {
+                + Cond. {{ lease.condo_fee_cents | centsToBrl }}
+              }
+              · Vence dia {{ lease.due_day }}
+            </p>
+          </div>
+          <div class="km-summary-card__footer">
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-file-pdf"
+              label="Baixar Contrato (PDF)"
+              [loading]="downloadingContract()"
+              (onClick)="downloadActiveContract()"
+            />
+          </div>
+        } @else {
+          <div class="km-summary-card__body">
+            <p class="km-summary-card__meta">Nenhum contrato ativo no momento.</p>
+          </div>
+          <div class="km-summary-card__footer">
+            <a class="km-card-link" routerLink="/portal/leases">Ver histórico de contratos →</a>
+          </div>
+        }
+      </article>
+
+      <!-- 2. Faturas -->
+      <article class="km-summary-card">
+        <div class="km-summary-card__head">
+          <span class="km-summary-card__label">Faturas</span>
+          <i class="pi pi-receipt km-summary-card__icon" aria-hidden="true"></i>
+        </div>
+
+        <div class="km-summary-card__body">
+          <div class="km-summary-counts km-numeric">
+            <div class="km-summary-count-item">
+              <strong class="km-summary-card__value">{{ summary()?.unpaid_invoices_count ?? 0 }}</strong>
+              <span>em aberto</span>
+            </div>
+            <div class="km-summary-count-divider" aria-hidden="true"></div>
+            <div class="km-summary-count-item">
+              <strong class="km-summary-card__value">{{ paidInvoicesCount() }}</strong>
+              <span>pagas</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="km-summary-card__footer">
+          <a class="km-card-link" routerLink="/portal/invoices">Ver todas →</a>
+        </div>
+      </article>
+
+      <!-- 3. Manutenção -->
+      <article class="km-summary-card">
+        <div class="km-summary-card__head">
+          <span class="km-summary-card__label">Manutenção</span>
+          <i class="pi pi-wrench km-summary-card__icon" aria-hidden="true"></i>
+        </div>
+
+        <div class="km-summary-card__body">
+          <strong class="km-summary-card__value km-numeric">
+            {{ summary()?.open_tickets_count ?? 0 }}
+          </strong>
+          <p class="km-summary-card__meta">
+            {{
+              (summary()?.open_tickets_count ?? 0) === 1
+                ? 'chamado em andamento'
+                : 'chamados em andamento'
+            }}
+          </p>
+        </div>
+
+        <div class="km-summary-card__footer">
+          <p-button
+            type="button"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            icon="pi pi-plus"
+            label="Abrir Chamado"
+            (onClick)="openNewTicket()"
+          />
+        </div>
+      </article>
+    </section>
+  }
+</div>
+
+<km-portal-invoice-drawer
+  [visible]="drawerVisible()"
+  [invoiceId]="drawerInvoice()?.id ?? null"
+  [initialInvoice]="drawerInvoice()"
+  (visibleChange)="drawerVisible.set($event)"
+  (invoiceUpdated)="onInvoiceUpdated($event)"
+/>

@@ -38,58 +38,34 @@ export const routes: Routes = [
       {
         path: 'home',
         loadComponent: () =>
-          import('./features/portal/pages/portal-placeholder-page.component').then(
-            (m) => m.PortalPlaceholderPageComponent
+          import('./features/portal/home/portal-home.component').then(
+            (m) => m.PortalHomeComponent
           ),
         title: 'Portal do Inquilino · Início',
-        data: {
-          icon: 'pi pi-home',
-          heading: 'Início do Portal',
-          description:
-            'Aqui você acompanhará o resumo do seu contrato, próxima fatura e chamados em aberto.',
-        },
       },
       {
         path: 'invoices',
         loadComponent: () =>
-          import('./features/portal/pages/portal-placeholder-page.component').then(
-            (m) => m.PortalPlaceholderPageComponent
+          import('./features/portal/invoices/portal-invoices.component').then(
+            (m) => m.PortalInvoicesComponent
           ),
         title: 'Portal do Inquilino · Faturas',
-        data: {
-          icon: 'pi pi-receipt',
-          heading: 'Minhas Faturas',
-          description:
-            'Em breve você poderá consultar faturas, emitir 2ª via Pix/Boleto e baixar recibos pagos.',
-        },
       },
       {
         path: 'leases',
         loadComponent: () =>
-          import('./features/portal/pages/portal-placeholder-page.component').then(
-            (m) => m.PortalPlaceholderPageComponent
+          import('./features/portal/leases/portal-leases.component').then(
+            (m) => m.PortalLeasesComponent
           ),
         title: 'Portal do Inquilino · Contrato',
-        data: {
-          icon: 'pi pi-file-edit',
-          heading: 'Meu Contrato',
-          description:
-            'Em breve você poderá visualizar os detalhes da locação e baixar o contrato em PDF.',
-        },
       },
       {
         path: 'maintenance',
         loadComponent: () =>
-          import('./features/portal/pages/portal-placeholder-page.component').then(
-            (m) => m.PortalPlaceholderPageComponent
+          import('./features/portal/maintenance/portal-maintenance.component').then(
+            (m) => m.PortalMaintenanceComponent
           ),
         title: 'Portal do Inquilino · Manutenção',
-        data: {
-          icon: 'pi pi-wrench',
-          heading: 'Chamados de Manutenção',
-          description:
-            'Em breve você poderá abrir novos chamados de manutenção com fotos e acompanhar o andamento.',
-        },
       },
     ],
   },

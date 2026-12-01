@@ -1,0 +1,123 @@
+.km-portal-invoices {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.km-portal-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.km-portal-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.km-invoices-surface {
+  padding: 0;
+  overflow: hidden;
+}
+
+.km-invoices-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+}
+
+.km-unit-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+
+  span {
+    font-size: 0.75rem;
+    color: var(--km-text-muted);
+  }
+}
+
+.km-col-right {
+  text-align: right;
+}
+
+.km-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.km-invoices-mobile {
+  display: none;
+}
+
+.km-mobile-inv-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1rem;
+  border-bottom: 1px solid var(--km-border-subtle);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.km-mobile-inv-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.km-mobile-inv-card__sub {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.8125rem;
+  color: var(--km-text-muted);
+}
+
+.km-mobile-inv-card__mid {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.km-mobile-inv-card__right {
+  text-align: right;
+}
+
+.km-mobile-inv-card__label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--km-text-muted);
+}
+
+.km-mobile-inv-card__total {
+  font-size: 1rem;
+  color: var(--km-text-primary);
+}
+
+.km-mobile-inv-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+@media (max-width: 767px) {
+  .km-invoices-desktop {
+    display: none;
+  }
+
+  .km-invoices-mobile {
+    display: flex;
+    flex-direction: column;
+  }
+}

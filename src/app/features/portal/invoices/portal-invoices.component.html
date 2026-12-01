@@ -1,0 +1,208 @@
+<div class="km-portal-invoices">
+  <header class="km-portal-page-head">
+    <div>
+      <h1 class="km-page-title">Minhas Faturas</h1>
+      <p class="km-page-subtitle">
+        Consulte seus vencimentos, emita 2ª via Pix ou Boleto e baixe recibos de pagamento.
+      </p>
+    </div>
+
+    <p-button
+      type="button"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      icon="pi pi-refresh"
+      label="Atualizar"
+      [loading]="loading()"
+      (onClick)="loadInvoices()"
+    />
+  </header>
+
+  <section class="km-portal-filters" aria-label="Filtrar faturas">
+    <p-selectbutton
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event)"
+      [options]="filterOptions"
+      optionLabel="label"
+      optionValue="value"
+      [allowEmpty]="false"
+      aria-label="Filtrar faturas por status"
+    />
+  </section>
+
+  <section class="km-card km-invoices-surface">
+    @if (loading()) {
+      <div class="km-invoices-skeleton">
+        <p-skeleton width="100%" height="2.75rem" />
+        <p-skeleton width="100%" height="2.75rem" />
+        <p-skeleton width="100%" height="2.75rem" />
+      </div>
+    } @else if (filteredInvoices().length === 0) {
+      <km-empty-state
+        icon="pi pi-receipt"
+        title="Nenhuma fatura encontrada"
+        description="Não há faturas para o filtro selecionado no momento."
+      />
+    } @else {
+      <!-- Desktop Table -->
+      <div class="km-invoices-desktop">
+        <p-table [value]="filteredInvoices()" [rowHover]="true">
+          <ng-template #header>
+            <tr>
+              <th>Mês Ref.</th>
+              <th>Unidade</th>
+              <th>Vencimento</th>
+              <th class="km-col-right">Valor Total</th>
+              <th>Status</th>
+              <th class="km-col-right">Ações</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-inv>
+            <tr>
+              <td class="km-numeric">
+                <strong>{{ inv.reference_month | date: 'MM/yyyy' }}</strong>
+              </td>
+              <td>
+                <div class="km-unit-cell">
+                  <strong>{{ inv.unit_identifier }}</strong>
+                  <span>{{ inv.property_name }}</span>
+                </div>
+              </td>
+              <td class="km-numeric">{{ inv.due_date | date: 'dd/MM/yyyy' }}</td>
+              <td class="km-col-right km-numeric">
+                <strong>{{ inv.total_due_cents | centsToBrl }}</strong>
+              </td>
+              <td>
+                <km-status-pill [status]="inv.status" />
+              </td>
+              <td class="km-col-right">
+                <div class="km-row-actions">
+                  @if (inv.status === 'PENDING' || inv.status === 'OVERDUE') {
+                    <p-button
+                      type="button"
+                      size="small"
+                      icon="pi pi-qrcode"
+                      label="Pagar / 2ª Via"
+                      (onClick)="openInvoiceDrawer(inv)"
+                    />
+                  } @else if (inv.status === 'PAID') {
+                    <p-button
+                      type="button"
+                      severity="secondary"
+                      [outlined]="true"
+                      size="small"
+                      icon="pi pi-eye"
+                      label="Detalhes"
+                      (onClick)="openInvoiceDrawer(inv)"
+                    />
+                    <p-button
+                      type="button"
+                      severity="secondary"
+                      [outlined]="true"
+                      size="small"
+                      icon="pi pi-file-pdf"
+                      label="Baixar Recibo"
+                      [loading]="downloadingReceiptId() === inv.id"
+                      (onClick)="downloadReceipt(inv)"
+                    />
+                  } @else {
+                    <p-button
+                      type="button"
+                      severity="secondary"
+                      [outlined]="true"
+                      size="small"
+                      icon="pi pi-eye"
+                      label="Detalhes"
+                      (onClick)="openInvoiceDrawer(inv)"
+                    />
+                  }
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+
+      <!-- Mobile Card List -->
+      <div class="km-invoices-mobile">
+        @for (inv of filteredInvoices(); track inv.id) {
+          <article class="km-mobile-inv-card">
+            <div class="km-mobile-inv-card__top">
+              <div>
+                <strong class="km-numeric">Ref. {{ inv.reference_month | date: 'MM/yyyy' }}</strong>
+                <span class="km-mobile-inv-card__sub">
+                  {{ inv.unit_identifier }} · {{ inv.property_name }}
+                </span>
+              </div>
+              <km-status-pill [status]="inv.status" />
+            </div>
+
+            <div class="km-mobile-inv-card__mid km-numeric">
+              <div>
+                <span class="km-mobile-inv-card__label">Vencimento</span>
+                <span>{{ inv.due_date | date: 'dd/MM/yyyy' }}</span>
+              </div>
+              <div class="km-mobile-inv-card__right">
+                <span class="km-mobile-inv-card__label">Valor Total</span>
+                <strong class="km-mobile-inv-card__total">{{ inv.total_due_cents | centsToBrl }}</strong>
+              </div>
+            </div>
+
+            <div class="km-mobile-inv-card__actions">
+              @if (inv.status === 'PENDING' || inv.status === 'OVERDUE') {
+                <p-button
+                  type="button"
+                  size="small"
+                  icon="pi pi-qrcode"
+                  label="Pagar / 2ª Via"
+                  [fluid]="true"
+                  (onClick)="openInvoiceDrawer(inv)"
+                />
+              } @else if (inv.status === 'PAID') {
+                <p-button
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  icon="pi pi-file-pdf"
+                  label="Baixar Recibo"
+                  [fluid]="true"
+                  [loading]="downloadingReceiptId() === inv.id"
+                  (onClick)="downloadReceipt(inv)"
+                />
+                <p-button
+                  type="button"
+                  severity="secondary"
+                  [text]="true"
+                  size="small"
+                  label="Ver detalhes"
+                  [fluid]="true"
+                  (onClick)="openInvoiceDrawer(inv)"
+                />
+              } @else {
+                <p-button
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  label="Ver detalhes"
+                  [fluid]="true"
+                  (onClick)="openInvoiceDrawer(inv)"
+                />
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</div>
+
+<km-portal-invoice-drawer
+  [visible]="drawerVisible()"
+  [invoiceId]="selectedInvoice()?.id ?? null"
+  [initialInvoice]="selectedInvoice()"
+  (visibleChange)="drawerVisible.set($event)"
+  (invoiceUpdated)="onInvoiceUpdated($event)"
+/>
