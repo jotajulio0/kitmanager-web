@@ -8,6 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -15,9 +16,19 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
-import { finalize } from 'rxjs';
+import {
+  EMPTY,
+  Subject,
+  distinctUntilChanged,
+  finalize,
+  map,
+  merge,
+  switchMap,
+  timer,
+} from 'rxjs';
 import { PropertyRequest, PropertyResponse } from '../../core/api/api-types';
 import { ParsedProblemDetail, parseProblemDetail } from '../../core/api/problem-detail.util';
+import { ViaCepLookupResult, ViaCepService } from '../../core/api/viacep.service';
 import { digitsOnly } from '../../core/utils/document.util';
 import { PropertiesService } from './properties.service';
 
@@ -26,6 +37,10 @@ const BRAZILIAN_UFS = [
   'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI',
   'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
 ].map((uf) => ({ label: uf, value: uf }));
+
+const BRAZILIAN_UF_SET = new Set(BRAZILIAN_UFS.map((uf) => uf.value));
+
+export type CepLookupState = 'idle' | 'loading' | 'found' | 'not_found' | 'unavailable';
 
 function formatCepMask(value: string): string {
   const digits = digitsOnly(value).slice(0, 8);
@@ -65,6 +80,30 @@ function formatCepMask(value: string): string {
     .km-field__error {
       font-size: 0.75rem;
       color: var(--km-status-danger-text);
+      line-height: 1.3;
+    }
+    .km-field__hint {
+      font-size: 0.75rem;
+      color: var(--km-text-muted);
+      line-height: 1.3;
+    }
+    .km-field__hint--warning {
+      color: var(--km-status-warning-text);
+    }
+    .km-cep-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .km-cep-input-wrap__input {
+      padding-right: 2.25rem;
+    }
+    .km-cep-input-wrap__spinner {
+      position: absolute;
+      right: 0.75rem;
+      color: var(--km-text-muted);
+      font-size: 0.875rem;
+      pointer-events: none;
     }
     .km-inline-error {
       padding: 0.75rem 0.875rem;
@@ -124,19 +163,37 @@ function formatCepMask(value: string): string {
         <div class="km-form-grid">
           <div class="km-field">
             <label class="km-field__label" for="prop-zip">CEP *</label>
-            <input
-              id="prop-zip"
-              pInputText
-              type="text"
-              inputmode="numeric"
-              maxlength="9"
-              class="km-full km-numeric"
-              placeholder="00000-000"
-              formControlName="zip_code"
-              (input)="onCepInput()"
-            />
-            @if (isInvalid('zip_code')) {
+            <div class="km-cep-input-wrap">
+              <input
+                id="prop-zip"
+                pInputText
+                type="text"
+                inputmode="numeric"
+                maxlength="9"
+                class="km-full km-numeric km-cep-input-wrap__input"
+                placeholder="00000-000"
+                formControlName="zip_code"
+                (input)="onCepInput()"
+              />
+              @if (cepLookupState() === 'loading') {
+                <i
+                  class="pi pi-spin pi-spinner km-cep-input-wrap__spinner"
+                  aria-hidden="true"
+                ></i>
+              }
+            </div>
+            @if (form.controls.zip_code.hasError('cepNotFound')) {
+              <small class="km-field__error" role="alert">
+                CEP não encontrado. Verifique o número informado.
+              </small>
+            } @else if (isInvalid('zip_code')) {
               <small class="km-field__error">Informe um CEP válido (8 dígitos).</small>
+            } @else if (cepLookupState() === 'loading') {
+              <small class="km-field__hint" aria-live="polite">Consultando CEP...</small>
+            } @else if (cepLookupState() === 'unavailable') {
+              <small class="km-field__hint km-field__hint--warning" aria-live="polite">
+                Não foi possível consultar o CEP agora. Preencha cidade e UF manualmente.
+              </small>
             }
           </div>
 
@@ -256,7 +313,7 @@ function formatCepMask(value: string): string {
             [label]="property() ? 'Salvar alterações' : 'Criar empreendimento'"
             icon="pi pi-check"
             [loading]="saving()"
-            [disabled]="saving()"
+            [disabled]="saving() || cepLookupState() === 'not_found'"
           />
         </div>
       </form>
@@ -266,7 +323,9 @@ function formatCepMask(value: string): string {
 export class PropertyFormDialogComponent {
   private readonly fb = inject(FormBuilder);
   private readonly propertiesService = inject(PropertiesService);
+  private readonly viaCepService = inject(ViaCepService);
   private readonly messageService = inject(MessageService);
+  private readonly cepReset$ = new Subject<void>();
 
   readonly visible = input.required<boolean>();
   readonly property = input<PropertyResponse | null>(null);
@@ -276,6 +335,7 @@ export class PropertyFormDialogComponent {
   protected readonly ufOptions = BRAZILIAN_UFS;
   protected readonly saving = signal(false);
   protected readonly serverError = signal<ParsedProblemDetail | null>(null);
+  readonly cepLookupState = signal<CepLookupState>('idle');
 
   protected readonly dialogTitle = computed(() =>
     this.property() ? 'Editar Empreendimento' : 'Novo Empreendimento'
@@ -294,49 +354,91 @@ export class PropertyFormDialogComponent {
   });
 
   constructor() {
+    merge(
+      this.form.controls.zip_code.valueChanges.pipe(
+        map((value) => ({ type: 'input' as const, digits: digitsOnly(value) }))
+      ),
+      this.cepReset$.pipe(map(() => ({ type: 'reset' as const, digits: '' })))
+    )
+      .pipe(
+        distinctUntilChanged(
+          (prev, curr) =>
+            prev.type === 'input' && curr.type === 'input' && prev.digits === curr.digits
+        ),
+        switchMap((event) => {
+          this.clearCepNotFoundError();
+          this.cepLookupState.set('idle');
+
+          if (event.type === 'reset' || event.digits.length !== 8) {
+            return EMPTY;
+          }
+
+          return timer(300).pipe(
+            switchMap(() => {
+              this.cepLookupState.set('loading');
+              return this.viaCepService.lookup(event.digits);
+            })
+          );
+        }),
+        takeUntilDestroyed()
+      )
+      .subscribe((result) => this.handleViaCepResult(result));
+
     effect(() => {
       const isOpen = this.visible();
       const editing = this.property();
+      this.cepReset$.next();
       if (!isOpen) {
         return;
       }
       this.serverError.set(null);
       if (editing) {
-        this.form.reset({
-          name: editing.name,
-          zip_code: formatCepMask(editing.zip_code),
-          street: editing.street,
-          number: editing.number,
-          complement: editing.complement ?? '',
-          neighborhood: editing.neighborhood,
-          city: editing.city,
-          state: editing.state,
-          notes: editing.notes ?? '',
-        });
+        this.form.reset(
+          {
+            name: editing.name,
+            zip_code: formatCepMask(editing.zip_code),
+            street: editing.street,
+            number: editing.number,
+            complement: editing.complement ?? '',
+            neighborhood: editing.neighborhood,
+            city: editing.city,
+            state: editing.state,
+            notes: editing.notes ?? '',
+          },
+          { emitEvent: false }
+        );
       } else {
-        this.form.reset({
-          name: '',
-          zip_code: '',
-          street: '',
-          number: '',
-          complement: '',
-          neighborhood: '',
-          city: '',
-          state: 'SP',
-          notes: '',
-        });
+        this.form.reset(
+          {
+            name: '',
+            zip_code: '',
+            street: '',
+            number: '',
+            complement: '',
+            neighborhood: '',
+            city: '',
+            state: 'SP',
+            notes: '',
+          },
+          { emitEvent: false }
+        );
       }
     });
   }
 
   protected onCepInput(): void {
-    const masked = formatCepMask(this.form.controls.zip_code.value);
-    if (masked !== this.form.controls.zip_code.value) {
-      this.form.controls.zip_code.setValue(masked, { emitEvent: false });
+    const current = this.form.controls.zip_code.value;
+    const masked = formatCepMask(current);
+    if (masked !== current) {
+      const digitsChanged = digitsOnly(masked) !== digitsOnly(current);
+      this.form.controls.zip_code.setValue(masked, { emitEvent: digitsChanged });
     }
   }
 
   protected onVisibleChange(next: boolean): void {
+    if (!next) {
+      this.cepReset$.next();
+    }
     this.visibleChange.emit(next);
   }
 
@@ -346,7 +448,7 @@ export class PropertyFormDialogComponent {
   }
 
   protected onSubmit(): void {
-    if (this.form.invalid) {
+    if (this.form.invalid || this.form.controls.zip_code.hasError('cepNotFound')) {
       this.form.markAllAsTouched();
       return;
     }
@@ -386,5 +488,68 @@ export class PropertyFormDialogComponent {
         this.serverError.set(parseProblemDetail(err));
       },
     });
+  }
+
+  private handleViaCepResult(result: ViaCepLookupResult): void {
+    switch (result.status) {
+      case 'found': {
+        this.clearCepNotFoundError();
+        const { address } = result;
+        const patch: Partial<{
+          city: string;
+          state: string;
+          street: string;
+          neighborhood: string;
+        }> = {
+          city: address.city,
+        };
+
+        if (BRAZILIAN_UF_SET.has(address.state)) {
+          patch.state = address.state;
+        }
+
+        if (address.street && !this.form.controls.street.value.trim()) {
+          patch.street = address.street;
+        }
+
+        if (address.neighborhood && !this.form.controls.neighborhood.value.trim()) {
+          patch.neighborhood = address.neighborhood;
+        }
+
+        this.form.patchValue(patch);
+        this.cepLookupState.set('found');
+        break;
+      }
+      case 'not_found':
+        this.setCepNotFoundError();
+        this.cepLookupState.set('not_found');
+        break;
+      case 'unavailable':
+        this.clearCepNotFoundError();
+        this.cepLookupState.set('unavailable');
+        break;
+      case 'invalid_format':
+        this.clearCepNotFoundError();
+        this.cepLookupState.set('idle');
+        break;
+    }
+  }
+
+  private setCepNotFoundError(): void {
+    const ctrl = this.form.controls.zip_code;
+    const currentErrors = ctrl.errors ?? {};
+    ctrl.setErrors({ ...currentErrors, cepNotFound: true });
+    ctrl.markAsTouched();
+    ctrl.markAsDirty();
+  }
+
+  private clearCepNotFoundError(): void {
+    const ctrl = this.form.controls.zip_code;
+    const currentErrors = ctrl.errors;
+    if (!currentErrors || !('cepNotFound' in currentErrors)) {
+      return;
+    }
+    const { cepNotFound: _, ...remainingErrors } = currentErrors;
+    ctrl.setErrors(Object.keys(remainingErrors).length > 0 ? remainingErrors : null);
   }
 }
