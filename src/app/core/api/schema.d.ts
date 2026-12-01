@@ -89,6 +89,263 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Authenticate a tenant portal account and issue TENANT_PORTAL JWT + scoped HttpOnly refresh cookie */
+        post: operations["portalLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate Tenant Portal refresh token cookie with reuse detection */
+        post: operations["portalRefreshToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Tenant Portal refresh token family and clear portal refresh cookie */
+        post: operations["portalLogout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Tenant Portal password (allowed when must_change_password is true), revoking prior refresh tokens */
+        post: operations["portalChangePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve the authenticated tenant's profile, masked CPF, landlord organization name, and must_change_password status */
+        get: operations["getPortalProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve active lease overview, next upcoming/overdue invoice, unpaid invoice count, and open maintenance ticket count */
+        get: operations["getPortalSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/leases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List leases owned by the authenticated tenant (active and historical) */
+        get: operations["listPortalLeases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/leases/{id}/contract-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the contract PDF for a lease owned by the authenticated tenant */
+        get: operations["downloadPortalLeaseContractPDF"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List sanitized invoices owned by the authenticated tenant with line items and active charge summary */
+        get: operations["listPortalInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve sanitized details of a single invoice owned by the authenticated tenant including line items and active Pix/Boleto charge */
+        get: operations["getPortalInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/invoices/{id}/charge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue or retrieve idempotent 2ª via Pix/Boleto charge for a PENDING/OVERDUE invoice owned by the authenticated tenant */
+        post: operations["issuePortalInvoiceCharge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/invoices/{id}/receipt-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the payment receipt PDF for a PAID invoice owned by the authenticated tenant */
+        get: operations["downloadPortalInvoiceReceiptPDF"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List sanitized maintenance tickets opened by the authenticated tenant */
+        get: operations["listPortalTickets"];
+        put?: never;
+        /** Open a maintenance ticket scoped to an ACTIVE lease owned by the authenticated tenant */
+        post: operations["createPortalTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tickets/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List attachments uploaded to a maintenance ticket opened by the authenticated tenant */
+        get: operations["listPortalTicketAttachments"];
+        put?: never;
+        /** Upload a photo or PDF (max 5 MiB, magic-byte validated) to a maintenance ticket opened by the authenticated tenant */
+        post: operations["uploadPortalTicketAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/attachments/{id}/presigned-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Generate a short-lived pre-signed download URL for an attachment belonging to a ticket opened by the authenticated tenant */
+        get: operations["getPortalAttachmentPresignedURL"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organization/users": {
         parameters: {
             query?: never;
@@ -366,6 +623,26 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{id}/portal-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Tenant Portal account metadata for a tenant (ADMIN only) */
+        get: operations["getTenantPortalAccess"];
+        put?: never;
+        /** Provision Tenant Portal access for a tenant (ADMIN only) */
+        post: operations["createTenantPortalAccess"];
+        /** Deactivate Tenant Portal access and revoke all active tenant portal refresh tokens (ADMIN only) */
+        delete: operations["revokeTenantPortalAccess"];
+        options?: never;
+        head?: never;
+        /** Update email, active status, lockout, or reset temporary password for Tenant Portal access (ADMIN only) */
+        patch: operations["updateTenantPortalAccess"];
         trace?: never;
     };
     "/api/v1/leases": {
@@ -1520,6 +1797,267 @@ export interface components {
             /** @example true */
             received: boolean;
         };
+        CreatePortalAccessRequest: {
+            /** Format: email */
+            email: string;
+            /** Format: password */
+            initial_password: string;
+        };
+        UpdatePortalAccessRequest: {
+            /** Format: email */
+            email?: string;
+            is_active?: boolean;
+            unlock?: boolean;
+            /** Format: password */
+            new_password?: string;
+        };
+        PortalAccessResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            /** Format: email */
+            email: string;
+            is_active: boolean;
+            must_change_password: boolean;
+            /** Format: date-time */
+            locked_until?: string;
+            /** Format: date-time */
+            last_login_at?: string;
+            /** Format: date-time */
+            password_changed_at?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PortalLoginRequest: {
+            /** Format: email */
+            email: string;
+            /** Format: password */
+            password: string;
+        };
+        PortalChangePasswordRequest: {
+            /** Format: password */
+            current_password: string;
+            /** Format: password */
+            new_password: string;
+        };
+        PortalAccountSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organization_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            tenant_name: string;
+            /** Format: email */
+            email: string;
+            must_change_password: boolean;
+        };
+        PortalAuthResponse: {
+            access_token: string;
+            /** @example Bearer */
+            token_type: string;
+            /** Format: date-time */
+            expires_at: string;
+            must_change_password: boolean;
+            account: components["schemas"]["PortalAccountSummary"];
+        };
+        PortalProfileResponse: {
+            /** Format: uuid */
+            account_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            full_name: string;
+            /** @example ***.456.789-** */
+            cpf_masked: string;
+            /** Format: email */
+            email: string;
+            phone: string;
+            organization_name: string;
+            must_change_password: boolean;
+        };
+        PortalSummaryResponse: {
+            active_lease?: components["schemas"]["PortalLeaseResponse"];
+            next_invoice?: components["schemas"]["PortalInvoiceResponse"];
+            /** Format: int64 */
+            unpaid_invoices_count: number;
+            /** Format: int64 */
+            open_tickets_count: number;
+        };
+        PortalLeaseResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            unit_id: string;
+            unit_identifier: string;
+            /** Format: double */
+            area_sqm: number;
+            is_furnished: boolean;
+            /** Format: uuid */
+            property_id: string;
+            property_name: string;
+            property_street: string;
+            property_number: string;
+            property_complement?: string;
+            property_neighborhood: string;
+            property_city: string;
+            property_state: string;
+            property_zip_code: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            due_day: number;
+            /** Format: int64 */
+            rent_amount_cents: number;
+            /** Format: int64 */
+            condo_fee_cents: number;
+            /** Format: int64 */
+            total_monthly_cents: number;
+            readjustment_index: components["schemas"]["ReadjustmentIndex"];
+            guarantee_type: components["schemas"]["GuaranteeType"];
+            /** Format: int64 */
+            deposit_amount_cents: number;
+            status: components["schemas"]["LeaseStatus"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        ListPortalLeasesResponse: {
+            data: components["schemas"]["PortalLeaseResponse"][];
+        };
+        PortalInvoiceItemResponse: {
+            /** Format: uuid */
+            id: string;
+            item_type: components["schemas"]["InvoiceItemType"];
+            description: string;
+            /** Format: int64 */
+            amount_cents: number;
+        };
+        /** @description Sanitized payment charge details for the tenant portal. Landlord gateway economics (net_value_cents, gateway_fee_cents) are never included. */
+        PortalChargeDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            invoice_id: string;
+            billing_type: components["schemas"]["PaymentBillingType"];
+            status: components["schemas"]["ChargeStatus"];
+            /** Format: int64 */
+            amount_cents: number;
+            /** Format: date */
+            due_date: string;
+            invoice_url?: string;
+            bank_slip_url?: string;
+            bar_code?: string;
+            pix_qr_code_payload?: string;
+            pix_qr_code_image_base64?: string;
+            /** Format: date-time */
+            pix_expires_at?: string;
+        };
+        PortalInvoiceResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            lease_id: string;
+            /** Format: uuid */
+            unit_id: string;
+            unit_identifier: string;
+            property_name: string;
+            /** Format: date */
+            reference_month: string;
+            /** Format: date */
+            due_date: string;
+            /** Format: int64 */
+            total_amount_cents: number;
+            /** Format: int64 */
+            fine_cents: number;
+            /** Format: int64 */
+            interest_cents: number;
+            /** Format: int64 */
+            total_due_cents: number;
+            /** Format: int64 */
+            paid_amount_cents: number;
+            status: components["schemas"]["InvoiceStatus"];
+            /** Format: date-time */
+            paid_at?: string;
+            payment_method?: components["schemas"]["PaymentMethod"];
+            items: components["schemas"]["PortalInvoiceItemResponse"][];
+            active_charge?: components["schemas"]["PortalChargeDetail"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        ListPortalInvoicesResponse: {
+            data: components["schemas"]["PortalInvoiceResponse"][];
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            offset: number;
+        };
+        CreatePortalChargeRequest: {
+            billing_type?: components["schemas"]["PaymentBillingType"];
+        };
+        CreatePortalTicketRequest: {
+            /** Format: uuid */
+            lease_id: string;
+            title: string;
+            description: string;
+            priority: components["schemas"]["TicketPriority"];
+        };
+        /** @description Sanitized maintenance ticket for the tenant portal. Landlord cost_cents and expense_id are never included. */
+        PortalTicketResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            property_id: string;
+            property_name: string;
+            /** Format: uuid */
+            unit_id?: string;
+            unit_identifier?: string;
+            title: string;
+            description: string;
+            priority: components["schemas"]["TicketPriority"];
+            status: components["schemas"]["TicketStatus"];
+            /** Format: date-time */
+            resolved_at?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ListPortalTicketsResponse: {
+            data: components["schemas"]["PortalTicketResponse"][];
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            offset: number;
+        };
+        PortalAttachmentResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ticket_id: string;
+            category: components["schemas"]["AttachmentCategory"];
+            file_name: string;
+            content_type: string;
+            /** Format: int64 */
+            size_bytes: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ListPortalAttachmentsResponse: {
+            data: components["schemas"]["PortalAttachmentResponse"][];
+        };
+        PortalPresignedURLResponse: {
+            /** Format: uuid */
+            attachment_id: string;
+            file_name: string;
+            content_type: string;
+            /** Format: uri */
+            url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
     };
     responses: {
         /** @description Bad Request (RFC 7807) */
@@ -1768,6 +2306,496 @@ export interface operations {
                 content?: never;
             };
             429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    portalLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Authenticated in Tenant Portal */
+            200: {
+                headers: {
+                    /** @description HttpOnly, Secure, SameSite=Strict refresh token cookie scoped to `/api/v1/portal/auth` (`kitnets_tenant_refresh_token`) */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAuthResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    portalRefreshToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Refreshed Tenant Portal session */
+            200: {
+                headers: {
+                    /** @description Rotated HttpOnly, Secure, SameSite=Strict refresh token cookie (`kitnets_tenant_refresh_token`) */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAuthResponse"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    portalLogout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Logged out */
+            204: {
+                headers: {
+                    /** @description Cleared portal refresh token cookie (`Max-Age=0`) */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    portalChangePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Password updated and fresh token pair issued with must_change_password=false */
+            200: {
+                headers: {
+                    /** @description Fresh HttpOnly, Secure, SameSite=Strict refresh token cookie (`kitnets_tenant_refresh_token`) */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAuthResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getPortalProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tenant portal profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalProfileResponse"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getPortalSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tenant portal dashboard summary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalSummaryResponse"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    listPortalLeases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tenant leases list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListPortalLeasesResponse"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    downloadPortalLeaseContractPDF: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contract PDF binary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    listPortalInvoices: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["InvoiceStatus"];
+                /** @description Filter by reference month (`YYYY-MM` or `YYYY-MM-DD`) */
+                reference_month?: string;
+                limit?: components["parameters"]["LimitParam"];
+                offset?: components["parameters"]["OffsetParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tenant invoices list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListPortalInvoicesResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getPortalInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tenant invoice detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalInvoiceResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    issuePortalInvoiceCharge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CreatePortalChargeRequest"];
+            };
+        };
+        responses: {
+            /** @description Existing active Pix/Boleto charge returned idempotently (2ª via) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalChargeDetail"];
+                };
+            };
+            /** @description New Pix/Boleto charge issued via payment gateway */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalChargeDetail"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+            503: components["responses"]["ProblemServiceUnavailable"];
+        };
+    };
+    downloadPortalInvoiceReceiptPDF: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Payment receipt PDF binary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    listPortalTickets: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["TicketStatus"];
+                limit?: components["parameters"]["LimitParam"];
+                offset?: components["parameters"]["OffsetParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tenant maintenance tickets list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListPortalTicketsResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    createPortalTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePortalTicketRequest"];
+            };
+        };
+        responses: {
+            /** @description Maintenance ticket created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalTicketResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    listPortalTicketAttachments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ticket attachments list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListPortalAttachmentsResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    uploadPortalTicketAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description JPEG, PNG, WebP, or PDF file up to 5 MiB (magic-byte verified)
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Attachment uploaded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAttachmentResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            415: components["responses"]["ProblemUnsupportedMediaType"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getPortalAttachmentPresignedURL: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Short-lived pre-signed download URL */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalPresignedURLResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -2553,6 +3581,124 @@ export interface operations {
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
             409: components["responses"]["ProblemConflict"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getTenantPortalAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tenant Portal access metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAccessResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    createTenantPortalAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePortalAccessRequest"];
+            };
+        };
+        responses: {
+            /** @description Tenant Portal access provisioned */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAccessResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            422: components["responses"]["ProblemValidation"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    revokeTenantPortalAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tenant Portal access deactivated and sessions revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    updateTenantPortalAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePortalAccessRequest"];
+            };
+        };
+        responses: {
+            /** @description Tenant Portal access updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAccessResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            422: components["responses"]["ProblemValidation"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };

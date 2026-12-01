@@ -38,6 +38,8 @@ tags:
     description: Consolidated occupancy, financials, and actionable alerts
   - name: Payment Gateway
     description: Multi-tenant Asaas API v3 configuration, Pix/Boleto invoice charges, and authenticated webhooks
+  - name: Tenant Portal
+    description: Isolated Tenant Portal authentication, strictly tenant-scoped leases, invoices, Pix/Boleto 2ª via, maintenance tickets, attachments, and ADMIN provisioning
 
 security:
   - BearerAuth: []
@@ -179,6 +181,524 @@ paths:
                 type: string
         "429":
           $ref: "#/components/responses/ProblemTooManyRequests"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  # ==========================================================================
+  # Tenant Portal Auth (isolated from staff auth)
+  # ==========================================================================
+  /api/v1/portal/auth/login:
+    post:
+      tags: [Tenant Portal]
+      operationId: portalLogin
+      summary: Authenticate a tenant portal account and issue TENANT_PORTAL JWT + scoped HttpOnly refresh cookie
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortalLoginRequest"
+      responses:
+        "200":
+          description: Authenticated in Tenant Portal
+          headers:
+            Set-Cookie:
+              description: HttpOnly, Secure, SameSite=Strict refresh token cookie scoped to `/api/v1/portal/auth` (`kitnets_tenant_refresh_token`)
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalAuthResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "413":
+          $ref: "#/components/responses/ProblemPayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/portal/auth/refresh:
+    post:
+      tags: [Tenant Portal]
+      operationId: portalRefreshToken
+      summary: Rotate Tenant Portal refresh token cookie with reuse detection
+      security: []
+      responses:
+        "200":
+          description: Refreshed Tenant Portal session
+          headers:
+            Set-Cookie:
+              description: Rotated HttpOnly, Secure, SameSite=Strict refresh token cookie (`kitnets_tenant_refresh_token`)
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalAuthResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/portal/auth/logout:
+    post:
+      tags: [Tenant Portal]
+      operationId: portalLogout
+      summary: Revoke Tenant Portal refresh token family and clear portal refresh cookie
+      security: []
+      responses:
+        "204":
+          description: Logged out
+          headers:
+            Set-Cookie:
+              description: Cleared portal refresh token cookie (`Max-Age=0`)
+              schema:
+                type: string
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/portal/auth/change-password:
+    post:
+      tags: [Tenant Portal]
+      operationId: portalChangePassword
+      summary: Change Tenant Portal password (allowed when must_change_password is true), revoking prior refresh tokens
+      security:
+        - TenantBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortalChangePasswordRequest"
+      responses:
+        "200":
+          description: Password updated and fresh token pair issued with must_change_password=false
+          headers:
+            Set-Cookie:
+              description: Fresh HttpOnly, Secure, SameSite=Strict refresh token cookie (`kitnets_tenant_refresh_token`)
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalAuthResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "413":
+          $ref: "#/components/responses/ProblemPayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  # ==========================================================================
+  # Tenant Portal Business Endpoints (TenantBearerAuth, strictly tenant-scoped)
+  # ==========================================================================
+  /api/v1/portal/me:
+    get:
+      tags: [Tenant Portal]
+      operationId: getPortalProfile
+      summary: Retrieve the authenticated tenant's profile, masked CPF, landlord organization name, and must_change_password status
+      security:
+        - TenantBearerAuth: []
+      responses:
+        "200":
+          description: Tenant portal profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalProfileResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/portal/summary:
+    get:
+      tags: [Tenant Portal]
+      operationId: getPortalSummary
+      summary: Retrieve active lease overview, next upcoming/overdue invoice, unpaid invoice count, and open maintenance ticket count
+      security:
+        - TenantBearerAuth: []
+      responses:
+        "200":
+          description: Tenant portal dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalSummaryResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/portal/leases:
+    get:
+      tags: [Tenant Portal]
+      operationId: listPortalLeases
+      summary: List leases owned by the authenticated tenant (active and historical)
+      security:
+        - TenantBearerAuth: []
+      responses:
+        "200":
+          description: Tenant leases list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPortalLeasesResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/portal/leases/{id}/contract-pdf:
+    get:
+      tags: [Tenant Portal]
+      operationId: downloadPortalLeaseContractPDF
+      summary: Download the contract PDF for a lease owned by the authenticated tenant
+      security:
+        - TenantBearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+      responses:
+        "200":
+          description: Contract PDF binary
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/portal/invoices:
+    get:
+      tags: [Tenant Portal]
+      operationId: listPortalInvoices
+      summary: List sanitized invoices owned by the authenticated tenant with line items and active charge summary
+      security:
+        - TenantBearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/InvoiceStatus"
+        - name: reference_month
+          in: query
+          description: Filter by reference month (`YYYY-MM` or `YYYY-MM-DD`)
+          schema:
+            type: string
+            example: "2026-11"
+        - $ref: "#/components/parameters/LimitParam"
+        - $ref: "#/components/parameters/OffsetParam"
+      responses:
+        "200":
+          description: Tenant invoices list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPortalInvoicesResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/portal/invoices/{id}:
+    get:
+      tags: [Tenant Portal]
+      operationId: getPortalInvoice
+      summary: Retrieve sanitized details of a single invoice owned by the authenticated tenant including line items and active Pix/Boleto charge
+      security:
+        - TenantBearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+      responses:
+        "200":
+          description: Tenant invoice detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalInvoiceResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/portal/invoices/{id}/charge:
+    post:
+      tags: [Tenant Portal]
+      operationId: issuePortalInvoiceCharge
+      summary: Issue or retrieve idempotent 2ª via Pix/Boleto charge for a PENDING/OVERDUE invoice owned by the authenticated tenant
+      security:
+        - TenantBearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePortalChargeRequest"
+      responses:
+        "200":
+          description: Existing active Pix/Boleto charge returned idempotently (2ª via)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalChargeDetail"
+        "201":
+          description: New Pix/Boleto charge issued via payment gateway
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalChargeDetail"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "409":
+          $ref: "#/components/responses/ProblemConflict"
+        "413":
+          $ref: "#/components/responses/ProblemPayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+        "503":
+          $ref: "#/components/responses/ProblemServiceUnavailable"
+
+  /api/v1/portal/invoices/{id}/receipt-pdf:
+    get:
+      tags: [Tenant Portal]
+      operationId: downloadPortalInvoiceReceiptPDF
+      summary: Download the payment receipt PDF for a PAID invoice owned by the authenticated tenant
+      security:
+        - TenantBearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+      responses:
+        "200":
+          description: Payment receipt PDF binary
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "409":
+          $ref: "#/components/responses/ProblemConflict"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/portal/tickets:
+    get:
+      tags: [Tenant Portal]
+      operationId: listPortalTickets
+      summary: List sanitized maintenance tickets opened by the authenticated tenant
+      security:
+        - TenantBearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/TicketStatus"
+        - $ref: "#/components/parameters/LimitParam"
+        - $ref: "#/components/parameters/OffsetParam"
+      responses:
+        "200":
+          description: Tenant maintenance tickets list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPortalTicketsResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+    post:
+      tags: [Tenant Portal]
+      operationId: createPortalTicket
+      summary: Open a maintenance ticket scoped to an ACTIVE lease owned by the authenticated tenant
+      security:
+        - TenantBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePortalTicketRequest"
+      responses:
+        "201":
+          description: Maintenance ticket created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalTicketResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "409":
+          $ref: "#/components/responses/ProblemConflict"
+        "413":
+          $ref: "#/components/responses/ProblemPayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/portal/tickets/{id}/attachments:
+    get:
+      tags: [Tenant Portal]
+      operationId: listPortalTicketAttachments
+      summary: List attachments uploaded to a maintenance ticket opened by the authenticated tenant
+      security:
+        - TenantBearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+      responses:
+        "200":
+          description: Ticket attachments list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPortalAttachmentsResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+    post:
+      tags: [Tenant Portal]
+      operationId: uploadPortalTicketAttachment
+      summary: Upload a photo or PDF (max 5 MiB, magic-byte validated) to a maintenance ticket opened by the authenticated tenant
+      security:
+        - TenantBearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: JPEG, PNG, WebP, or PDF file up to 5 MiB (magic-byte verified)
+      responses:
+        "201":
+          description: Attachment uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalAttachmentResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "413":
+          $ref: "#/components/responses/ProblemPayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/ProblemUnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/portal/attachments/{id}/presigned-url:
+    get:
+      tags: [Tenant Portal]
+      operationId: getPortalAttachmentPresignedURL
+      summary: Generate a short-lived pre-signed download URL for an attachment belonging to a ticket opened by the authenticated tenant
+      security:
+        - TenantBearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+      responses:
+        "200":
+          description: Short-lived pre-signed download URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalPresignedURLResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
 
@@ -938,6 +1458,116 @@ paths:
           $ref: "#/components/responses/ProblemNotFound"
         "409":
           $ref: "#/components/responses/ProblemConflict"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/tenants/{id}/portal-access:
+    post:
+      tags: [Tenants, Tenant Portal]
+      operationId: createTenantPortalAccess
+      summary: Provision Tenant Portal access for a tenant (ADMIN only)
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePortalAccessRequest"
+      responses:
+        "201":
+          description: Tenant Portal access provisioned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalAccessResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "409":
+          $ref: "#/components/responses/ProblemConflict"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+    get:
+      tags: [Tenants, Tenant Portal]
+      operationId: getTenantPortalAccess
+      summary: Get Tenant Portal account metadata for a tenant (ADMIN only)
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+      responses:
+        "200":
+          description: Tenant Portal access metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalAccessResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+    patch:
+      tags: [Tenants, Tenant Portal]
+      operationId: updateTenantPortalAccess
+      summary: Update email, active status, lockout, or reset temporary password for Tenant Portal access (ADMIN only)
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePortalAccessRequest"
+      responses:
+        "200":
+          description: Tenant Portal access updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalAccessResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "409":
+          $ref: "#/components/responses/ProblemConflict"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+    delete:
+      tags: [Tenants, Tenant Portal]
+      operationId: revokeTenantPortalAccess
+      summary: Deactivate Tenant Portal access and revoke all active tenant portal refresh tokens (ADMIN only)
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+      responses:
+        "204":
+          description: Tenant Portal access deactivated and sessions revoked
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
 
@@ -1864,12 +2494,22 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: 15-minute HS256 JWT containing sub (user_id), org_id (organization_id), and role.
+      description: "15-minute HS256 staff JWT (aud=kitnets-staff, token_type=STAFF) containing sub (user_id), org_id (organization_id), and role."
+    TenantBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "10-minute HS256 Tenant Portal JWT (aud=kitnets-tenant-portal, token_type=TENANT_PORTAL) containing sub (portal_account_id), org_id, tenant_id, and must_change_password. Strictly isolated from staff tokens."
     RefreshCookieAuth:
       type: apiKey
       in: cookie
       name: kitnets_refresh_token
-      description: HttpOnly, Secure, SameSite=Strict opaque refresh token cookie.
+      description: HttpOnly, Secure, SameSite=Strict opaque staff refresh token cookie.
+    TenantRefreshCookieAuth:
+      type: apiKey
+      in: cookie
+      name: kitnets_tenant_refresh_token
+      description: HttpOnly, Secure, SameSite=Strict opaque Tenant Portal refresh token cookie scoped to `/api/v1/portal/auth`.
     AsaasWebhookAuth:
       type: apiKey
       in: header
@@ -2805,3 +3445,316 @@ components:
       required: [received]
       properties:
         received: { type: boolean, example: true }
+
+    CreatePortalAccessRequest:
+      type: object
+      required: [email, initial_password]
+      additionalProperties: false
+      properties:
+        email: { type: string, format: email, maxLength: 255 }
+        initial_password: { type: string, format: password, minLength: 10, maxLength: 128 }
+
+    UpdatePortalAccessRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        email: { type: string, format: email, maxLength: 255 }
+        is_active: { type: boolean }
+        unlock: { type: boolean }
+        new_password: { type: string, format: password, minLength: 10, maxLength: 128 }
+
+    PortalAccessResponse:
+      type: object
+      required: [id, tenant_id, email, is_active, must_change_password, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        is_active: { type: boolean }
+        must_change_password: { type: boolean }
+        locked_until: { type: string, format: date-time }
+        last_login_at: { type: string, format: date-time }
+        password_changed_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    PortalLoginRequest:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email: { type: string, format: email, maxLength: 255 }
+        password: { type: string, format: password, maxLength: 128 }
+
+    PortalChangePasswordRequest:
+      type: object
+      required: [current_password, new_password]
+      additionalProperties: false
+      properties:
+        current_password: { type: string, format: password, maxLength: 128 }
+        new_password: { type: string, format: password, minLength: 10, maxLength: 128 }
+
+    PortalAccountSummary:
+      type: object
+      required: [id, organization_id, tenant_id, tenant_name, email, must_change_password]
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        tenant_name: { type: string }
+        email: { type: string, format: email }
+        must_change_password: { type: boolean }
+
+    PortalAuthResponse:
+      type: object
+      required: [access_token, token_type, expires_at, must_change_password, account]
+      properties:
+        access_token: { type: string }
+        token_type: { type: string, example: "Bearer" }
+        expires_at: { type: string, format: date-time }
+        must_change_password: { type: boolean }
+        account:
+          $ref: "#/components/schemas/PortalAccountSummary"
+
+    PortalProfileResponse:
+      type: object
+      required: [account_id, tenant_id, full_name, cpf_masked, email, phone, organization_name, must_change_password]
+      properties:
+        account_id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        full_name: { type: string }
+        cpf_masked: { type: string, example: "***.456.789-**" }
+        email: { type: string, format: email }
+        phone: { type: string }
+        organization_name: { type: string }
+        must_change_password: { type: boolean }
+
+    PortalSummaryResponse:
+      type: object
+      required: [unpaid_invoices_count, open_tickets_count]
+      properties:
+        active_lease:
+          $ref: "#/components/schemas/PortalLeaseResponse"
+        next_invoice:
+          $ref: "#/components/schemas/PortalInvoiceResponse"
+        unpaid_invoices_count: { type: integer, format: int64 }
+        open_tickets_count: { type: integer, format: int64 }
+
+    PortalLeaseResponse:
+      type: object
+      required:
+        - id
+        - unit_id
+        - unit_identifier
+        - area_sqm
+        - is_furnished
+        - property_id
+        - property_name
+        - property_street
+        - property_number
+        - property_neighborhood
+        - property_city
+        - property_state
+        - property_zip_code
+        - start_date
+        - end_date
+        - due_day
+        - rent_amount_cents
+        - condo_fee_cents
+        - total_monthly_cents
+        - readjustment_index
+        - guarantee_type
+        - deposit_amount_cents
+        - status
+        - created_at
+      properties:
+        id: { type: string, format: uuid }
+        unit_id: { type: string, format: uuid }
+        unit_identifier: { type: string }
+        area_sqm: { type: number, format: double }
+        is_furnished: { type: boolean }
+        property_id: { type: string, format: uuid }
+        property_name: { type: string }
+        property_street: { type: string }
+        property_number: { type: string }
+        property_complement: { type: string }
+        property_neighborhood: { type: string }
+        property_city: { type: string }
+        property_state: { type: string }
+        property_zip_code: { type: string }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        due_day: { type: integer, minimum: 1, maximum: 28 }
+        rent_amount_cents: { type: integer, format: int64 }
+        condo_fee_cents: { type: integer, format: int64 }
+        total_monthly_cents: { type: integer, format: int64 }
+        readjustment_index: { $ref: "#/components/schemas/ReadjustmentIndex" }
+        guarantee_type: { $ref: "#/components/schemas/GuaranteeType" }
+        deposit_amount_cents: { type: integer, format: int64 }
+        status: { $ref: "#/components/schemas/LeaseStatus" }
+        created_at: { type: string, format: date-time }
+
+    ListPortalLeasesResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PortalLeaseResponse"
+
+    PortalInvoiceItemResponse:
+      type: object
+      required: [id, item_type, description, amount_cents]
+      properties:
+        id: { type: string, format: uuid }
+        item_type: { $ref: "#/components/schemas/InvoiceItemType" }
+        description: { type: string }
+        amount_cents: { type: integer, format: int64 }
+
+    PortalChargeDetail:
+      type: object
+      description: Sanitized payment charge details for the tenant portal. Landlord gateway economics (net_value_cents, gateway_fee_cents) are never included.
+      required: [id, invoice_id, billing_type, status, amount_cents, due_date]
+      properties:
+        id: { type: string, format: uuid }
+        invoice_id: { type: string, format: uuid }
+        billing_type: { $ref: "#/components/schemas/PaymentBillingType" }
+        status: { $ref: "#/components/schemas/ChargeStatus" }
+        amount_cents: { type: integer, format: int64 }
+        due_date: { type: string, format: date }
+        invoice_url: { type: string }
+        bank_slip_url: { type: string }
+        bar_code: { type: string }
+        pix_qr_code_payload: { type: string }
+        pix_qr_code_image_base64: { type: string }
+        pix_expires_at: { type: string, format: date-time }
+
+    PortalInvoiceResponse:
+      type: object
+      required:
+        - id
+        - lease_id
+        - unit_id
+        - unit_identifier
+        - property_name
+        - reference_month
+        - due_date
+        - total_amount_cents
+        - fine_cents
+        - interest_cents
+        - total_due_cents
+        - paid_amount_cents
+        - status
+        - items
+        - created_at
+      properties:
+        id: { type: string, format: uuid }
+        lease_id: { type: string, format: uuid }
+        unit_id: { type: string, format: uuid }
+        unit_identifier: { type: string }
+        property_name: { type: string }
+        reference_month: { type: string, format: date }
+        due_date: { type: string, format: date }
+        total_amount_cents: { type: integer, format: int64 }
+        fine_cents: { type: integer, format: int64 }
+        interest_cents: { type: integer, format: int64 }
+        total_due_cents: { type: integer, format: int64 }
+        paid_amount_cents: { type: integer, format: int64 }
+        status: { $ref: "#/components/schemas/InvoiceStatus" }
+        paid_at: { type: string, format: date-time }
+        payment_method: { $ref: "#/components/schemas/PaymentMethod" }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PortalInvoiceItemResponse"
+        active_charge:
+          $ref: "#/components/schemas/PortalChargeDetail"
+        created_at: { type: string, format: date-time }
+
+    ListPortalInvoicesResponse:
+      type: object
+      required: [data, limit, offset]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PortalInvoiceResponse"
+        limit: { type: integer, format: int32 }
+        offset: { type: integer, format: int32 }
+
+    CreatePortalChargeRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        billing_type: { $ref: "#/components/schemas/PaymentBillingType" }
+
+    CreatePortalTicketRequest:
+      type: object
+      required: [lease_id, title, description, priority]
+      additionalProperties: false
+      properties:
+        lease_id: { type: string, format: uuid }
+        title: { type: string, minLength: 3, maxLength: 150 }
+        description: { type: string, minLength: 3, maxLength: 2000 }
+        priority: { $ref: "#/components/schemas/TicketPriority" }
+
+    PortalTicketResponse:
+      type: object
+      description: Sanitized maintenance ticket for the tenant portal. Landlord cost_cents and expense_id are never included.
+      required: [id, property_id, property_name, title, description, priority, status, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        property_id: { type: string, format: uuid }
+        property_name: { type: string }
+        unit_id: { type: string, format: uuid }
+        unit_identifier: { type: string }
+        title: { type: string }
+        description: { type: string }
+        priority: { $ref: "#/components/schemas/TicketPriority" }
+        status: { $ref: "#/components/schemas/TicketStatus" }
+        resolved_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    ListPortalTicketsResponse:
+      type: object
+      required: [data, limit, offset]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PortalTicketResponse"
+        limit: { type: integer, format: int32 }
+        offset: { type: integer, format: int32 }
+
+    PortalAttachmentResponse:
+      type: object
+      required: [id, ticket_id, category, file_name, content_type, size_bytes, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        ticket_id: { type: string, format: uuid }
+        category: { $ref: "#/components/schemas/AttachmentCategory" }
+        file_name: { type: string }
+        content_type: { type: string }
+        size_bytes: { type: integer, format: int64 }
+        created_at: { type: string, format: date-time }
+
+    ListPortalAttachmentsResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PortalAttachmentResponse"
+
+    PortalPresignedURLResponse:
+      type: object
+      required: [attachment_id, file_name, content_type, url, expires_at]
+      properties:
+        attachment_id: { type: string, format: uuid }
+        file_name: { type: string }
+        content_type: { type: string }
+        url: { type: string, format: uri }
+        expires_at: { type: string, format: date-time }
