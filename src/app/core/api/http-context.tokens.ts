@@ -11,3 +11,9 @@ export const SKIP_ERROR_TOAST = new HttpContextToken<boolean>(() => false);
  * refresh so a second 401 cannot trigger an infinite refresh loop.
  */
 export const IS_AUTH_RETRY = new HttpContextToken<boolean>(() => false);
+
+/**
+ * Internal marker set by `portalAuthInterceptor` on retried portal requests
+ * after a portal refresh so a second 401 cannot trigger an infinite loop.
+ */
+export const IS_PORTAL_AUTH_RETRY = new HttpContextToken<boolean>(() => false);

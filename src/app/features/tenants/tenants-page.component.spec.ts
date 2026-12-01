@@ -105,7 +105,7 @@ describe('TenantsPageComponent RBAC & Master-Detail', () => {
     httpTesting.expectOne('/api/v1/tenants/tenant-1/attachments').flush({ data: [] });
   }
 
-  it('hides all mutating actions and LGPD section for VIEWER', () => {
+  it('hides all mutating actions, portal access, and LGPD section for VIEWER', () => {
     loginAs('VIEWER');
 
     const fixture = TestBed.createComponent(TenantsPageComponent);
@@ -122,11 +122,12 @@ describe('TenantsPageComponent RBAC & Master-Detail', () => {
     expect(text).not.toContain('Editar');
     expect(text).not.toContain('Excluir');
     expect(text).not.toContain('Enviar documento');
+    expect(text).not.toContain('Acesso ao Portal do Inquilino');
     expect(text).not.toContain('Privacidade e LGPD');
     expect(text).not.toContain('Anonimizar Dados (LGPD)');
   });
 
-  it('allows create/edit/delete/upload for MANAGER but strictly hides LGPD anonymization', () => {
+  it('allows create/edit/delete/upload for MANAGER but strictly hides portal access and LGPD anonymization', () => {
     loginAs('MANAGER');
 
     const fixture = TestBed.createComponent(TenantsPageComponent);
@@ -139,11 +140,12 @@ describe('TenantsPageComponent RBAC & Master-Detail', () => {
     expect(text).toContain('Editar');
     expect(text).toContain('Excluir');
     expect(text).toContain('Enviar documento');
+    expect(text).not.toContain('Acesso ao Portal do Inquilino');
     expect(text).not.toContain('Privacidade e LGPD');
     expect(text).not.toContain('Anonimizar Dados (LGPD)');
   });
 
-  it('renders Privacidade e LGPD section strictly for ADMIN', () => {
+  it('renders Acesso ao Portal do Inquilino and Privacidade e LGPD sections strictly for ADMIN', () => {
     loginAs('ADMIN');
 
     const fixture = TestBed.createComponent(TenantsPageComponent);
@@ -151,7 +153,14 @@ describe('TenantsPageComponent RBAC & Master-Detail', () => {
     flushTenantWorkspace();
     fixture.detectChanges();
 
+    httpTesting
+      .expectOne('/api/v1/tenants/tenant-1/portal-access')
+      .flush({ title: 'Not Found', status: 404 }, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Acesso ao Portal do Inquilino');
+    expect(text).toContain('Criar acesso ao portal');
     expect(text).toContain('Privacidade e LGPD');
     expect(text).toContain('Anonimizar Dados (LGPD)');
   });

@@ -79,6 +79,11 @@ export class ApiClientService {
 
   private isAuthEndpoint(path: string): boolean {
     const normalized = path.startsWith('/') ? path : `/${path}`;
-    return normalized.startsWith('/auth/') || normalized.startsWith('/api/v1/auth/');
+    return (
+      normalized.startsWith('/auth/') ||
+      normalized.startsWith('/api/v1/auth/') ||
+      normalized.startsWith('/portal/auth/') ||
+      normalized.startsWith('/api/v1/portal/auth/')
+    );
   }
 }

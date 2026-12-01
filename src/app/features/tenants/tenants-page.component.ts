@@ -41,6 +41,7 @@ import { CentsToBrlPipe } from '../../shared/pipes/cents-to-brl.pipe';
 import { CpfCnpjPipe } from '../../shared/pipes/cpf-cnpj.pipe';
 import { PhoneBrPipe } from '../../shared/pipes/phone-br.pipe';
 import { TenantFormDialogComponent } from './tenant-form-dialog.component';
+import { TenantPortalAccessPanelComponent } from './tenant-portal-access-panel.component';
 import { TenantDocumentCategory, TenantsService } from './tenants.service';
 
 interface DocCategoryOption {
@@ -70,6 +71,7 @@ interface DocCategoryOption {
     KmEmptyStateComponent,
     KmStatusPillComponent,
     TenantFormDialogComponent,
+    TenantPortalAccessPanelComponent,
   ],
   templateUrl: './tenants-page.component.html',
   styleUrl: './tenants-page.component.scss',

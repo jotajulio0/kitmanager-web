@@ -1,0 +1,378 @@
+<div class="km-portal-panel">
+  @if (loading()) {
+    <div class="km-portal-panel__skeleton">
+      <p-skeleton width="45%" height="1.5rem" />
+      <p-skeleton width="100%" height="2.75rem" borderRadius="8px" />
+    </div>
+  } @else if (loadError(); as err) {
+    <div class="km-portal-alert km-portal-alert--danger" role="alert">
+      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+      <span>{{ err }}</span>
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        label="Tentar novamente"
+        (onClick)="reload()"
+      />
+    </div>
+  } @else {
+    @if (revealedCredentials(); as creds) {
+      <section class="km-creds-box" aria-label="Dados de acesso gerados">
+        <div class="km-creds-box__header">
+          <div class="km-creds-box__title-group">
+            <i class="pi pi-key" aria-hidden="true"></i>
+            <strong>
+              {{
+                creds.mode === 'created'
+                  ? 'Credenciais de primeiro acesso geradas'
+                  : 'Nova senha temporária definida'
+              }}
+            </strong>
+          </div>
+          <p-button
+            type="button"
+            severity="secondary"
+            [text]="true"
+            size="small"
+            icon="pi pi-times"
+            ariaLabel="Fechar e limpar senha da tela"
+            (onClick)="clearRevealedCredentials()"
+          />
+        </div>
+
+        <p class="km-creds-box__hint">
+          Esta senha temporária é exibida <strong>apenas uma vez</strong> e será limpa da memória ao
+          fechar este aviso. No primeiro acesso, o inquilino será obrigado a cadastrar uma nova
+          senha pessoal.
+        </p>
+
+        <dl class="km-creds-list">
+          <div class="km-creds-row">
+            <dt>Link do portal</dt>
+            <dd class="km-creds-value">{{ creds.portalUrl }}</dd>
+          </div>
+          <div class="km-creds-row">
+            <dt>E-mail</dt>
+            <dd class="km-creds-value">{{ creds.email }}</dd>
+          </div>
+          <div class="km-creds-row">
+            <dt>Senha inicial</dt>
+            <dd class="km-creds-value km-creds-value--mono">{{ creds.temporaryPassword }}</dd>
+          </div>
+        </dl>
+
+        <div class="km-creds-box__actions">
+          <p-button
+            type="button"
+            size="small"
+            [icon]="copiedCredentials() ? 'pi pi-check' : 'pi pi-copy'"
+            [label]="copiedCredentials() ? 'Dados copiados' : 'Copiar dados de acesso'"
+            (onClick)="copyCredentials()"
+          />
+          @if (credentialsWhatsAppUrl(); as waUrl) {
+            <a
+              class="km-whatsapp-link"
+              [href]="waUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <i class="pi pi-whatsapp" aria-hidden="true"></i>
+              <span>Enviar no WhatsApp</span>
+            </a>
+          }
+          <p-button
+            type="button"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            label="Fechar"
+            (onClick)="clearRevealedCredentials()"
+          />
+        </div>
+      </section>
+    }
+
+    @if (!portalAccess()) {
+      <div class="km-portal-empty">
+        <div class="km-portal-empty__copy">
+          <p class="km-portal-empty__title">Este inquilino ainda não possui acesso ao portal</p>
+          <p class="km-portal-empty__desc">
+            Apenas o administrador da organização pode conceder acesso ao Portal do Inquilino, onde
+            o locatário acompanha faturas, emite 2ª via, baixa contrato/recibos e abre chamados de
+            manutenção.
+          </p>
+          @if (isAnonymized()) {
+            <p class="km-portal-empty__blocked">
+              Criação indisponível: os dados deste inquilino foram anonimizados (LGPD).
+            </p>
+          }
+        </div>
+        <div class="km-portal-empty__action">
+          <p-button
+            type="button"
+            icon="pi pi-user-plus"
+            label="Criar acesso ao portal"
+            [disabled]="isAnonymized()"
+            (onClick)="openCreateDialog()"
+          />
+        </div>
+      </div>
+    } @else {
+      @let access = portalAccess()!;
+
+      <div class="km-portal-provisioned">
+        <div class="km-portal-status-strip">
+          <km-status-pill
+            [label]="access.is_active ? 'Ativo' : 'Inativo'"
+            [tone]="access.is_active ? 'success' : 'neutral'"
+          />
+          @if (access.must_change_password) {
+            <km-status-pill label="Aguardando troca de senha" tone="warning" />
+          }
+          @if (isLocked()) {
+            <km-status-pill label="Bloqueado temporariamente" tone="danger" />
+          }
+        </div>
+
+        <div class="km-portal-meta-grid">
+          <div class="km-portal-meta-field">
+            <span class="km-portal-meta-field__label">E-mail de acesso</span>
+            <strong>{{ access.email }}</strong>
+          </div>
+          <div class="km-portal-meta-field">
+            <span class="km-portal-meta-field__label">Último acesso</span>
+            <span class="km-numeric">
+              @if (access.last_login_at) {
+                {{ access.last_login_at | date: 'dd/MM/yyyy HH:mm' }}
+              } @else {
+                Nunca acessou
+              }
+            </span>
+          </div>
+          @if (isLocked() && access.locked_until) {
+            <div class="km-portal-meta-field">
+              <span class="km-portal-meta-field__label">Bloqueado até</span>
+              <span class="km-numeric">{{ access.locked_until | date: 'dd/MM/yyyy HH:mm' }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="km-portal-actions">
+          @if (!isAnonymized()) {
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-key"
+              label="Redefinir senha"
+              (onClick)="openResetDialog()"
+            />
+          }
+
+          @if (isLocked()) {
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-lock-open"
+              label="Desbloquear conta"
+              [loading]="unlocking()"
+              (onClick)="unlockAccount()"
+            />
+          }
+
+          @if (access.is_active) {
+            <p-button
+              type="button"
+              severity="danger"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-ban"
+              label="Desativar acesso"
+              [loading]="togglingActive()"
+              (onClick)="confirmToggleActive()"
+            />
+          } @else if (!isAnonymized()) {
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-check-circle"
+              label="Reativar acesso"
+              [loading]="togglingActive()"
+              (onClick)="confirmToggleActive()"
+            />
+          }
+        </div>
+      </div>
+    }
+  }
+</div>
+
+<!-- Dialog: Criar acesso ao portal -->
+<p-dialog
+  [visible]="createDialogVisible()"
+  (visibleChange)="onCreateDialogVisibleChange($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  header="Criar acesso ao Portal do Inquilino"
+  [style]="{ width: '480px', maxWidth: '95vw' }"
+>
+  <form class="km-portal-dialog-form" [formGroup]="createForm" (ngSubmit)="submitCreateAccess()" novalidate>
+    <div class="km-portal-notice">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      <span>
+        No primeiro acesso, o inquilino será obrigado a cadastrar uma nova senha pessoal.
+      </span>
+    </div>
+
+    @if (createError(); as error) {
+      <div class="km-portal-alert km-portal-alert--danger" role="alert">
+        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+        <span>{{ error.detail }}</span>
+      </div>
+    }
+
+    <div class="km-portal-field">
+      <label class="km-portal-field__label" for="portal-access-email">E-mail de acesso</label>
+      <input
+        id="portal-access-email"
+        pInputText
+        type="email"
+        placeholder="inquilino@email.com"
+        formControlName="email"
+      />
+      @if (isCreateFieldInvalid('email')) {
+        <small class="km-portal-field__error">Informe um endereço de e-mail válido.</small>
+      }
+    </div>
+
+    <div class="km-portal-field">
+      <div class="km-portal-field__header">
+        <label class="km-portal-field__label" for="portal-access-password">Senha inicial</label>
+        <p-button
+          type="button"
+          severity="secondary"
+          [text]="true"
+          size="small"
+          icon="pi pi-refresh"
+          label="Gerar senha segura"
+          (onClick)="generateInitialPassword()"
+        />
+      </div>
+      <p-password
+        inputId="portal-access-password"
+        formControlName="initialPassword"
+        [feedback]="false"
+        [toggleMask]="true"
+        [fluid]="true"
+        placeholder="Mínimo 10 caracteres (Aa1...)"
+        autocomplete="new-password"
+      />
+      @if (isCreateFieldInvalid('initialPassword')) {
+        <small class="km-portal-field__error">
+          A senha deve ter ao menos 10 caracteres com letra maiúscula, minúscula e número.
+        </small>
+      } @else {
+        <small class="km-portal-field__hint">
+          Mínimo de 10 caracteres, incluindo letra maiúscula, minúscula e número.
+        </small>
+      }
+    </div>
+
+    <div class="km-actions-row">
+      <p-button
+        type="button"
+        severity="secondary"
+        label="Cancelar"
+        (onClick)="closeCreateDialog()"
+      />
+      <p-button
+        type="submit"
+        icon="pi pi-check"
+        label="Criar acesso"
+        [loading]="creating()"
+        [disabled]="creating()"
+      />
+    </div>
+  </form>
+</p-dialog>
+
+<!-- Dialog: Redefinir senha temporária -->
+<p-dialog
+  [visible]="resetDialogVisible()"
+  (visibleChange)="onResetDialogVisibleChange($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  header="Redefinir senha do Portal do Inquilino"
+  [style]="{ width: '460px', maxWidth: '95vw' }"
+>
+  <form class="km-portal-dialog-form" [formGroup]="resetForm" (ngSubmit)="submitResetPassword()" novalidate>
+    <div class="km-portal-notice">
+      <i class="pi pi-shield" aria-hidden="true"></i>
+      <span>
+        Definir uma nova senha temporária revoga imediatamente todas as sessões ativas do inquilino
+        e exige a troca da senha no próximo login.
+      </span>
+    </div>
+
+    @if (resetError(); as error) {
+      <div class="km-portal-alert km-portal-alert--danger" role="alert">
+        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+        <span>{{ error.detail }}</span>
+      </div>
+    }
+
+    <div class="km-portal-field">
+      <div class="km-portal-field__header">
+        <label class="km-portal-field__label" for="portal-reset-password">Nova senha temporária</label>
+        <p-button
+          type="button"
+          severity="secondary"
+          [text]="true"
+          size="small"
+          icon="pi pi-refresh"
+          label="Gerar senha segura"
+          (onClick)="generateResetPassword()"
+        />
+      </div>
+      <p-password
+        inputId="portal-reset-password"
+        formControlName="newPassword"
+        [feedback]="false"
+        [toggleMask]="true"
+        [fluid]="true"
+        placeholder="Mínimo 10 caracteres (Aa1...)"
+        autocomplete="new-password"
+      />
+      @if (isResetFieldInvalid()) {
+        <small class="km-portal-field__error">
+          A senha deve ter ao menos 10 caracteres com letra maiúscula, minúscula e número.
+        </small>
+      }
+    </div>
+
+    <div class="km-actions-row">
+      <p-button
+        type="button"
+        severity="secondary"
+        label="Cancelar"
+        (onClick)="closeResetDialog()"
+      />
+      <p-button
+        type="submit"
+        icon="pi pi-key"
+        label="Salvar nova senha"
+        [loading]="resetting()"
+        [disabled]="resetting()"
+      />
+    </div>
+  </form>
+</p-dialog>

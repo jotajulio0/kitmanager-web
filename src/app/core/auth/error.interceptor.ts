@@ -17,9 +17,13 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       if (error instanceof HttpErrorResponse) {
         const problem = parseProblemDetail(error);
 
-        // Let forms display inline field validation errors (422) and avoid
-        // noisy toasts for silent 401 redirects handled by authInterceptor.
-        if (problem.status === 422 || problem.status === 401) {
+        // Let forms display inline field validation errors (422), avoid noisy toasts
+        // for silent 401 redirects, and suppress forced password-change 403 redirects.
+        if (
+          problem.status === 422 ||
+          problem.status === 401 ||
+          (problem.status === 403 && problem.type?.includes('password-change-required'))
+        ) {
           return throwError(() => error);
         }
 

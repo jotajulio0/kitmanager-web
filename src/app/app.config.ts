@@ -15,22 +15,37 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { AuthStore } from './core/auth/auth.store';
 import { errorInterceptor } from './core/auth/error.interceptor';
+import { portalAuthInterceptor } from './core/portal-auth/portal-auth.interceptor';
+import { PortalAuthStore } from './core/portal-auth/portal-auth.store';
 import { KitManagerTitleStrategy } from './core/routing/kitmanager-title.strategy';
 import { KitManagerPreset } from './core/theme/kitmanager.preset';
 import { PRIMENG_PT_BR } from './core/theme/primeng-pt-br';
 
 registerLocaleData(localePt, 'pt-BR');
 
+function isPortalPathname(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  const path = window.location.pathname;
+  return path === '/portal' || path.startsWith('/portal/');
+}
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     { provide: TitleStrategy, useClass: KitManagerTitleStrategy },
-    provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
+    provideHttpClient(withInterceptors([authInterceptor, portalAuthInterceptor, errorInterceptor])),
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     MessageService,
     ConfirmationService,
-    provideAppInitializer(() => inject(AuthStore).refreshSession()),
+    provideAppInitializer(() => {
+      if (isPortalPathname()) {
+        return inject(PortalAuthStore).refreshSession();
+      }
+      return inject(AuthStore).refreshSession();
+    }),
     providePrimeNG({
       theme: {
         preset: KitManagerPreset,

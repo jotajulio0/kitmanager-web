@@ -4,11 +4,14 @@ import { Observable } from 'rxjs';
 import { ApiClientService } from '../../core/api/api-client.service';
 import {
   AttachmentResponse,
+  CreatePortalAccessRequest,
   ListAttachmentsResponse,
   ListTenantsResponse,
+  PortalAccessResponse,
   TenantHistoryResponse,
   TenantRequest,
   TenantResponse,
+  UpdatePortalAccessRequest,
 } from '../../core/api/api-types';
 import { AttachmentUploadEvent, AttachmentsService } from '../../core/api/attachments.service';
 import { SKIP_ERROR_TOAST } from '../../core/api/http-context.tokens';
@@ -65,6 +68,36 @@ export class TenantsService {
 
   anonymizeTenant(id: string): Observable<TenantResponse> {
     return this.api.post<TenantResponse>(`/tenants/${id}/anonymize`, null, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  getPortalAccess(tenantId: string): Observable<PortalAccessResponse> {
+    return this.api.get<PortalAccessResponse>(`/tenants/${tenantId}/portal-access`, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  createPortalAccess(
+    tenantId: string,
+    payload: CreatePortalAccessRequest
+  ): Observable<PortalAccessResponse> {
+    return this.api.post<PortalAccessResponse>(`/tenants/${tenantId}/portal-access`, payload, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  updatePortalAccess(
+    tenantId: string,
+    payload: UpdatePortalAccessRequest
+  ): Observable<PortalAccessResponse> {
+    return this.api.patch<PortalAccessResponse>(`/tenants/${tenantId}/portal-access`, payload, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  revokePortalAccess(tenantId: string): Observable<void> {
+    return this.api.delete<void>(`/tenants/${tenantId}/portal-access`, {
       context: new HttpContext().set(SKIP_ERROR_TOAST, true),
     });
   }

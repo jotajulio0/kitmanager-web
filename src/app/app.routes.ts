@@ -2,8 +2,97 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { guestGuard } from './core/auth/guest.guard';
 import { roleGuard } from './core/auth/role.guard';
+import { portalAuthGuard } from './core/portal-auth/portal-auth.guard';
+import { portalGuestGuard } from './core/portal-auth/portal-guest.guard';
+import { portalPasswordChangedGuard } from './core/portal-auth/portal-password-changed.guard';
 
 export const routes: Routes = [
+  // Isolated Tenant Portal routes (strictly separated from staff auth)
+  {
+    path: 'portal/login',
+    canActivate: [portalGuestGuard],
+    loadComponent: () =>
+      import('./features/portal/auth/portal-login.component').then((m) => m.PortalLoginComponent),
+    title: 'Portal do Inquilino · Entrar',
+  },
+  {
+    path: 'portal/change-password',
+    canActivate: [portalAuthGuard],
+    loadComponent: () =>
+      import('./features/portal/auth/portal-change-password.component').then(
+        (m) => m.PortalChangePasswordComponent
+      ),
+    title: 'Portal do Inquilino · Alterar Senha',
+  },
+  {
+    path: 'portal',
+    canActivate: [portalAuthGuard, portalPasswordChangedGuard],
+    loadComponent: () =>
+      import('./features/portal/layout/portal-shell.component').then((m) => m.PortalShellComponent),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        redirectTo: 'home',
+      },
+      {
+        path: 'home',
+        loadComponent: () =>
+          import('./features/portal/pages/portal-placeholder-page.component').then(
+            (m) => m.PortalPlaceholderPageComponent
+          ),
+        title: 'Portal do Inquilino · Início',
+        data: {
+          icon: 'pi pi-home',
+          heading: 'Início do Portal',
+          description:
+            'Aqui você acompanhará o resumo do seu contrato, próxima fatura e chamados em aberto.',
+        },
+      },
+      {
+        path: 'invoices',
+        loadComponent: () =>
+          import('./features/portal/pages/portal-placeholder-page.component').then(
+            (m) => m.PortalPlaceholderPageComponent
+          ),
+        title: 'Portal do Inquilino · Faturas',
+        data: {
+          icon: 'pi pi-receipt',
+          heading: 'Minhas Faturas',
+          description:
+            'Em breve você poderá consultar faturas, emitir 2ª via Pix/Boleto e baixar recibos pagos.',
+        },
+      },
+      {
+        path: 'leases',
+        loadComponent: () =>
+          import('./features/portal/pages/portal-placeholder-page.component').then(
+            (m) => m.PortalPlaceholderPageComponent
+          ),
+        title: 'Portal do Inquilino · Contrato',
+        data: {
+          icon: 'pi pi-file-edit',
+          heading: 'Meu Contrato',
+          description:
+            'Em breve você poderá visualizar os detalhes da locação e baixar o contrato em PDF.',
+        },
+      },
+      {
+        path: 'maintenance',
+        loadComponent: () =>
+          import('./features/portal/pages/portal-placeholder-page.component').then(
+            (m) => m.PortalPlaceholderPageComponent
+          ),
+        title: 'Portal do Inquilino · Manutenção',
+        data: {
+          icon: 'pi pi-wrench',
+          heading: 'Chamados de Manutenção',
+          description:
+            'Em breve você poderá abrir novos chamados de manutenção com fotos e acompanhar o andamento.',
+        },
+      },
+    ],
+  },
   {
     path: 'login',
     canActivate: [guestGuard],

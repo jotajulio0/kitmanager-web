@@ -8,6 +8,7 @@ export interface ParsedFieldError {
 }
 
 export interface ParsedProblemDetail {
+  type?: string;
   status: number;
   title: string;
   detail: string;
@@ -126,6 +127,9 @@ export function parseProblemDetail(error: unknown): ParsedProblemDetail {
       ? body.detail
       : defaultDetailForStatus(status);
 
+  const type =
+    body && typeof body.type === 'string' && body.type.trim().length > 0 ? body.type : undefined;
+
   const requestId =
     body && typeof body.request_id === 'string' && body.request_id.trim().length > 0
       ? body.request_id
@@ -134,6 +138,7 @@ export function parseProblemDetail(error: unknown): ParsedProblemDetail {
   const fieldErrors = body ? normalizeFieldErrors(body) : [];
 
   return {
+    type,
     status,
     title,
     detail,

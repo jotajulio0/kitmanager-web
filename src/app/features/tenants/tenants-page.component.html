@@ -336,9 +336,19 @@
             </p-accordion-content>
           </p-accordion-panel>
 
-          <!-- 4. Privacidade e LGPD (STRICTLY ADMIN ONLY) -->
+          <!-- 4. Acesso ao Portal do Inquilino (STRICTLY ADMIN ONLY) -->
           <ng-container *kmHasRole="['ADMIN']">
             <p-accordion-panel value="3">
+              <p-accordion-header>Acesso ao Portal do Inquilino</p-accordion-header>
+              <p-accordion-content>
+                <km-tenant-portal-access-panel [tenant]="tenant" />
+              </p-accordion-content>
+            </p-accordion-panel>
+          </ng-container>
+
+          <!-- 5. Privacidade e LGPD (STRICTLY ADMIN ONLY) -->
+          <ng-container *kmHasRole="['ADMIN']">
+            <p-accordion-panel value="4">
               <p-accordion-header>Privacidade e LGPD</p-accordion-header>
               <p-accordion-content>
                 <div class="km-lgpd-box">

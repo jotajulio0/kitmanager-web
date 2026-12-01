@@ -15,6 +15,10 @@ function isApiV1Request(url: string): boolean {
   return url.startsWith('/api/v1/') || url.includes('/api/v1/');
 }
 
+function isPortalApiRequest(url: string): boolean {
+  return url.startsWith('/api/v1/portal/') || url.includes('/api/v1/portal/');
+}
+
 function isExcludedAuthPath(url: string): boolean {
   return PUBLIC_AUTH_PATHS.some((path) => url.includes(path));
 }
@@ -86,7 +90,7 @@ export class AuthRefreshCoordinator {
 }
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  if (!isApiV1Request(req.url) || isExcludedAuthPath(req.url)) {
+  if (!isApiV1Request(req.url) || isPortalApiRequest(req.url) || isExcludedAuthPath(req.url)) {
     return next(req);
   }
 

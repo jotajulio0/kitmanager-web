@@ -1,0 +1,89 @@
+<div class="km-auth-page">
+  <section class="km-auth-card" aria-labelledby="portal-login-heading">
+    <div class="km-auth-brand">
+      <span class="km-auth-brand__mark" aria-hidden="true">
+        <i class="pi pi-key"></i>
+      </span>
+      <span class="km-auth-brand__name">KitnetManager</span>
+    </div>
+
+    <header class="km-auth-header">
+      <h1 id="portal-login-heading" class="km-page-title">Portal do Inquilino</h1>
+      <p class="km-page-subtitle">
+        Acesse suas faturas, contrato e chamados de manutenção.
+      </p>
+    </header>
+
+    @if (serverError(); as error) {
+      <div class="km-auth-error" role="alert">
+        <div class="km-auth-error__title">
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ error.title }}</span>
+        </div>
+        <p class="km-auth-error__detail">{{ error.detail }}</p>
+        @if (error.fieldErrors.length > 0) {
+          <ul class="km-auth-error__list">
+            @for (fieldError of error.fieldErrors; track fieldError.field + fieldError.message) {
+              <li>{{ fieldError.message }}</li>
+            }
+          </ul>
+        }
+      </div>
+    }
+
+    <form class="km-auth-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="km-field">
+        <label class="km-field__label" for="portal-login-email">E-mail</label>
+        <input
+          id="portal-login-email"
+          pInputText
+          type="email"
+          autocomplete="email"
+          placeholder="seu.email@exemplo.com.br"
+          class="km-field__input"
+          formControlName="email"
+        />
+        @if (isInvalid('email')) {
+          <small class="km-field__error">Informe um endereço de e-mail válido.</small>
+        }
+      </div>
+
+      <div class="km-field">
+        <label class="km-field__label" for="portal-login-password">Senha</label>
+        <p-password
+          inputId="portal-login-password"
+          formControlName="password"
+          [feedback]="false"
+          [toggleMask]="true"
+          [fluid]="true"
+          placeholder="Digite sua senha"
+          autocomplete="current-password"
+        />
+        @if (isInvalid('password')) {
+          <small class="km-field__error">Informe sua senha.</small>
+        }
+      </div>
+
+      <p-button
+        type="submit"
+        label="Entrar no Portal"
+        icon="pi pi-sign-in"
+        [fluid]="true"
+        class="km-auth-submit"
+        [loading]="submitting()"
+        [disabled]="submitting()"
+      />
+    </form>
+
+    <div class="km-portal-login-note">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      <span>Seu acesso é fornecido pelo proprietário ou imobiliária.</span>
+    </div>
+
+    <footer class="km-auth-footer">
+      <a class="km-auth-footer__link km-portal-staff-link" routerLink="/login">
+        Sou proprietário / administrador
+      </a>
+    </footer>
+  </section>
+</div>

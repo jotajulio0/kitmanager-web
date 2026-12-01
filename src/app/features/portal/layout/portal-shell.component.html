@@ -1,0 +1,138 @@
+<div class="km-portal-shell">
+  <header class="km-portal-topbar">
+    <div class="km-portal-topbar__inner">
+      <div class="km-portal-topbar__left">
+        <p-button
+          type="button"
+          severity="secondary"
+          [text]="true"
+          icon="pi pi-bars"
+          class="km-portal-mobile-only"
+          ariaLabel="Abrir menu de navegação"
+          (onClick)="openMobileDrawer()"
+        />
+
+        <a class="km-portal-brand" routerLink="/portal/home">
+          <span class="km-portal-brand__mark" aria-hidden="true">
+            <i class="pi pi-home"></i>
+          </span>
+          <span class="km-portal-brand__title">Portal do Inquilino</span>
+        </a>
+
+        @if (portalAuthStore.tenantProfile()?.organizationName; as orgName) {
+          <span class="km-portal-org-badge" [title]="orgName">
+            <i class="pi pi-building" aria-hidden="true"></i>
+            <span class="km-portal-org-badge__text">{{ orgName }}</span>
+          </span>
+        }
+      </div>
+
+      <nav class="km-portal-nav" aria-label="Navegação do Portal do Inquilino">
+        @for (item of navItems; track item.route) {
+          <a
+            class="km-portal-nav__link"
+            [routerLink]="item.route"
+            routerLinkActive="km-portal-nav__link--active"
+          >
+            <i [class]="item.icon" aria-hidden="true"></i>
+            <span>{{ item.label }}</span>
+          </a>
+        }
+      </nav>
+
+      <div class="km-portal-topbar__right">
+        <button
+          type="button"
+          class="km-portal-user-btn"
+          aria-label="Menu do inquilino"
+          (click)="portalUserMenu.toggle($event)"
+        >
+          <span class="km-portal-avatar" aria-hidden="true">{{ tenantInitials() }}</span>
+          <span class="km-portal-user-btn__name">
+            {{ portalAuthStore.tenantProfile()?.fullName || 'Inquilino' }}
+          </span>
+          <i class="pi pi-chevron-down km-portal-user-btn__caret" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="km-portal-content">
+    <div class="km-portal-content__container">
+      <router-outlet />
+    </div>
+  </main>
+</div>
+
+<!-- Non-layout overlays -->
+<p-menu #portalUserMenu [model]="userMenuItems()" [popup]="true" appendTo="body" />
+
+<p-drawer
+  [visible]="mobileDrawerVisible()"
+  (visibleChange)="mobileDrawerVisible.set($event)"
+  position="left"
+  [modal]="true"
+  styleClass="km-portal-drawer"
+>
+  <ng-template #header>
+    <div class="km-portal-brand">
+      <span class="km-portal-brand__mark" aria-hidden="true">
+        <i class="pi pi-home"></i>
+      </span>
+      <span class="km-portal-brand__title">Portal do Inquilino</span>
+    </div>
+  </ng-template>
+
+  <div class="km-portal-drawer__body">
+    <div class="km-portal-drawer__top">
+      @if (portalAuthStore.tenantProfile()?.organizationName; as orgName) {
+        <div class="km-portal-drawer__org">
+          <i class="pi pi-building" aria-hidden="true"></i>
+          <span>{{ orgName }}</span>
+        </div>
+      }
+
+      <nav class="km-portal-drawer__nav" aria-label="Menu mobile">
+        @for (item of navItems; track item.route) {
+          <a
+            class="km-portal-drawer__link"
+            [routerLink]="item.route"
+            routerLinkActive="km-portal-drawer__link--active"
+            (click)="closeMobileDrawer()"
+          >
+            <i [class]="item.icon" aria-hidden="true"></i>
+            <span>{{ item.label }}</span>
+          </a>
+        }
+      </nav>
+    </div>
+
+    <div class="km-portal-drawer__footer">
+      <div class="km-portal-drawer__user">
+        <span class="km-portal-avatar" aria-hidden="true">{{ tenantInitials() }}</span>
+        <div class="km-portal-drawer__user-meta">
+          <strong>{{ portalAuthStore.tenantProfile()?.fullName || 'Inquilino' }}</strong>
+          <span>{{ portalAuthStore.tenantProfile()?.email }}</span>
+        </div>
+      </div>
+
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        icon="pi pi-key"
+        label="Alterar senha"
+        [fluid]="true"
+        (onClick)="goToChangePassword()"
+      />
+      <p-button
+        type="button"
+        severity="secondary"
+        icon="pi pi-sign-out"
+        label="Sair"
+        [fluid]="true"
+        (onClick)="logout()"
+      />
+    </div>
+  </div>
+</p-drawer>
