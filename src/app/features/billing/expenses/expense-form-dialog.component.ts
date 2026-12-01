@@ -118,7 +118,7 @@ function parseLocalDate(isoDate: string): Date {
       <form class="km-dialog-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
         <div class="km-form-grid">
           <div class="km-field">
-            <label class="km-field__label" for="exp-property">Empreendimento *</label>
+            <label class="km-field__label" for="exp-property">Imóvel *</label>
             <p-select
               inputId="exp-property"
               formControlName="property_id"
@@ -139,7 +139,7 @@ function parseLocalDate(isoDate: string): Date {
               [options]="unitOptions()"
               optionLabel="label"
               optionValue="value"
-              placeholder="Despesa geral do prédio"
+              placeholder="Despesa geral do imóvel"
               [showClear]="true"
               [fluid]="true"
               appendTo="body"
@@ -198,7 +198,7 @@ function parseLocalDate(isoDate: string): Date {
             pTextarea
             rows="3"
             class="km-full"
-            placeholder="Ex.: Troca de fechadura da Kitnet 02, IPTU parcela 05..."
+            placeholder="Ex.: Troca de fechadura da Unidade 02, IPTU parcela 05..."
             formControlName="description"
           ></textarea>
           @if (form.controls.description.invalid && form.controls.description.touched) {

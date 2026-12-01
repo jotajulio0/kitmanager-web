@@ -1,6 +1,6 @@
 # KitnetManager Web
 
-Frontend open-source em **Angular + PrimeNG** para o **KitnetManager** — SaaS multi-tenant de gestão de kitnets, empreendimentos, inquilinos, contratos, faturas com Pix/Boleto via Asaas, despesas e manutenção.
+Frontend open-source em **Angular + PrimeNG** para o **KitnetManager** — SaaS multi-tenant de gestão de imóveis, unidades (casas, apartamentos, salas comerciais e kitnets), inquilinos, contratos, faturas com Pix/Boleto via Asaas, despesas e manutenção.
 
 ---
 

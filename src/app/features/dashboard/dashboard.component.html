@@ -99,14 +99,14 @@
   @if (!loading() && isEmptyPortfolio()) {
     <km-empty-state
       icon="pi pi-building"
-      title="Comece cadastrando seu primeiro empreendimento"
-      description="Ainda não há kitnets, contratos ou faturas registrados nesta organização. Cadastre seu primeiro imóvel para acompanhar ocupação e fluxo financeiro aqui."
+      title="Comece cadastrando seu primeiro imóvel"
+      description="Ainda não há imóveis, unidades, contratos ou faturas registrados nesta organização. Cadastre seu primeiro imóvel para acompanhar ocupação e fluxo financeiro aqui."
     >
       <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
         <p-button
           type="button"
           icon="pi pi-plus"
-          label="Cadastrar empreendimento"
+          label="Cadastrar imóvel"
           (onClick)="goToProperties()"
         />
       </ng-container>
@@ -227,8 +227,8 @@
       <article class="km-card km-distribution-card">
         <header class="km-card-head">
           <div>
-            <h2 class="km-section-title">Distribuição das Kitnets</h2>
-            <p class="km-page-subtitle">Panorama atual das unidades</p>
+            <h2 class="km-section-title">Distribuição das Unidades</h2>
+            <p class="km-page-subtitle">Panorama atual da carteira</p>
           </div>
           <km-status-pill [label]="occupancyPercent() + '% ocupação'" tone="info" />
         </header>
@@ -249,7 +249,7 @@
           <km-segmented-bar
             [segments]="unitBarSegments()"
             [showLegend]="false"
-            ariaLabel="Proporção de status das kitnets"
+            ariaLabel="Proporção de status das unidades"
           />
 
           <ul class="km-distribution-list">
@@ -275,7 +275,7 @@
               severity="secondary"
               [outlined]="true"
               [fluid]="true"
-              label="Ver empreendimentos →"
+              label="Ver imóveis →"
               (onClick)="goToProperties()"
             />
           </div>

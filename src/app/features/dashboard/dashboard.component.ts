@@ -142,7 +142,7 @@ export class DashboardComponent implements OnInit {
 
   protected readonly occupancyRatioLabel = computed(() => {
     const units = this.summary()?.units;
-    return `${units?.occupied ?? 0}/${units?.total ?? 0} kitnets`;
+    return `${units?.occupied ?? 0}/${units?.total ?? 0} unidades`;
   });
 
   protected readonly overdueCents = computed(

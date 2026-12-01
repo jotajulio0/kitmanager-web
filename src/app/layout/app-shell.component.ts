@@ -42,7 +42,7 @@ const DEFAULT_SECTION_LABEL = 'Visão Geral';
 
 const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   { label: 'Dashboard', icon: 'pi pi-th-large', route: '/dashboard' },
-  { label: 'Empreendimentos', icon: 'pi pi-building', route: '/properties' },
+  { label: 'Imóveis', icon: 'pi pi-building', route: '/properties' },
   { label: 'Inquilinos', icon: 'pi pi-users', route: '/tenants' },
   { label: 'Contratos', icon: 'pi pi-file-edit', route: '/leases' },
   { label: 'Faturas', icon: 'pi pi-receipt', route: '/billing/invoices' },
@@ -58,7 +58,7 @@ const URL_SECTION_FALLBACKS: readonly { prefix: string; label: string }[] = [
   { prefix: '/invoices', label: 'Faturas' },
   { prefix: '/billing/expenses', label: 'Despesas' },
   { prefix: '/expenses', label: 'Despesas' },
-  { prefix: '/properties', label: 'Empreendimentos' },
+  { prefix: '/properties', label: 'Imóveis' },
   { prefix: '/tenants', label: 'Inquilinos' },
   { prefix: '/leases', label: 'Contratos' },
   { prefix: '/maintenance', label: 'Manutenção' },

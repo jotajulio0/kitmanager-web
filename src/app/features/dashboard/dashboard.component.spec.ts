@@ -244,7 +244,7 @@ describe('Dashboard', () => {
       expect(text).toContain('R$ 0,00');
       expect(text).toContain('0%');
       expect(text).toContain('Em dia');
-      expect(text).toContain('Comece cadastrando seu primeiro empreendimento');
+      expect(text).toContain('Comece cadastrando seu primeiro imóvel');
       expect(alertsStore.totalCount()).toBe(0);
     });
 
@@ -263,7 +263,7 @@ describe('Dashboard', () => {
       expect(text).toContain('85% recebido');
       expect(text).toContain('R$ 6.500,00');
       expect(text).toContain('80%');
-      expect(text).toContain('8/10 kitnets');
+      expect(text).toContain('8/10 unidades');
       expect(text).toContain('R$ 1.500,00');
       expect(alertsStore.totalCount()).toBe(2);
 

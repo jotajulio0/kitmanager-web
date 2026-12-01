@@ -177,7 +177,7 @@ export class TenantsPageComponent implements OnInit {
   protected getWhatsAppUrl(tenant: TenantResponse): string {
     return buildWhatsAppChargeUrl(
       tenant.phone,
-      `Olá, ${tenant.full_name}! Tudo bem? Entro em contato pelo KitnetManager.`
+      `Olá, ${tenant.full_name}! Tudo bem? Entro em contato sobre sua locação.`
     );
   }
 

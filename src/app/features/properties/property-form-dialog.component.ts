@@ -146,13 +146,13 @@ function formatCepMask(value: string): string {
 
       <form class="km-dialog-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
         <div class="km-field">
-          <label class="km-field__label" for="prop-name">Nome do empreendimento *</label>
+          <label class="km-field__label" for="prop-name">Nome do imóvel *</label>
           <input
             id="prop-name"
             pInputText
             type="text"
             class="km-full"
-            placeholder="Ex.: Residencial Flores — Bloco A"
+            placeholder="Ex.: Residencial Flores, Casa Rua Central"
             formControlName="name"
           />
           @if (isInvalid('name')) {
@@ -310,7 +310,7 @@ function formatCepMask(value: string): string {
           />
           <p-button
             type="submit"
-            [label]="property() ? 'Salvar alterações' : 'Criar empreendimento'"
+            [label]="property() ? 'Salvar alterações' : 'Criar imóvel'"
             icon="pi pi-check"
             [loading]="saving()"
             [disabled]="saving() || cepLookupState() === 'not_found'"
@@ -338,7 +338,7 @@ export class PropertyFormDialogComponent {
   readonly cepLookupState = signal<CepLookupState>('idle');
 
   protected readonly dialogTitle = computed(() =>
-    this.property() ? 'Editar Empreendimento' : 'Novo Empreendimento'
+    this.property() ? 'Editar Imóvel' : 'Novo Imóvel'
   );
 
   protected readonly form = this.fb.nonNullable.group({
@@ -478,7 +478,7 @@ export class PropertyFormDialogComponent {
       next: (savedProp) => {
         this.messageService.add({
           severity: 'success',
-          summary: editing ? 'Empreendimento atualizado' : 'Empreendimento criado',
+          summary: editing ? 'Imóvel atualizado' : 'Imóvel criado',
           detail: `${savedProp.name} salvo com sucesso.`,
         });
         this.saved.emit(savedProp);

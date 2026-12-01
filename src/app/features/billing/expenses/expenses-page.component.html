@@ -1,7 +1,7 @@
 <div class="km-page">
   <km-page-header
     title="Despesas"
-    subtitle="Registre custos de manutenção, IPTU, concessionárias e reformas por empreendimento ou unidade."
+    subtitle="Registre custos de manutenção, IPTU, concessionárias e reformas por imóvel ou unidade."
   >
     <p-button
       type="button"
@@ -39,7 +39,7 @@
       [options]="propertyFilterOptions()"
       optionLabel="label"
       optionValue="value"
-      placeholder="Todos os empreendimentos"
+      placeholder="Todos os imóveis"
       [showClear]="true"
     />
 
@@ -117,7 +117,7 @@
         <ng-template #header>
           <tr>
             <th>Data</th>
-            <th>Empreendimento / Unidade</th>
+            <th>Imóvel / Unidade</th>
             <th>Categoria</th>
             <th>Descrição</th>
             <th class="km-col-right">Valor</th>
@@ -130,7 +130,7 @@
             <td>
               <div class="km-cell-stack">
                 <strong>{{ row.propertyName }}</strong>
-                <span class="km-cell-sub">{{ row.unitLabel || 'Geral do empreendimento' }}</span>
+                <span class="km-cell-sub">{{ row.unitLabel || 'Geral do imóvel' }}</span>
               </div>
             </td>
             <td>

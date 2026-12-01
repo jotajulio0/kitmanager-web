@@ -111,7 +111,7 @@ const PRIORITY_OPTIONS: { label: string; value: TicketPriority }[] = [
             pInputText
             type="text"
             class="km-full"
-            placeholder="Ex.: Vazamento no chuveiro da Kitnet 04"
+            placeholder="Ex.: Vazamento no chuveiro da Unidade 04"
             formControlName="title"
           />
           @if (form.controls.title.invalid && form.controls.title.touched) {
@@ -121,7 +121,7 @@ const PRIORITY_OPTIONS: { label: string; value: TicketPriority }[] = [
 
         <div class="km-form-grid">
           <div class="km-field">
-            <label class="km-field__label" for="ticket-prop">Empreendimento *</label>
+            <label class="km-field__label" for="ticket-prop">Imóvel *</label>
             <p-select
               inputId="ticket-prop"
               formControlName="property_id"

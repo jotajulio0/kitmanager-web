@@ -120,7 +120,7 @@ describe('PropertiesPageComponent & attachment validation', () => {
     expect(text).toContain('Residencial Flores');
     expect(text).toContain('Kitnet 01');
     expect(text).toContain('R$ 1.200,00');
-    expect(text).not.toContain('Nova Kitnet');
+    expect(text).not.toContain('Nova Unidade');
     expect(text).not.toContain('Editar');
     expect(text).not.toContain('Excluir');
   });
@@ -134,7 +134,7 @@ describe('PropertiesPageComponent & attachment validation', () => {
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Nova Kitnet');
+    expect(text).toContain('Nova Unidade');
     expect(text).toContain('Editar');
     expect(text).toContain('Excluir');
   });

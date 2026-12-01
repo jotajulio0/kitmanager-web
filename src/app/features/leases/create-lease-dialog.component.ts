@@ -130,21 +130,21 @@ function positiveCentsValidator(control: AbstractControl): ValidationErrors | nu
       <form class="km-dialog-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
         <div class="km-form-grid">
           <div class="km-field">
-            <label class="km-field__label" for="lease-property">Empreendimento *</label>
+            <label class="km-field__label" for="lease-property">Imóvel *</label>
             <p-select
               inputId="lease-property"
               formControlName="property_id"
               [options]="propertyOptions()"
               optionLabel="label"
               optionValue="value"
-              placeholder="Selecione o empreendimento"
+              placeholder="Selecione o imóvel"
               [fluid]="true"
               appendTo="body"
             />
           </div>
 
           <div class="km-field">
-            <label class="km-field__label" for="lease-unit">Kitnet disponível *</label>
+            <label class="km-field__label" for="lease-unit">Unidade disponível *</label>
             <p-select
               inputId="lease-unit"
               formControlName="unit_id"
@@ -154,9 +154,9 @@ function positiveCentsValidator(control: AbstractControl): ValidationErrors | nu
               [placeholder]="
                 selectedPropertyId()
                   ? availableUnitOptions().length > 0
-                    ? 'Selecione a kitnet'
+                    ? 'Selecione a unidade'
                     : 'Nenhuma unidade disponível'
-                  : 'Escolha um empreendimento primeiro'
+                  : 'Escolha um imóvel primeiro'
               "
               [fluid]="true"
               appendTo="body"

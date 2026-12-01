@@ -100,7 +100,7 @@ export class ExpensesPageComponent implements OnInit {
     return this.expenses()
       .map((expense) => ({
         expense,
-        propertyName: propMap.get(expense.property_id)?.name ?? 'Empreendimento',
+        propertyName: propMap.get(expense.property_id)?.name ?? 'Imóvel',
         unitLabel: expense.unit_id ? (unitMap.get(expense.unit_id)?.identifier ?? null) : null,
       }))
       .sort((a, b) => b.expense.expense_date.localeCompare(a.expense.expense_date));

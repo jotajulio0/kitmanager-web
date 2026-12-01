@@ -214,7 +214,7 @@ export class PropertiesPageComponent implements OnInit {
 
   protected confirmDeleteProperty(property: PropertyResponse): void {
     this.confirmationService.confirm({
-      header: 'Excluir empreendimento',
+      header: 'Excluir imóvel',
       message: `Deseja excluir "${property.name}"? Esta ação só é permitida se não houver contratos ativos nas unidades.`,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Excluir',
@@ -225,7 +225,7 @@ export class PropertiesPageComponent implements OnInit {
           next: () => {
             this.messageService.add({
               severity: 'success',
-              summary: 'Empreendimento excluído',
+              summary: 'Imóvel excluído',
               detail: `${property.name} foi removido.`,
             });
             this.loadWorkspace(null);
@@ -240,7 +240,7 @@ export class PropertiesPageComponent implements OnInit {
                   : problem.title,
               detail:
                 problem.status === 409
-                  ? 'Este empreendimento possui unidades com contratos ativos. Encerre os contratos antes de excluir.'
+                  ? 'Este imóvel possui unidades com contratos ativos. Encerre os contratos antes de excluir.'
                   : problem.detail,
               life: 6000,
             });
@@ -284,7 +284,7 @@ export class PropertiesPageComponent implements OnInit {
 
   protected confirmDeleteUnit(unit: UnitResponse): void {
     this.confirmationService.confirm({
-      header: 'Excluir kitnet',
+      header: 'Excluir unidade',
       message: `Deseja excluir a unidade "${unit.identifier}"?`,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Excluir',
@@ -295,7 +295,7 @@ export class PropertiesPageComponent implements OnInit {
           next: () => {
             this.messageService.add({
               severity: 'success',
-              summary: 'Kitnet excluída',
+              summary: 'Unidade excluída',
               detail: `${unit.identifier} foi removida.`,
             });
             this.allUnits.update((list) => list.filter((u) => u.id !== unit.id));

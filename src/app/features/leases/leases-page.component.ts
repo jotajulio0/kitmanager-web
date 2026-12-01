@@ -109,7 +109,7 @@ export class LeasesPageComponent implements OnInit {
         return {
           lease,
           unitLabel: unit?.identifier ?? `Unidade ${lease.unit_id.slice(0, 6)}`,
-          propertyName: prop?.name ?? 'Empreendimento',
+          propertyName: prop?.name ?? 'Imóvel',
           tenantName: tenant?.full_name ?? 'Inquilino',
           totalMonthlyCents: lease.rent_amount_cents + lease.condo_fee_cents,
         };

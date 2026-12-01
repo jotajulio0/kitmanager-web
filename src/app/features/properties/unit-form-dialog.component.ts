@@ -116,7 +116,7 @@ function positiveCentsValidator(control: AbstractControl): ValidationErrors | nu
               pInputText
               type="text"
               class="km-full"
-              placeholder="Ex.: Kitnet 01, Apto 102"
+              placeholder="Ex.: Apto 204, Casa B, Kitnet 01"
               formControlName="identifier"
             />
             @if (isInvalid('identifier')) {
@@ -230,7 +230,7 @@ function positiveCentsValidator(control: AbstractControl): ValidationErrors | nu
           />
           <p-button
             type="submit"
-            [label]="unit() ? 'Salvar kitnet' : 'Criar kitnet'"
+            [label]="unit() ? 'Salvar unidade' : 'Criar unidade'"
             icon="pi pi-check"
             [loading]="saving()"
             [disabled]="saving()"
@@ -256,7 +256,7 @@ export class UnitFormDialogComponent {
   protected readonly serverError = signal<ParsedProblemDetail | null>(null);
 
   protected readonly dialogTitle = computed(() =>
-    this.unit() ? 'Editar Kitnet' : 'Nova Kitnet'
+    this.unit() ? 'Editar Unidade' : 'Nova Unidade'
   );
 
   protected readonly form = this.fb.nonNullable.group({
@@ -359,7 +359,7 @@ export class UnitFormDialogComponent {
       next: (savedUnit) => {
         this.messageService.add({
           severity: 'success',
-          summary: editing ? 'Kitnet atualizada' : 'Kitnet cadastrada',
+          summary: editing ? 'Unidade atualizada' : 'Unidade cadastrada',
           detail: `${savedUnit.identifier} salva com sucesso.`,
         });
         this.saved.emit(savedUnit);

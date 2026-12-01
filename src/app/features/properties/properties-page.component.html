@@ -1,24 +1,24 @@
 <div class="km-master-detail">
   <!-- Left Column: Properties List (340px) -->
-  <aside class="km-master-pane" aria-label="Lista de empreendimentos">
+  <aside class="km-master-pane" aria-label="Lista de imóveis">
     <div class="km-master-pane__header">
       <div class="km-master-pane__title-row">
-        <h1 class="km-section-title">Empreendimentos</h1>
+        <h1 class="km-section-title">Imóveis</h1>
         <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
           <p-button
             type="button"
             size="small"
             icon="pi pi-plus"
-            label="Novo"
-            pTooltip="Novo empreendimento"
+            label="Imóvel"
+            pTooltip="Novo imóvel"
             tooltipPosition="bottom"
-            ariaLabel="Novo empreendimento"
+            ariaLabel="Novo imóvel"
             (onClick)="openNewPropertyDialog()"
           />
         </ng-container>
       </div>
 
-      <label class="km-pane-search" aria-label="Buscar empreendimentos">
+      <label class="km-pane-search" aria-label="Buscar imóveis">
         <i class="pi pi-search km-pane-search__icon" aria-hidden="true"></i>
         <input
           pInputText
@@ -40,7 +40,7 @@
           </div>
         }
       } @else if (filteredProperties().length === 0) {
-        <p class="km-pane-empty">Nenhum empreendimento encontrado.</p>
+        <p class="km-pane-empty">Nenhum imóvel encontrado.</p>
       } @else {
         @for (prop of filteredProperties(); track prop.id) {
           <button
@@ -64,7 +64,7 @@
     </div>
   </aside>
 
-  <!-- Right Workspace: Selected Property & Visual Kitnet Grid -->
+  <!-- Right Workspace: Selected Property & Visual Units Grid -->
   <section class="km-detail-pane">
     @if (loading()) {
       <div class="km-detail-loading">
@@ -79,14 +79,14 @@
     } @else if (!selectedProperty()) {
       <km-empty-state
         icon="pi pi-building"
-        title="Nenhum empreendimento cadastrado"
-        description="Cadastre seu primeiro prédio ou conjunto de kitnets para começar a organizar unidades e vistorias."
+        title="Nenhum imóvel cadastrado"
+        description="Cadastre seu primeiro imóvel (casa, apartamento, prédio, sala comercial ou kitnets) para começar a organizar unidades e vistorias."
       >
         <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
           <p-button
             type="button"
             icon="pi pi-plus"
-            label="Novo Empreendimento"
+            label="Novo Imóvel"
             (onClick)="openNewPropertyDialog()"
           />
         </ng-container>
@@ -150,7 +150,7 @@
           <p-button
             type="button"
             icon="pi pi-plus"
-            label="Nova Kitnet"
+            label="Nova Unidade"
             (onClick)="openNewUnitDialog()"
           />
         </ng-container>
@@ -159,14 +159,14 @@
       @if (selectedPropertyUnits().length === 0) {
         <km-empty-state
           icon="pi pi-home"
-          title="Nenhuma kitnet encontrada"
-          description="Ajuste o filtro acima ou cadastre uma nova unidade neste empreendimento."
+          title="Nenhuma unidade encontrada"
+          description="Ajuste o filtro acima ou cadastre uma nova unidade neste imóvel."
         >
           <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
             <p-button
               type="button"
               icon="pi pi-plus"
-              label="Nova Kitnet"
+              label="Nova Unidade"
               (onClick)="openNewUnitDialog()"
             />
           </ng-container>
@@ -275,7 +275,7 @@
             [outlined]="true"
             size="small"
             icon="pi pi-pencil"
-            label="Editar Kitnet"
+            label="Editar Unidade"
             (onClick)="openEditUnitDialog(unit)"
           />
           <p-button

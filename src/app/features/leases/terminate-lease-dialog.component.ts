@@ -143,7 +143,7 @@ import { LeasesService, calculateProRataPreview } from './leases.service';
         <div class="km-notice-box">
           Ao confirmar a rescisão, todas as faturas futuras com status <strong>Pendente</strong> (e
           eventuais cobranças ativas no Asaas vinculadas a elas) serão canceladas automaticamente, e
-          a kitnet retornará ao status <strong>Disponível</strong>.
+          a unidade retornará ao status <strong>Disponível</strong>.
         </div>
 
         <div class="km-field">
