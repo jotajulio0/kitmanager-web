@@ -3,10 +3,26 @@
 :host ::ng-deep .km-doc-toggle {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   width: 100%;
 }
 
 :host ::ng-deep .km-doc-toggle .p-togglebutton {
+  width: 100%;
   justify-content: center;
   font-size: 0.8125rem;
+}
+
+:host ::ng-deep .km-doc-toggle .p-togglebutton-content {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  padding-inline: 0.5rem;
+  white-space: normal;
+}
+
+@media (max-width: 540px) {
+  :host ::ng-deep .km-doc-toggle {
+    grid-template-columns: 1fr;
+  }
 }
