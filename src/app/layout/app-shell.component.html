@@ -207,7 +207,7 @@
             >
               <div class="km-alert-item__top">
                 <strong>{{ lease.unit_identifier }} · {{ lease.tenant_name }}</strong>
-                <km-status-pill [label]="lease.readjustment_index" tone="info" />
+                <km-status-pill [label]="readjustmentIndexLabel(lease.readjustment_index)" tone="info" />
               </div>
               <span class="km-alert-item__meta">
                 Data base {{ lease.target_date | date: 'dd/MM/yyyy' }} ({{ lease.days_remaining }}d)

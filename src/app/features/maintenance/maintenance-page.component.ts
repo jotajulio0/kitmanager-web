@@ -216,10 +216,16 @@ export class MaintenancePageComponent implements OnInit {
           if (nextStatus === 'IN_PROGRESS' || nextStatus === 'OPEN') {
             this.statusTab.set(nextStatus);
           }
+          const statusLabels: Record<TicketStatus, string> = {
+            OPEN: 'Aberto',
+            IN_PROGRESS: 'Em andamento',
+            COMPLETED: 'Concluído',
+            CANCELED: 'Cancelado',
+          };
           this.messageService.add({
             severity: 'success',
             summary: 'Status atualizado',
-            detail: `Chamado movido para ${nextStatus === 'IN_PROGRESS' ? 'Em andamento' : nextStatus}.`,
+            detail: `Chamado movido para ${statusLabels[nextStatus]}.`,
           });
         },
       });

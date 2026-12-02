@@ -183,6 +183,21 @@ export class AppShellComponent {
     void this.router.navigate(['/leases'], { queryParams: { leaseId } });
   }
 
+  protected readjustmentIndexLabel(index: string): string {
+    switch (index) {
+      case 'FIXED':
+        return 'Valor fixo';
+      case 'IGPM':
+        return 'IGP-M';
+      case 'IPCA':
+        return 'IPCA';
+      case 'INPC':
+        return 'INPC';
+      default:
+        return index;
+    }
+  }
+
   protected logout(): void {
     this.closeMobileDrawer();
     this.dashboardAlerts.clear();

@@ -85,6 +85,11 @@ import { SettingsService } from './settings.service';
       background: var(--km-status-danger-bg);
       color: var(--km-status-danger-text);
       font-size: 0.8125rem;
+      margin-bottom: 0.75rem;
+    }
+    .km-inline-error__list {
+      margin: 0.375rem 0 0 1.25rem;
+      padding: 0;
     }
     .km-full {
       width: 100%;
@@ -178,6 +183,13 @@ import { SettingsService } from './settings.service';
       @if (serverError(); as error) {
         <div class="km-inline-error" role="alert">
           <strong>{{ error.title }}</strong> — {{ error.detail }}
+          @if (error.fieldErrors.length > 0) {
+            <ul class="km-inline-error__list">
+              @for (fe of error.fieldErrors; track fe.field + fe.message) {
+                <li>{{ fe.message }}</li>
+              }
+            </ul>
+          }
         </div>
       }
 
@@ -226,6 +238,10 @@ import { SettingsService } from './settings.service';
             [toggleMask]="true"
             [fluid]="true"
             placeholder="Mínimo 8 caracteres"
+            promptLabel="Crie uma senha forte"
+            weakLabel="Fraca"
+            mediumLabel="Média"
+            strongLabel="Forte"
           />
           @if (form.controls.password.invalid && form.controls.password.touched) {
             <small class="km-field__error">A senha deve ter ao menos 8 caracteres.</small>
@@ -265,8 +281,8 @@ export class TeamSettingsComponent implements OnInit {
   protected readonly serverError = signal<ParsedProblemDetail | null>(null);
 
   protected readonly roleOptions: { label: string; value: 'MANAGER' | 'VIEWER' }[] = [
-    { label: 'Gerente (MANAGER) — Operação completa, exceto LGPD/Configurações', value: 'MANAGER' },
-    { label: 'Visualizador (VIEWER) — Somente leitura', value: 'VIEWER' },
+    { label: 'Gerente — Operação completa, exceto LGPD/Configurações', value: 'MANAGER' },
+    { label: 'Visualizador — Somente leitura', value: 'VIEWER' },
   ];
 
   protected readonly form = this.fb.nonNullable.group({
@@ -327,7 +343,7 @@ export class TeamSettingsComponent implements OnInit {
           this.messageService.add({
             severity: 'success',
             summary: 'Membro adicionado',
-            detail: `${created.name} agora possui acesso como ${created.role}.`,
+            detail: `${created.name} agora possui acesso como ${this.roleLabel(created.role)}.`,
           });
         },
         error: (err: unknown) => {
@@ -336,13 +352,24 @@ export class TeamSettingsComponent implements OnInit {
       });
   }
 
+  private roleLabel(role: OrgUserResponse['role']): string {
+    switch (role) {
+      case 'ADMIN':
+        return 'Administrador';
+      case 'MANAGER':
+        return 'Gerente';
+      case 'VIEWER':
+        return 'Visualizador';
+    }
+  }
+
   protected confirmDeactivate(member: OrgUserResponse): void {
     if (this.isSelf(member)) {
       return;
     }
     this.confirmationService.confirm({
       header: 'Desativar membro',
-      message: `Deseja desativar "${member.name}"? Todas as sessões e refresh tokens ativos serão revogados imediatamente.`,
+      message: `Deseja desativar "${member.name}"? Todas as sessões e tokens de acesso ativos serão revogados imediatamente.`,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Desativar',
       rejectLabel: 'Cancelar',

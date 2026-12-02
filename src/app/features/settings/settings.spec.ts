@@ -103,6 +103,49 @@ describe('Admin Settings (Team & Asaas Gateway)', () => {
     expect(deactivateButtons.length).toBe(1);
   });
 
+  it('displays translated Portuguese error when adding a team member with an existing email', () => {
+    const fixture = TestBed.createComponent(TeamSettingsComponent);
+    fixture.detectChanges();
+
+    httpTesting.expectOne((r) => r.url === '/api/v1/organization/users').flush({
+      data: [],
+      limit: 100,
+      offset: 0,
+    });
+    fixture.detectChanges();
+
+    const cmp = fixture.componentInstance as unknown as {
+      openInviteDialog(): void;
+      form: { patchValue(v: Record<string, unknown>): void };
+      onSubmit(): void;
+      serverError(): { title: string; detail: string } | null;
+    };
+
+    cmp.openInviteDialog();
+    cmp.form.patchValue({
+      name: 'Teste',
+      email: 'existente@empresa.com.br',
+      role: 'MANAGER',
+      password: 'Password123',
+    });
+    cmp.onSubmit();
+
+    const postReq = httpTesting.expectOne('/api/v1/organization/users');
+    expect(postReq.request.method).toBe('POST');
+    postReq.flush(
+      {
+        title: 'Conflict',
+        status: 409,
+        detail: 'a user with this email address is already registered',
+      },
+      { status: 409, statusText: 'Conflict' }
+    );
+    fixture.detectChanges();
+
+    expect(cmp.serverError()?.title).toBe('Conflito de dados');
+    expect(cmp.serverError()?.detail).toBe('Já existe um usuário cadastrado com este e-mail.');
+  });
+
   it('shows onboarding on 404, reveals one-time webhook_secret on creation, and clears it on destroy', () => {
     const fixture = TestBed.createComponent(PaymentGatewaySettingsComponent);
     fixture.detectChanges();
