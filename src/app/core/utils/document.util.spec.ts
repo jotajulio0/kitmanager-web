@@ -1,11 +1,13 @@
 import { FormControl } from '@angular/forms';
 import {
+  brazilianPhoneValidator,
   cnpjValidator,
   cpfOrCnpjValidator,
   cpfValidator,
   digitsOnly,
   formatCpfCnpj,
   formatPhoneBr,
+  isValidBrazilianPhone,
   isValidCnpj,
   isValidCpf,
 } from './document.util';
@@ -63,6 +65,22 @@ describe('document.util & whatsapp.util', () => {
       expect(formatCpfCnpj('11222333000181')).toBe('11.222.333/0001-81');
       expect(formatPhoneBr('11987654321')).toBe('(11) 98765-4321');
       expect(formatPhoneBr('551132345678')).toBe('(11) 3234-5678');
+    });
+
+    it('validates Brazilian phone numbers (10/11 local digits or E.164 55 prefix)', () => {
+      expect(isValidBrazilianPhone('(11) 98765-4321')).toBe(true);
+      expect(isValidBrazilianPhone('+55 (11) 98765-4321')).toBe(true);
+      expect(isValidBrazilianPhone('551132345678')).toBe(true);
+      expect(isValidBrazilianPhone('00987654321')).toBe(false);
+      expect(isValidBrazilianPhone('11887654321')).toBe(false);
+      expect(isValidBrazilianPhone('11111111111')).toBe(false);
+      expect(isValidBrazilianPhone('12345')).toBe(false);
+
+      expect(brazilianPhoneValidator(new FormControl(''))).toBeNull();
+      expect(brazilianPhoneValidator(new FormControl('(11) 98765-4321'))).toBeNull();
+      expect(brazilianPhoneValidator(new FormControl('12345'))).toEqual({
+        invalidBrazilianPhone: true,
+      });
     });
 
     it('builds normalized Brazilian WhatsApp charge URLs', () => {

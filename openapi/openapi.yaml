@@ -38,8 +38,10 @@ tags:
     description: Consolidated occupancy, financials, and actionable alerts
   - name: Payment Gateway
     description: Multi-tenant Asaas API v3 configuration, Pix/Boleto invoice charges, and authenticated webhooks
+  - name: Notifications
+    description: Platform-managed WhatsApp notifications configuration (ADMIN), test trigger, and delivery audit history
   - name: Tenant Portal
-    description: Isolated Tenant Portal authentication, strictly tenant-scoped leases, invoices, Pix/Boleto 2ª via, maintenance tickets, attachments, and ADMIN provisioning
+    description: Isolated Tenant Portal authentication, strictly tenant-scoped leases, invoices, Pix/Boleto 2ª via, maintenance tickets, attachments, preferences, and ADMIN provisioning
 
 security:
   - BearerAuth: []
@@ -229,7 +231,8 @@ paths:
       tags: [Tenant Portal]
       operationId: portalRefreshToken
       summary: Rotate Tenant Portal refresh token cookie with reuse detection
-      security: []
+      security:
+        - TenantRefreshCookieAuth: []
       responses:
         "200":
           description: Refreshed Tenant Portal session
@@ -254,7 +257,8 @@ paths:
       tags: [Tenant Portal]
       operationId: portalLogout
       summary: Revoke Tenant Portal refresh token family and clear portal refresh cookie
-      security: []
+      security:
+        - TenantRefreshCookieAuth: []
       responses:
         "204":
           description: Logged out
@@ -346,6 +350,41 @@ paths:
           $ref: "#/components/responses/ProblemUnauthorized"
         "403":
           $ref: "#/components/responses/ProblemForbidden"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/portal/preferences:
+    patch:
+      tags: [Tenant Portal, Notifications]
+      operationId: updatePortalPreferences
+      summary: Update the authenticated tenant's WhatsApp notification preference (opt-in / opt-out)
+      security:
+        - TenantBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePortalPreferencesRequest"
+      responses:
+        "200":
+          description: Notification preference updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalPreferencesResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "413":
+          $ref: "#/components/responses/ProblemPayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
 
@@ -636,7 +675,7 @@ paths:
     post:
       tags: [Tenant Portal]
       operationId: uploadPortalTicketAttachment
-      summary: Upload a photo or PDF (max 5 MiB, magic-byte validated) to a maintenance ticket opened by the authenticated tenant
+      summary: Upload a photo or PDF (max 5 MiB, magic-byte validated, max 10 per ticket, 20 req/hour) to an OPEN or IN_PROGRESS maintenance ticket opened by the authenticated tenant
       security:
         - TenantBearerAuth: []
       parameters:
@@ -668,10 +707,14 @@ paths:
           $ref: "#/components/responses/ProblemForbidden"
         "404":
           $ref: "#/components/responses/ProblemNotFound"
+        "409":
+          $ref: "#/components/responses/ProblemConflict"
         "413":
           $ref: "#/components/responses/ProblemPayloadTooLarge"
         "415":
           $ref: "#/components/responses/ProblemUnsupportedMediaType"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
 
@@ -1491,6 +1534,8 @@ paths:
           $ref: "#/components/responses/ProblemNotFound"
         "409":
           $ref: "#/components/responses/ProblemConflict"
+        "413":
+          $ref: "#/components/responses/ProblemPayloadTooLarge"
         "422":
           $ref: "#/components/responses/ProblemValidation"
         "500":
@@ -1547,6 +1592,8 @@ paths:
           $ref: "#/components/responses/ProblemNotFound"
         "409":
           $ref: "#/components/responses/ProblemConflict"
+        "413":
+          $ref: "#/components/responses/ProblemPayloadTooLarge"
         "422":
           $ref: "#/components/responses/ProblemValidation"
         "500":
@@ -1938,10 +1985,16 @@ paths:
           $ref: "#/components/responses/ProblemNotFound"
         "409":
           $ref: "#/components/responses/ProblemConflict"
+        "413":
+          $ref: "#/components/responses/ProblemPayloadTooLarge"
         "422":
           $ref: "#/components/responses/ProblemValidation"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
+        "503":
+          $ref: "#/components/responses/ProblemServiceUnavailable"
     get:
       tags: [Payment Gateway]
       operationId: getInvoiceCharge
@@ -1955,6 +2008,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/InvoiceChargeResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
         "401":
           $ref: "#/components/responses/ProblemUnauthorized"
         "404":
@@ -1970,14 +2025,22 @@ paths:
       responses:
         "204":
           description: Active external charge canceled
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
         "401":
           $ref: "#/components/responses/ProblemUnauthorized"
         "403":
           $ref: "#/components/responses/ProblemForbidden"
         "404":
           $ref: "#/components/responses/ProblemNotFound"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
+        "503":
+          $ref: "#/components/responses/ProblemServiceUnavailable"
 
   /api/v1/invoices/{id}/charge/sync:
     post:
@@ -1993,6 +2056,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/InvoiceChargeResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
         "401":
           $ref: "#/components/responses/ProblemUnauthorized"
         "403":
@@ -2001,8 +2066,12 @@ paths:
           $ref: "#/components/responses/ProblemNotFound"
         "422":
           $ref: "#/components/responses/ProblemValidation"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
+        "503":
+          $ref: "#/components/responses/ProblemServiceUnavailable"
 
   # ==========================================================================
   # Expenses
@@ -2304,6 +2373,29 @@ paths:
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
 
+  /api/v1/tickets/{id}/attachments:
+    get:
+      tags: [Maintenance]
+      operationId: listMaintenanceTicketAttachments
+      summary: List private attachments (including tenant-uploaded photos/PDFs) linked to a maintenance ticket (ADMIN, MANAGER, VIEWER)
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+      responses:
+        "200":
+          description: Maintenance ticket attachments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListTicketAttachmentsResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
   /api/v1/tickets/{id}/complete:
     patch:
       tags: [Maintenance]
@@ -2388,10 +2480,16 @@ paths:
           $ref: "#/components/responses/ProblemUnauthorized"
         "403":
           $ref: "#/components/responses/ProblemForbidden"
+        "413":
+          $ref: "#/components/responses/ProblemPayloadTooLarge"
         "422":
           $ref: "#/components/responses/ProblemValidation"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
+        "503":
+          $ref: "#/components/responses/ProblemServiceUnavailable"
     get:
       tags: [Payment Gateway]
       operationId: getPaymentGatewayConfig
@@ -2445,6 +2543,116 @@ paths:
           $ref: "#/components/responses/ProblemForbidden"
         "404":
           $ref: "#/components/responses/ProblemNotFound"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  # ==========================================================================
+  # Notifications Settings & Delivery History
+  # ==========================================================================
+  /api/v1/settings/notifications:
+    get:
+      tags: [Notifications]
+      operationId: getNotificationSettings
+      summary: Retrieve the organization's WhatsApp notification settings, monthly quota usage, and Asaas conflict indicator (ADMIN only)
+      responses:
+        "200":
+          description: Organization notification settings (or active defaults)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationConfigResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+    put:
+      tags: [Notifications]
+      operationId: upsertNotificationSettings
+      summary: Configure or update organization WhatsApp notification preferences, admin phone, and 2-milestone due reminder schedule (ADMIN only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertNotificationConfigRequest"
+      responses:
+        "200":
+          description: Saved notification configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationConfigResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "413":
+          $ref: "#/components/responses/ProblemPayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/settings/notifications/test:
+    post:
+      tags: [Notifications]
+      operationId: sendTestNotification
+      summary: Send a rate-limited standardized WhatsApp test template to the organization's configured admin_whatsapp_phone (ADMIN only)
+      responses:
+        "200":
+          description: Test notification dispatched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendTestNotificationResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+        "503":
+          $ref: "#/components/responses/ProblemServiceUnavailable"
+
+  /api/v1/notifications:
+    get:
+      tags: [Notifications]
+      operationId: listNotificationDeliveries
+      summary: List paginated notification delivery audit records for the organization with masked recipient phone numbers (ADMIN, MANAGER, VIEWER)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/NotificationDeliveryStatus"
+        - name: event_type
+          in: query
+          schema:
+            $ref: "#/components/schemas/NotificationEventType"
+        - name: recipient_type
+          in: query
+          schema:
+            $ref: "#/components/schemas/NotificationRecipientType"
+        - $ref: "#/components/parameters/LimitParam"
+        - $ref: "#/components/parameters/OffsetParam"
+      responses:
+        "200":
+          description: Paginated notification deliveries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListNotificationDeliveriesResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
 
@@ -2929,10 +3137,11 @@ components:
         emergency_contact_phone: { type: string, maxLength: 30, nullable: true }
         profession: { type: string, maxLength: 120, nullable: true }
         monthly_income_cents: { type: integer, format: int64, minimum: 0, default: 0 }
+        whatsapp_notifications_enabled: { type: boolean, default: true, description: "Optional; defaults to true on creation" }
 
     TenantResponse:
       type: object
-      required: [id, organization_id, full_name, cpf, phone, monthly_income_cents, created_at, updated_at]
+      required: [id, organization_id, full_name, cpf, phone, monthly_income_cents, whatsapp_notifications_enabled, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         organization_id: { type: string, format: uuid }
@@ -2945,6 +3154,8 @@ components:
         emergency_contact_phone: { type: string, nullable: true }
         profession: { type: string, nullable: true }
         monthly_income_cents: { type: integer, format: int64 }
+        whatsapp_notifications_enabled: { type: boolean }
+        whatsapp_opt_in_at: { type: string, format: date-time, nullable: true }
         anonymized_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
@@ -3232,6 +3443,7 @@ components:
         organization_id: { type: string, format: uuid }
         property_id: { type: string, format: uuid }
         unit_id: { type: string, format: uuid, nullable: true }
+        opened_by_tenant_id: { type: string, format: uuid, nullable: true }
         title: { type: string }
         description: { type: string }
         priority: { $ref: "#/components/schemas/TicketPriority" }
@@ -3241,6 +3453,30 @@ components:
         resolved_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+
+    TicketAttachmentResponse:
+      type: object
+      required: [id, organization_id, entity_type, entity_id, category, file_name, content_type, size_bytes, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        entity_type: { type: string, enum: [TICKET] }
+        entity_id: { type: string, format: uuid }
+        category: { $ref: "#/components/schemas/AttachmentCategory" }
+        file_name: { type: string }
+        content_type: { type: string }
+        size_bytes: { type: integer, format: int64 }
+        uploaded_by: { type: string, format: uuid, nullable: true }
+        uploaded_by_tenant_id: { type: string, format: uuid, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    ListTicketAttachmentsResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/TicketAttachmentResponse" }
 
     ListTicketsResponse:
       type: object
@@ -3518,16 +3754,31 @@ components:
 
     PortalProfileResponse:
       type: object
-      required: [account_id, tenant_id, full_name, cpf_masked, email, phone, organization_name, must_change_password]
+      required: [account_id, tenant_id, full_name, cpf_masked, email, phone, organization_name, must_change_password, whatsapp_notifications_enabled]
       properties:
         account_id: { type: string, format: uuid }
         tenant_id: { type: string, format: uuid }
         full_name: { type: string }
-        cpf_masked: { type: string, example: "***.456.789-**" }
+        cpf_masked: { type: string, example: "***.***.***-01" }
         email: { type: string, format: email }
         phone: { type: string }
         organization_name: { type: string }
         must_change_password: { type: boolean }
+        whatsapp_notifications_enabled: { type: boolean }
+
+    UpdatePortalPreferencesRequest:
+      type: object
+      required: [whatsapp_notifications_enabled]
+      additionalProperties: false
+      properties:
+        whatsapp_notifications_enabled: { type: boolean }
+
+    PortalPreferencesResponse:
+      type: object
+      required: [whatsapp_notifications_enabled]
+      properties:
+        whatsapp_notifications_enabled: { type: boolean }
+        whatsapp_opt_in_at: { type: string, format: date-time, nullable: true }
 
     PortalSummaryResponse:
       type: object
@@ -3758,3 +4009,141 @@ components:
         content_type: { type: string }
         url: { type: string, format: uri }
         expires_at: { type: string, format: date-time }
+
+    # --- Notifications (Platform-Managed WhatsApp) ---
+    NotificationChannel:
+      type: string
+      enum: [WHATSAPP, EMAIL]
+
+    NotificationEventType:
+      type: string
+      enum:
+        - INVOICE_ISSUED
+        - INVOICE_DUE_REMINDER
+        - INVOICE_PAYMENT_CONFIRMED
+        - INVOICE_OVERDUE_TENANT
+        - INVOICE_OVERDUE_OWNER
+        - LEASE_READJUSTMENT_ALERT
+        - LEASE_EXPIRING_ALERT
+        - TEST_NOTIFICATION
+
+    NotificationRecipientType:
+      type: string
+      enum: [TENANT, ADMIN]
+
+    NotificationDeliveryStatus:
+      type: string
+      enum: [PENDING, PROCESSING, SENT, FAILED, CANCELED]
+
+    UpsertNotificationConfigRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - due_reminder_first_days
+        - lease_readjustment_days_before
+        - lease_expiring_days_before
+      properties:
+        whatsapp_enabled: { type: boolean, default: true }
+        admin_whatsapp_enabled: { type: boolean, default: true }
+        admin_whatsapp_phone: { type: string, maxLength: 30, nullable: true, description: "Required when whatsapp_enabled and admin_whatsapp_enabled are true; normalized to Brazilian E.164 (55...)" }
+        notify_invoice_issued: { type: boolean, default: true }
+        notify_invoice_due_reminder: { type: boolean, default: true }
+        due_reminder_first_days: { type: integer, minimum: 1, maximum: 28, default: 7 }
+        due_reminder_second_days: { type: integer, minimum: 0, maximum: 27, nullable: true, default: 1, description: "Must be strictly less than due_reminder_first_days, or null to disable second reminder" }
+        notify_payment_confirmed_tenant: { type: boolean, default: true }
+        notify_payment_confirmed_owner: { type: boolean, default: true }
+        notify_invoice_overdue_tenant: { type: boolean, default: true }
+        notify_invoice_overdue_owner: { type: boolean, default: true }
+        notify_lease_readjustment_owner: { type: boolean, default: true }
+        lease_readjustment_days_before: { type: integer, minimum: 1, maximum: 90, default: 30 }
+        notify_lease_expiring_owner: { type: boolean, default: true }
+        lease_expiring_days_before: { type: integer, minimum: 1, maximum: 90, default: 30 }
+
+    NotificationConfigResponse:
+      type: object
+      required:
+        - organization_id
+        - whatsapp_enabled
+        - admin_whatsapp_enabled
+        - notify_invoice_issued
+        - notify_invoice_due_reminder
+        - due_reminder_first_days
+        - notify_payment_confirmed_tenant
+        - notify_payment_confirmed_owner
+        - notify_invoice_overdue_tenant
+        - notify_invoice_overdue_owner
+        - notify_lease_readjustment_owner
+        - lease_readjustment_days_before
+        - notify_lease_expiring_owner
+        - lease_expiring_days_before
+        - monthly_whatsapp_quota
+        - monthly_whatsapp_sent
+        - asaas_notifications_conflict
+        - is_default
+      properties:
+        organization_id: { type: string, format: uuid }
+        whatsapp_enabled: { type: boolean }
+        admin_whatsapp_enabled: { type: boolean }
+        admin_whatsapp_phone: { type: string, nullable: true }
+        admin_whatsapp_phone_masked: { type: string, example: "+55 ** *****-4321" }
+        notify_invoice_issued: { type: boolean }
+        notify_invoice_due_reminder: { type: boolean }
+        due_reminder_first_days: { type: integer }
+        due_reminder_second_days: { type: integer, nullable: true }
+        notify_payment_confirmed_tenant: { type: boolean }
+        notify_payment_confirmed_owner: { type: boolean }
+        notify_invoice_overdue_tenant: { type: boolean }
+        notify_invoice_overdue_owner: { type: boolean }
+        notify_lease_readjustment_owner: { type: boolean }
+        lease_readjustment_days_before: { type: integer }
+        notify_lease_expiring_owner: { type: boolean }
+        lease_expiring_days_before: { type: integer }
+        monthly_whatsapp_quota: { type: integer, format: int32 }
+        monthly_whatsapp_sent: { type: integer, format: int64 }
+        asaas_notifications_conflict: { type: boolean }
+        is_default: { type: boolean }
+        updated_at: { type: string, format: date-time, nullable: true }
+
+    SendTestNotificationResponse:
+      type: object
+      required: [delivery_id, status, recipient_masked, template_name, preview]
+      properties:
+        delivery_id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/NotificationDeliveryStatus" }
+        provider_message_id: { type: string }
+        recipient_masked: { type: string, example: "+55 ** *****-4321" }
+        template_name: { type: string }
+        preview: { type: string }
+
+    NotificationDeliveryResponse:
+      type: object
+      required: [id, organization_id, channel, event_type, recipient_type, entity_type, entity_id, recipient_masked, template_name, preview, status, attempts, max_attempts, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        channel: { $ref: "#/components/schemas/NotificationChannel" }
+        event_type: { $ref: "#/components/schemas/NotificationEventType" }
+        recipient_type: { $ref: "#/components/schemas/NotificationRecipientType" }
+        tenant_id: { type: string, format: uuid, nullable: true }
+        entity_type: { type: string, enum: [INVOICE, LEASE, ORGANIZATION] }
+        entity_id: { type: string, format: uuid }
+        recipient_masked: { type: string, example: "+55 ** *****-4321" }
+        template_name: { type: string }
+        preview: { type: string }
+        status: { $ref: "#/components/schemas/NotificationDeliveryStatus" }
+        attempts: { type: integer }
+        max_attempts: { type: integer }
+        provider_message_id: { type: string, nullable: true }
+        last_error: { type: string, nullable: true }
+        sent_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    ListNotificationDeliveriesResponse:
+      type: object
+      required: [data, limit, offset]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/NotificationDeliveryResponse" }
+        limit: { type: integer, format: int32 }
+        offset: { type: integer, format: int32 }

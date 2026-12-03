@@ -55,6 +55,8 @@ const TITLE_TRANSLATIONS: Readonly<Record<string, string>> = {
   'validation failed': 'Erro de validação',
   'too many requests': 'Muitas solicitações',
   'rate limit exceeded': 'Muitas solicitações',
+  'quota exceeded': 'Limite mensal atingido',
+  'whatsapp quota exceeded': 'Limite mensal atingido',
   'internal server error': 'Erro interno do servidor',
   'bad gateway': 'Erro de comunicação com o servidor',
   'service unavailable': 'Serviço temporariamente indisponível',
@@ -217,8 +219,46 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
     'Falha na comunicação com o gateway de pagamento. Verifique as credenciais e tente novamente.',
   ],
 
+  // Notifications & WhatsApp
+  [
+    /monthly.*(whatsapp )?quota.*(exceeded|reached|limit)|whatsapp.*quota.*(exceeded|reached|exhausted)/i,
+    'O limite mensal de envios de WhatsApp da organização foi atingido.',
+  ],
+  [
+    /(due_reminder_second_days|second.*reminder).*less than.*(due_reminder_first_days|first.*reminder)/i,
+    'O segundo lembrete deve ocorrer menos dias antes do vencimento do que o primeiro.',
+  ],
+  [
+    /admin_whatsapp_phone.*(required|missing|empty|not configured)|admin.*(phone|whatsapp).*(required|missing|not configured)/i,
+    'Informe o número de WhatsApp do administrador para ativar alertas administrativos.',
+  ],
+  [
+    /(invalid|valid).*brazilian.*(phone|whatsapp)|admin_whatsapp_phone.*invalid|invalid whatsapp phone/i,
+    'Informe um número de WhatsApp brasileiro válido com DDD (ex.: (11) 98765-4321).',
+  ],
+  [
+    /(whatsapp|admin.*alerts?|admin.*notifications?).*(disabled|not enabled|inactive)/i,
+    'Ative as notificações do WhatsApp e os alertas administrativos antes de enviar uma mensagem de teste.',
+  ],
+  [
+    /(whatsapp|meta|provider).*(rejected|recipient.*not.*whatsapp|not registered|undeliverable|invalid recipient)/i,
+    'O provedor do WhatsApp recusou a mensagem de teste. Verifique se o número cadastrado possui conta ativa no WhatsApp.',
+  ],
+  [
+    /(whatsapp|meta|notification).*(provider|service|api|gateway).*(unavailable|disabled|not configured|timeout|timed out|failed|error)/i,
+    'O serviço de envio do WhatsApp está temporariamente indisponível. Tente novamente em alguns minutos.',
+  ],
+
   // Maintenance, expenses & attachments
   [/\bticket not found\b/i, 'Chamado de manutenção não encontrado.'],
+  [
+    /max(imum)?\s*(of\s*)?10\s*attachments?|attachment limit.*(reached|exceeded)|too many attachments/i,
+    'Limite máximo de 10 anexos por chamado atingido.',
+  ],
+  [
+    /(cannot|only).*(upload|add).*attachment.*(open|in_progress|closed|completed|cancell?ed)|ticket.*(closed|completed|cancell?ed).*attachment/i,
+    'Este chamado está encerrado e não aceita novos anexos.',
+  ],
   [
     /ticket.*already completed|cannot.*completed ticket/i,
     'Este chamado já foi concluído e não pode ser alterado ou excluído.',
@@ -230,7 +270,7 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
     'O arquivo excede o tamanho máximo permitido (5 MB).',
   ],
   [
-    /unsupported (media|file) type|invalid file type|mime type.*not allowed/i,
+    /unsupported (media|file) type|invalid file type|mime type.*not allowed|magic[- ]?byte/i,
     'Tipo de arquivo não suportado. Envie JPG, PNG, WebP ou PDF.',
   ],
 
@@ -242,12 +282,12 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
     'Transição de status não permitida para o estado atual.',
   ],
   [
-    /one or more fields.*validation|validation failed|invalid request (body|payload)|malformed json|invalid json|unexpected eof|failed to decode/i,
+    /one or more fields.*validation|validation failed|invalid request (body|payload)|malformed json|invalid json|unexpected eof|failed to decode|unknown field/i,
     'Alguns dados informados são inválidos. Revise os campos e tente novamente.',
   ],
   [
     /rate limit|too many requests/i,
-    'Muitas solicitações em pouco tempo. Aguarde alguns instantes e tente novamente.',
+    'Muitas tentativas em pouco tempo. Aguarde alguns instantes e tente novamente.',
   ],
   [
     /temporary timeout|service unavailable|temporarily unavailable|timed out|\btimeout\b/i,
@@ -315,6 +355,16 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   tenant_id: 'Inquilino',
   lease_id: 'Contrato',
   file: 'Arquivo',
+  admin_whatsapp_phone: 'WhatsApp do administrador',
+  whatsapp_enabled: 'Notificações por WhatsApp',
+  admin_whatsapp_enabled: 'Alertas administrativos',
+  due_reminder_first_days: 'Primeiro lembrete de vencimento',
+  due_reminder_second_days: 'Segundo lembrete de vencimento',
+  lease_readjustment_days_before: 'Antecedência do alerta de reajuste',
+  lease_expiring_days_before: 'Antecedência do alerta de vencimento de contrato',
+  whatsapp_notifications_enabled: 'Notificações por WhatsApp',
+  event_type: 'Tipo de evento',
+  recipient_type: 'Tipo de destinatário',
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -687,4 +737,33 @@ export function parseProblemDetail(error: unknown): ParsedProblemDetail {
     requestId,
     fieldErrors,
   };
+}
+
+/**
+ * Translates sanitized backend `last_error` strings from notification delivery
+ * audit records into clear Brazilian Portuguese while keeping messages already
+ * written in Portuguese intact.
+ */
+export function translateDeliveryError(rawError: string | null | undefined): string {
+  const trimmed = rawError?.trim() ?? '';
+  if (!trimmed) {
+    return '';
+  }
+
+  if (isLikelyPortuguese(trimmed)) {
+    return trimmed;
+  }
+
+  for (const [pattern, replacement] of DETAIL_TRANSLATION_RULES) {
+    const match = trimmed.match(pattern);
+    if (match) {
+      return typeof replacement === 'function' ? replacement(match) : replacement;
+    }
+  }
+
+  if (isLikelyEnglish(trimmed)) {
+    return 'Falha no envio da mensagem pelo provedor de WhatsApp.';
+  }
+
+  return trimmed;
 }

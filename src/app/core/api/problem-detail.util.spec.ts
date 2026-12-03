@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { parseProblemDetail } from './problem-detail.util';
+import { parseProblemDetail, translateDeliveryError } from './problem-detail.util';
 
 describe('parseProblemDetail', () => {
   it('translates English Conflict title and duplicate email detail to Portuguese', () => {
@@ -135,5 +135,113 @@ describe('parseProblemDetail', () => {
     expect(offlineParsed.detail).toBe(
       'Não foi possível comunicar com a API. Verifique sua conexão e tente novamente.'
     );
+  });
+
+  it('translates WhatsApp notification quota, provider, milestone, and ticket attachment errors into pt-BR', () => {
+    const quotaErr = parseProblemDetail(
+      new HttpErrorResponse({
+        status: 429,
+        error: {
+          title: 'Too Many Requests',
+          status: 429,
+          detail: 'Monthly WhatsApp quota exceeded for this organization',
+        },
+      })
+    );
+    expect(quotaErr.detail).toBe(
+      'O limite mensal de envios de WhatsApp da organização foi atingido.'
+    );
+
+    const rateLimitErr = parseProblemDetail(
+      new HttpErrorResponse({
+        status: 429,
+        error: {
+          title: 'Too Many Requests',
+          status: 429,
+          detail: 'Rate limit exceeded',
+        },
+      })
+    );
+    expect(rateLimitErr.detail).toBe(
+      'Muitas tentativas em pouco tempo. Aguarde alguns instantes e tente novamente.'
+    );
+
+    const providerDown = parseProblemDetail(
+      new HttpErrorResponse({
+        status: 503,
+        error: {
+          title: 'Service Unavailable',
+          status: 503,
+          detail: 'WhatsApp provider unavailable',
+        },
+      })
+    );
+    expect(providerDown.detail).toBe(
+      'O serviço de envio do WhatsApp está temporariamente indisponível. Tente novamente em alguns minutos.'
+    );
+
+    const providerRejected = parseProblemDetail(
+      new HttpErrorResponse({
+        status: 422,
+        error: {
+          title: 'Unprocessable Entity',
+          status: 422,
+          detail: 'WhatsApp provider rejected recipient number',
+        },
+      })
+    );
+    expect(providerRejected.detail).toBe(
+      'O provedor do WhatsApp recusou a mensagem de teste. Verifique se o número cadastrado possui conta ativa no WhatsApp.'
+    );
+
+    const milestoneErr = parseProblemDetail(
+      new HttpErrorResponse({
+        status: 422,
+        error: {
+          title: 'Validation Failed',
+          status: 422,
+          detail: 'One or more fields failed validation',
+          errors: [
+            {
+              field: 'due_reminder_second_days',
+              code: 'invalid',
+              message: 'due_reminder_second_days must be less than due_reminder_first_days',
+            },
+          ],
+        },
+      })
+    );
+    expect(milestoneErr.fieldErrors[0]?.message).toBe(
+      'O segundo lembrete deve ocorrer menos dias antes do vencimento do que o primeiro.'
+    );
+
+    const maxAttachmentsErr = parseProblemDetail(
+      new HttpErrorResponse({
+        status: 409,
+        error: {
+          title: 'Conflict',
+          status: 409,
+          detail: 'Maximum of 10 attachments per ticket reached',
+        },
+      })
+    );
+    expect(maxAttachmentsErr.detail).toBe('Limite máximo de 10 anexos por chamado atingido.');
+
+    const closedTicketErr = parseProblemDetail(
+      new HttpErrorResponse({
+        status: 409,
+        error: {
+          title: 'Conflict',
+          status: 409,
+          detail: 'Cannot upload attachment to a completed or canceled ticket',
+        },
+      })
+    );
+    expect(closedTicketErr.detail).toBe('Este chamado está encerrado e não aceita novos anexos.');
+
+    expect(translateDeliveryError('WhatsApp provider unavailable')).toBe(
+      'O serviço de envio do WhatsApp está temporariamente indisponível. Tente novamente em alguns minutos.'
+    );
+    expect(translateDeliveryError('Número sem WhatsApp ativo')).toBe('Número sem WhatsApp ativo');
   });
 });

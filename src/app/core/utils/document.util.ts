@@ -102,3 +102,34 @@ export function formatPhoneBr(value: string | null | undefined): string {
   }
   return value ?? '';
 }
+
+export function isValidBrazilianPhone(value: string | null | undefined): boolean {
+  let digits = digitsOnly(value);
+  if ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) {
+    digits = digits.slice(2);
+  }
+  if (digits.length !== 10 && digits.length !== 11) {
+    return false;
+  }
+  if (/^(\d)\1+$/.test(digits)) {
+    return false;
+  }
+  const ddd = digits.slice(0, 2);
+  if (ddd[0] === '0' || ddd[1] === '0') {
+    return false;
+  }
+  if (digits.length === 11 && digits[2] !== '9') {
+    return false;
+  }
+  return true;
+}
+
+export const brazilianPhoneValidator: ValidatorFn = (
+  control: AbstractControl
+): ValidationErrors | null => {
+  const raw = typeof control.value === 'string' ? control.value : '';
+  if (!digitsOnly(raw)) {
+    return null;
+  }
+  return isValidBrazilianPhone(raw) ? null : { invalidBrazilianPhone: true };
+};

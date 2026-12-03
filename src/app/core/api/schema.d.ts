@@ -191,6 +191,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update the authenticated tenant's WhatsApp notification preference (opt-in / opt-out) */
+        patch: operations["updatePortalPreferences"];
+        trace?: never;
+    };
     "/api/v1/portal/leases": {
         parameters: {
             query?: never;
@@ -321,7 +338,7 @@ export interface paths {
         /** List attachments uploaded to a maintenance ticket opened by the authenticated tenant */
         get: operations["listPortalTicketAttachments"];
         put?: never;
-        /** Upload a photo or PDF (max 5 MiB, magic-byte validated) to a maintenance ticket opened by the authenticated tenant */
+        /** Upload a photo or PDF (max 5 MiB, magic-byte validated, max 10 per ticket, 20 req/hour) to an OPEN or IN_PROGRESS maintenance ticket opened by the authenticated tenant */
         post: operations["uploadPortalTicketAttachment"];
         delete?: never;
         options?: never;
@@ -913,6 +930,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tickets/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List private attachments (including tenant-uploaded photos/PDFs) linked to a maintenance ticket (ADMIN, MANAGER, VIEWER) */
+        get: operations["listMaintenanceTicketAttachments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tickets/{id}/complete": {
         parameters: {
             query?: never;
@@ -977,6 +1011,58 @@ export interface paths {
         put?: never;
         /** Rotate the organization's Asaas webhook secret (returned once, ADMIN only) */
         post: operations["rotatePaymentGatewayWebhookSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve the organization's WhatsApp notification settings, monthly quota usage, and Asaas conflict indicator (ADMIN only) */
+        get: operations["getNotificationSettings"];
+        /** Configure or update organization WhatsApp notification preferences, admin phone, and 2-milestone due reminder schedule (ADMIN only) */
+        put: operations["upsertNotificationSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/notifications/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a rate-limited standardized WhatsApp test template to the organization's configured admin_whatsapp_phone (ADMIN only) */
+        post: operations["sendTestNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List paginated notification delivery audit records for the organization with masked recipient phone numbers (ADMIN, MANAGER, VIEWER) */
+        get: operations["listNotificationDeliveries"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1254,6 +1340,11 @@ export interface components {
              * @default 0
              */
             monthly_income_cents: number;
+            /**
+             * @description Optional; defaults to true on creation
+             * @default true
+             */
+            whatsapp_notifications_enabled: boolean;
         };
         TenantResponse: {
             /** Format: uuid */
@@ -1270,6 +1361,9 @@ export interface components {
             profession?: string | null;
             /** Format: int64 */
             monthly_income_cents: number;
+            whatsapp_notifications_enabled: boolean;
+            /** Format: date-time */
+            whatsapp_opt_in_at?: string | null;
             /** Format: date-time */
             anonymized_at?: string | null;
             /** Format: date-time */
@@ -1578,6 +1672,8 @@ export interface components {
             property_id: string;
             /** Format: uuid */
             unit_id?: string | null;
+            /** Format: uuid */
+            opened_by_tenant_id?: string | null;
             title: string;
             description: string;
             priority: components["schemas"]["TicketPriority"];
@@ -1592,6 +1688,30 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        TicketAttachmentResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organization_id: string;
+            /** @enum {string} */
+            entity_type: "TICKET";
+            /** Format: uuid */
+            entity_id: string;
+            category: components["schemas"]["AttachmentCategory"];
+            file_name: string;
+            content_type: string;
+            /** Format: int64 */
+            size_bytes: number;
+            /** Format: uuid */
+            uploaded_by?: string | null;
+            /** Format: uuid */
+            uploaded_by_tenant_id?: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ListTicketAttachmentsResponse: {
+            data: components["schemas"]["TicketAttachmentResponse"][];
         };
         ListTicketsResponse: {
             data: components["schemas"]["TicketResponse"][];
@@ -1870,13 +1990,22 @@ export interface components {
             /** Format: uuid */
             tenant_id: string;
             full_name: string;
-            /** @example ***.456.789-** */
+            /** @example ***.***.***-01 */
             cpf_masked: string;
             /** Format: email */
             email: string;
             phone: string;
             organization_name: string;
             must_change_password: boolean;
+            whatsapp_notifications_enabled: boolean;
+        };
+        UpdatePortalPreferencesRequest: {
+            whatsapp_notifications_enabled: boolean;
+        };
+        PortalPreferencesResponse: {
+            whatsapp_notifications_enabled: boolean;
+            /** Format: date-time */
+            whatsapp_opt_in_at?: string | null;
         };
         PortalSummaryResponse: {
             active_lease?: components["schemas"]["PortalLeaseResponse"];
@@ -2057,6 +2186,123 @@ export interface components {
             url: string;
             /** Format: date-time */
             expires_at: string;
+        };
+        /** @enum {string} */
+        NotificationChannel: "WHATSAPP" | "EMAIL";
+        /** @enum {string} */
+        NotificationEventType: "INVOICE_ISSUED" | "INVOICE_DUE_REMINDER" | "INVOICE_PAYMENT_CONFIRMED" | "INVOICE_OVERDUE_TENANT" | "INVOICE_OVERDUE_OWNER" | "LEASE_READJUSTMENT_ALERT" | "LEASE_EXPIRING_ALERT" | "TEST_NOTIFICATION";
+        /** @enum {string} */
+        NotificationRecipientType: "TENANT" | "ADMIN";
+        /** @enum {string} */
+        NotificationDeliveryStatus: "PENDING" | "PROCESSING" | "SENT" | "FAILED" | "CANCELED";
+        UpsertNotificationConfigRequest: {
+            /** @default true */
+            whatsapp_enabled: boolean;
+            /** @default true */
+            admin_whatsapp_enabled: boolean;
+            /** @description Required when whatsapp_enabled and admin_whatsapp_enabled are true; normalized to Brazilian E.164 (55...) */
+            admin_whatsapp_phone?: string | null;
+            /** @default true */
+            notify_invoice_issued: boolean;
+            /** @default true */
+            notify_invoice_due_reminder: boolean;
+            /** @default 7 */
+            due_reminder_first_days: number;
+            /**
+             * @description Must be strictly less than due_reminder_first_days, or null to disable second reminder
+             * @default 1
+             */
+            due_reminder_second_days: number | null;
+            /** @default true */
+            notify_payment_confirmed_tenant: boolean;
+            /** @default true */
+            notify_payment_confirmed_owner: boolean;
+            /** @default true */
+            notify_invoice_overdue_tenant: boolean;
+            /** @default true */
+            notify_invoice_overdue_owner: boolean;
+            /** @default true */
+            notify_lease_readjustment_owner: boolean;
+            /** @default 30 */
+            lease_readjustment_days_before: number;
+            /** @default true */
+            notify_lease_expiring_owner: boolean;
+            /** @default 30 */
+            lease_expiring_days_before: number;
+        };
+        NotificationConfigResponse: {
+            /** Format: uuid */
+            organization_id: string;
+            whatsapp_enabled: boolean;
+            admin_whatsapp_enabled: boolean;
+            admin_whatsapp_phone?: string | null;
+            /** @example +55 ** *****-4321 */
+            admin_whatsapp_phone_masked?: string;
+            notify_invoice_issued: boolean;
+            notify_invoice_due_reminder: boolean;
+            due_reminder_first_days: number;
+            due_reminder_second_days?: number | null;
+            notify_payment_confirmed_tenant: boolean;
+            notify_payment_confirmed_owner: boolean;
+            notify_invoice_overdue_tenant: boolean;
+            notify_invoice_overdue_owner: boolean;
+            notify_lease_readjustment_owner: boolean;
+            lease_readjustment_days_before: number;
+            notify_lease_expiring_owner: boolean;
+            lease_expiring_days_before: number;
+            /** Format: int32 */
+            monthly_whatsapp_quota: number;
+            /** Format: int64 */
+            monthly_whatsapp_sent: number;
+            asaas_notifications_conflict: boolean;
+            is_default: boolean;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        SendTestNotificationResponse: {
+            /** Format: uuid */
+            delivery_id: string;
+            status: components["schemas"]["NotificationDeliveryStatus"];
+            provider_message_id?: string;
+            /** @example +55 ** *****-4321 */
+            recipient_masked: string;
+            template_name: string;
+            preview: string;
+        };
+        NotificationDeliveryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organization_id: string;
+            channel: components["schemas"]["NotificationChannel"];
+            event_type: components["schemas"]["NotificationEventType"];
+            recipient_type: components["schemas"]["NotificationRecipientType"];
+            /** Format: uuid */
+            tenant_id?: string | null;
+            /** @enum {string} */
+            entity_type: "INVOICE" | "LEASE" | "ORGANIZATION";
+            /** Format: uuid */
+            entity_id: string;
+            /** @example +55 ** *****-4321 */
+            recipient_masked: string;
+            template_name: string;
+            preview: string;
+            status: components["schemas"]["NotificationDeliveryStatus"];
+            attempts: number;
+            max_attempts: number;
+            provider_message_id?: string | null;
+            last_error?: string | null;
+            /** Format: date-time */
+            sent_at?: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ListNotificationDeliveriesResponse: {
+            data: components["schemas"]["NotificationDeliveryResponse"][];
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            offset: number;
         };
     };
     responses: {
@@ -2465,6 +2711,37 @@ export interface operations {
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
+    updatePortalPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePortalPreferencesRequest"];
+            };
+        };
+        responses: {
+            /** @description Notification preference updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalPreferencesResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
     listPortalLeases: {
         parameters: {
             query?: never;
@@ -2767,8 +3044,10 @@ export interface operations {
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
             413: components["responses"]["ProblemPayloadTooLarge"];
             415: components["responses"]["ProblemUnsupportedMediaType"];
+            429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -3640,6 +3919,7 @@ export interface operations {
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
             409: components["responses"]["ProblemConflict"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
             422: components["responses"]["ProblemValidation"];
             500: components["responses"]["ProblemInternalServerError"];
         };
@@ -3698,6 +3978,7 @@ export interface operations {
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
             409: components["responses"]["ProblemConflict"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
             422: components["responses"]["ProblemValidation"];
             500: components["responses"]["ProblemInternalServerError"];
         };
@@ -4023,6 +4304,7 @@ export interface operations {
                     "application/json": components["schemas"]["InvoiceChargeResponse"];
                 };
             };
+            400: components["responses"]["ProblemBadRequest"];
             401: components["responses"]["ProblemUnauthorized"];
             404: components["responses"]["ProblemNotFound"];
             500: components["responses"]["ProblemInternalServerError"];
@@ -4066,8 +4348,11 @@ export interface operations {
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
             409: components["responses"]["ProblemConflict"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
             422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
+            503: components["responses"]["ProblemServiceUnavailable"];
         };
     };
     cancelInvoiceCharge: {
@@ -4088,10 +4373,14 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["ProblemBadRequest"];
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
+            503: components["responses"]["ProblemServiceUnavailable"];
         };
     };
     syncInvoiceCharge: {
@@ -4114,11 +4403,14 @@ export interface operations {
                     "application/json": components["schemas"]["InvoiceChargeResponse"];
                 };
             };
+            400: components["responses"]["ProblemBadRequest"];
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
             422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
+            503: components["responses"]["ProblemServiceUnavailable"];
         };
     };
     listExpenses: {
@@ -4414,6 +4706,32 @@ export interface operations {
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
+    listMaintenanceTicketAttachments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Maintenance ticket attachments */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListTicketAttachmentsResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            404: components["responses"]["ProblemNotFound"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
     completeMaintenanceTicket: {
         parameters: {
             query?: never;
@@ -4519,8 +4837,11 @@ export interface operations {
             400: components["responses"]["ProblemBadRequest"];
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
             422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
+            503: components["responses"]["ProblemServiceUnavailable"];
         };
     };
     deactivatePaymentGatewayConfig: {
@@ -4566,6 +4887,114 @@ export interface operations {
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Organization notification settings (or active defaults) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationConfigResponse"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    upsertNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertNotificationConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved notification configuration */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationConfigResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            422: components["responses"]["ProblemValidation"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    sendTestNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Test notification dispatched */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendTestNotificationResponse"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+            503: components["responses"]["ProblemServiceUnavailable"];
+        };
+    };
+    listNotificationDeliveries: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["NotificationDeliveryStatus"];
+                event_type?: components["schemas"]["NotificationEventType"];
+                recipient_type?: components["schemas"]["NotificationRecipientType"];
+                limit?: components["parameters"]["LimitParam"];
+                offset?: components["parameters"]["OffsetParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated notification deliveries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListNotificationDeliveriesResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
