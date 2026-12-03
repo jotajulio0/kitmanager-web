@@ -5,12 +5,15 @@ import { ApiClientService } from '../../core/api/api-client.service';
 import {
   CompleteTicketRequest,
   CreateTicketRequest,
+  ListTicketAttachmentsResponse,
   ListTicketsResponse,
+  PresignedURLResponse,
   TicketPriority,
   TicketResponse,
   TicketStatus,
   UpdateTicketRequest,
 } from '../../core/api/api-types';
+import { AttachmentsService } from '../../core/api/attachments.service';
 import { SKIP_ERROR_TOAST } from '../../core/api/http-context.tokens';
 
 export interface TicketListFilters {
@@ -25,6 +28,7 @@ export interface TicketListFilters {
 @Injectable({ providedIn: 'root' })
 export class MaintenanceService {
   private readonly api = inject(ApiClientService);
+  private readonly attachments = inject(AttachmentsService);
 
   listTickets(filters: TicketListFilters = {}): Observable<ListTicketsResponse> {
     const params: Record<string, string | number> = {
@@ -66,5 +70,15 @@ export class MaintenanceService {
     return this.api.patch<TicketResponse>(`/tickets/${id}/complete`, payload, {
       context: new HttpContext().set(SKIP_ERROR_TOAST, true),
     });
+  }
+
+  listTicketAttachments(ticketId: string): Observable<ListTicketAttachmentsResponse> {
+    return this.api.get<ListTicketAttachmentsResponse>(`/tickets/${ticketId}/attachments`, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  openAttachment(attachmentId: string): Observable<PresignedURLResponse> {
+    return this.attachments.openAttachment(attachmentId);
   }
 }

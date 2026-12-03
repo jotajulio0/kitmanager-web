@@ -147,19 +147,60 @@
           <!-- Attachments / Photos -->
           <section class="km-ticket-attachments">
             <div class="km-ticket-attachments__head">
-              <span class="km-subsection-label">Fotos e Anexos</span>
-              <label class="km-upload-btn">
-                <i class="pi pi-camera" aria-hidden="true"></i>
-                <span>{{ uploadingAttachment() ? 'Enviando...' : 'Anexar foto / PDF' }}</span>
-                <input
-                  type="file"
-                  class="km-sr-only"
-                  [accept]="allowedAccept"
-                  [disabled]="uploadingAttachment()"
-                  (change)="onDetailAttachmentSelected($event)"
+              <div class="km-ticket-attachments__title-group">
+                <span class="km-subsection-label">Fotos e Anexos</span>
+                <km-status-pill
+                  class="km-numeric"
+                  [label]="attachmentCount() + ' / ' + maxAttachments"
+                  [tone]="isAttachmentLimitReached() ? 'warning' : 'neutral'"
                 />
-              </label>
+              </div>
+
+              @if (!isSelectedTicketClosed()) {
+                <label
+                  class="km-upload-btn"
+                  [class.km-upload-btn--disabled]="!canUploadAttachment()"
+                  [attr.aria-disabled]="!canUploadAttachment()"
+                >
+                  <i class="pi pi-camera" aria-hidden="true"></i>
+                  <span>
+                    @if (uploadingAttachment()) {
+                      Enviando...
+                    } @else if (isAttachmentLimitReached()) {
+                      Limite atingido ({{ maxAttachments }}/{{ maxAttachments }})
+                    } @else {
+                      Anexar foto / PDF
+                    }
+                  </span>
+                  <input
+                    type="file"
+                    class="km-sr-only"
+                    [accept]="allowedAccept"
+                    [disabled]="!canUploadAttachment()"
+                    (change)="onDetailAttachmentSelected($event)"
+                  />
+                </label>
+              }
             </div>
+
+            @if (isSelectedTicketClosed()) {
+              <div class="km-attachment-notice" role="status">
+                <i class="pi pi-lock" aria-hidden="true"></i>
+                <span>Este chamado está encerrado e não aceita novos anexos.</span>
+              </div>
+            } @else if (isAttachmentLimitReached()) {
+              <div class="km-attachment-notice km-attachment-notice--warn" role="status">
+                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                <span>
+                  Limite máximo de {{ maxAttachments }} anexos atingido para este chamado.
+                </span>
+              </div>
+            } @else {
+              <p class="km-attachment-hint">
+                Formatos aceitos: JPEG, PNG, WebP ou PDF · até 5 MB por arquivo (máx.
+                {{ maxAttachments }} anexos por chamado).
+              </p>
+            }
 
             @if (uploadingAttachment()) {
               <p-progressbar [value]="uploadProgress()" [showValue]="true" />

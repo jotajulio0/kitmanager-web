@@ -18,6 +18,7 @@ import { catchError, finalize, forkJoin, of } from 'rxjs';
 import {
   AttachmentResponse,
   PropertyResponse,
+  TicketAttachmentResponse,
   TicketPriority,
   TicketResponse,
   TicketStatus,
@@ -83,6 +84,11 @@ export class MaintenancePageComponent implements OnInit {
   protected readonly editingTicket = signal<TicketResponse | null>(null);
   protected readonly completeDialogVisible = signal(false);
   protected readonly transitioning = signal(false);
+
+  // Ticket Attachments (via OpenAPI /tickets/{id}/attachments — ADMIN, MANAGER, VIEWER)
+  protected readonly loadingTicketAttachments = signal(false);
+  protected readonly ticketAttachments = signal<readonly TicketAttachmentResponse[]>([]);
+  protected readonly ticketAttachmentsError = signal<string | null>(null);
 
   // Linked Unit Photos (via OpenAPI /units/{id}/attachments)
   protected readonly loadingPhotos = signal(false);
@@ -159,6 +165,9 @@ export class MaintenancePageComponent implements OnInit {
             this.selectTicket(found);
           } else {
             this.selectedTicketId.set(null);
+            this.ticketAttachments.set([]);
+            this.ticketAttachmentsError.set(null);
+            this.unitPhotos.set([]);
           }
         },
       });
@@ -167,6 +176,7 @@ export class MaintenancePageComponent implements OnInit {
   protected selectTicket(ticket: TicketResponse): void {
     this.selectedTicketId.set(ticket.id);
     this.uploadError.set(null);
+    this.loadTicketAttachments(ticket.id);
     if (ticket.unit_id) {
       this.loadUnitPhotos(ticket.unit_id);
     } else {
@@ -316,8 +326,52 @@ export class MaintenancePageComponent implements OnInit {
       .subscribe();
   }
 
+  protected openTicketAttachment(att: TicketAttachmentResponse): void {
+    this.openingAttachmentId.set(att.id);
+    this.maintenanceService
+      .openAttachment(att.id)
+      .pipe(finalize(() => this.openingAttachmentId.set(null)))
+      .subscribe({
+        error: (err: unknown) => {
+          const problem = parseProblemDetail(err);
+          this.messageService.add({
+            severity: 'error',
+            summary: problem.title,
+            detail: problem.detail,
+          });
+        },
+      });
+  }
+
   protected isEditable(status: TicketStatus): boolean {
     return status === 'OPEN' || status === 'IN_PROGRESS';
+  }
+
+  private loadTicketAttachments(ticketId: string): void {
+    this.loadingTicketAttachments.set(true);
+    this.ticketAttachmentsError.set(null);
+    this.maintenanceService
+      .listTicketAttachments(ticketId)
+      .pipe(
+        finalize(() => {
+          if (this.selectedTicketId() === ticketId) {
+            this.loadingTicketAttachments.set(false);
+          }
+        })
+      )
+      .subscribe({
+        next: (res) => {
+          if (this.selectedTicketId() === ticketId) {
+            this.ticketAttachments.set(res.data);
+          }
+        },
+        error: (err: unknown) => {
+          if (this.selectedTicketId() === ticketId) {
+            this.ticketAttachments.set([]);
+            this.ticketAttachmentsError.set(parseProblemDetail(err).detail);
+          }
+        },
+      });
   }
 
   private loadUnitPhotos(unitId: string): void {

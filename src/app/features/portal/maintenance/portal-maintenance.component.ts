@@ -35,6 +35,8 @@ import { KmEmptyStateComponent } from '../../../shared/components/empty-state/km
 import { KmStatusPillComponent } from '../../../shared/components/status-pill/km-status-pill.component';
 import { PortalService } from '../portal.service';
 
+export const MAX_PORTAL_TICKET_ATTACHMENTS = 10;
+
 interface PriorityOption {
   label: string;
   value: TicketPriority;
@@ -98,6 +100,7 @@ export class PortalMaintenanceComponent implements OnInit {
   protected readonly pendingFileError = signal<string | null>(null);
 
   protected readonly allowedAccept = ALLOWED_ATTACHMENT_ACCEPT;
+  protected readonly maxAttachments = MAX_PORTAL_TICKET_ATTACHMENTS;
   protected readonly formatFileSize = formatFileSize;
 
   protected readonly priorityOptions: PriorityOption[] = [
@@ -130,6 +133,24 @@ export class PortalMaintenanceComponent implements OnInit {
     }
     return this.tickets().find((t) => t.id === id) ?? null;
   });
+
+  protected readonly isSelectedTicketClosed = computed(() => {
+    const status = this.selectedTicket()?.status;
+    return status === 'COMPLETED' || status === 'CANCELED';
+  });
+
+  protected readonly attachmentCount = computed(() => this.attachments().length);
+
+  protected readonly isAttachmentLimitReached = computed(
+    () => this.attachmentCount() >= MAX_PORTAL_TICKET_ATTACHMENTS
+  );
+
+  protected readonly canUploadAttachment = computed(
+    () =>
+      !this.isSelectedTicketClosed() &&
+      !this.isAttachmentLimitReached() &&
+      !this.uploadingAttachment()
+  );
 
   protected readonly timelineSteps = computed<TimelineStep[]>(() => {
     const ticket = this.selectedTicket();
@@ -321,6 +342,16 @@ export class PortalMaintenanceComponent implements OnInit {
       return;
     }
 
+    if (ticket.status === 'COMPLETED' || ticket.status === 'CANCELED') {
+      this.uploadError.set('Este chamado está encerrado e não aceita novos anexos.');
+      return;
+    }
+
+    if (this.attachments().length >= MAX_PORTAL_TICKET_ATTACHMENTS) {
+      this.uploadError.set('Limite máximo de 10 anexos por chamado atingido.');
+      return;
+    }
+
     const validationError = validateAttachmentFile(file);
     if (validationError) {
       this.uploadError.set(validationError);
@@ -349,9 +380,32 @@ export class PortalMaintenanceComponent implements OnInit {
           }
         },
         error: (err: unknown) => {
-          this.uploadError.set(parseProblemDetail(err).detail);
+          const problem = parseProblemDetail(err);
+          this.uploadError.set(this.resolveAttachmentUploadError(problem));
+          if (problem.status === 409) {
+            this.loadAttachments(ticket.id);
+          }
         },
       });
+  }
+
+  private resolveAttachmentUploadError(problem: ParsedProblemDetail): string {
+    switch (problem.status) {
+      case 413:
+        return 'O arquivo excede o tamanho máximo permitido (5 MB).';
+      case 429:
+        return 'Limite de envios de anexos atingido (máximo de 20 por hora). Aguarde antes de tentar novamente.';
+      case 422:
+        return (
+          problem.fieldErrors[0]?.message ??
+          problem.detail ??
+          'Tipo de arquivo não suportado. Envie JPG, PNG, WebP ou PDF.'
+        );
+      case 409:
+        return problem.detail;
+      default:
+        return problem.detail;
+    }
   }
 
   protected openAttachment(attachment: PortalAttachmentResponse): void {

@@ -247,6 +247,12 @@
   gap: 0.5rem;
 }
 
+.km-ticket-attachments__title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .km-upload-btn {
   display: inline-flex;
   align-items: center;
@@ -261,9 +267,39 @@
   font-weight: 600;
   cursor: pointer;
 
-  &:hover {
+  &:hover:not(.km-upload-btn--disabled) {
     background: var(--km-bg-subtle);
   }
+}
+
+.km-upload-btn--disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.km-attachment-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--km-text-muted);
+}
+
+.km-attachment-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--km-radius-md);
+  border: 1px solid var(--km-border-subtle);
+  background: var(--km-bg-canvas);
+  color: var(--km-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.km-attachment-notice--warn {
+  border-color: var(--km-status-warning-border);
+  background: var(--km-status-warning-bg);
+  color: var(--km-status-warning-text);
 }
 
 .km-upload-btn--full {

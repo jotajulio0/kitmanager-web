@@ -70,7 +70,12 @@
             </div>
             <span class="km-ticket-card__loc">{{ getLocationLabel(ticket) }}</span>
             <div class="km-ticket-card__bottom">
-              <km-status-pill [status]="ticket.status" />
+              <div class="km-ticket-card__pills">
+                <km-status-pill [status]="ticket.status" />
+                @if (ticket.opened_by_tenant_id) {
+                  <km-status-pill label="Portal" tone="info" icon="pi pi-user" />
+                }
+              </div>
               <span class="km-ticket-card__date km-numeric">
                 {{ ticket.created_at | date: 'dd/MM/yyyy' }}
               </span>
@@ -109,6 +114,13 @@
           <div class="km-detail-badges">
             <km-status-pill [status]="ticket.status" />
             <km-status-pill [status]="ticket.priority" />
+            @if (ticket.opened_by_tenant_id) {
+              <km-status-pill
+                label="Aberto pelo inquilino (Portal)"
+                tone="info"
+                icon="pi pi-user"
+              />
+            }
           </div>
           <h2 class="km-page-title">{{ ticket.title }}</h2>
           <p class="km-page-subtitle">
@@ -190,6 +202,72 @@
             </div>
           }
         </div>
+      </article>
+
+      <!-- Ticket Attachments (including tenant-uploaded photos/PDFs) -->
+      <article class="km-card km-photos-card">
+        <div class="km-photos-head">
+          <div>
+            <div class="km-section-title-row">
+              <h3 class="km-section-title">Anexos do Chamado</h3>
+              @if (!loadingTicketAttachments()) {
+                <km-status-pill
+                  [label]="ticketAttachments().length + (ticketAttachments().length === 1 ? ' arquivo' : ' arquivos')"
+                  tone="neutral"
+                />
+              }
+            </div>
+            <p class="km-page-subtitle">
+              Fotos e documentos enviados neste chamado (incluindo anexos enviados pelo inquilino via Portal).
+            </p>
+          </div>
+        </div>
+
+        @if (ticketAttachmentsError(); as err) {
+          <small class="km-upload-error" role="alert">{{ err }}</small>
+        }
+
+        @if (loadingTicketAttachments()) {
+          <p-skeleton width="100%" height="3rem" />
+        } @else if (ticketAttachments().length === 0) {
+          <p class="km-pane-empty">Nenhum anexo enviado para este chamado.</p>
+        } @else {
+          <ul class="km-attachment-list">
+            @for (att of ticketAttachments(); track att.id) {
+              <li class="km-attachment-item">
+                <div class="km-attachment-row-main">
+                  <i
+                    class="km-attachment-icon"
+                    [class]="att.content_type.startsWith('image/') ? 'pi pi-image' : 'pi pi-file-pdf'"
+                    aria-hidden="true"
+                  ></i>
+                  <div class="km-attachment-info">
+                    <div class="km-attachment-name-row">
+                      <strong>{{ att.file_name }}</strong>
+                      @if (att.uploaded_by_tenant_id) {
+                        <km-status-pill label="Enviado pelo inquilino" tone="info" />
+                      }
+                    </div>
+                    <span class="km-attachment-meta km-numeric">
+                      {{ formatFileSize(att.size_bytes) }} ·
+                      {{ att.created_at | date: 'dd/MM/yyyy HH:mm' }}
+                    </span>
+                  </div>
+                </div>
+                <p-button
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  icon="pi pi-external-link"
+                  label="Visualizar"
+                  [loading]="openingAttachmentId() === att.id"
+                  (onClick)="openTicketAttachment(att)"
+                />
+              </li>
+            }
+          </ul>
+        }
       </article>
 
       <!-- Unit Photos / Attachments Section -->

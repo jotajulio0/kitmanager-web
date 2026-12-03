@@ -149,6 +149,13 @@
   gap: 0.5rem;
 }
 
+.km-ticket-card__pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .km-ticket-card__title {
   font-size: 0.875rem;
   color: var(--km-text-primary);
@@ -181,8 +188,16 @@
 
 .km-detail-badges {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
+}
+
+.km-section-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .km-detail-desc {
@@ -283,11 +298,32 @@
   border-radius: var(--km-radius-md);
 }
 
+.km-attachment-row-main {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.km-attachment-icon {
+  font-size: 1.125rem;
+  color: var(--km-text-secondary);
+  flex-shrink: 0;
+}
+
+.km-attachment-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
 .km-attachment-info {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
   font-size: 0.8125rem;
+  min-width: 0;
 }
 
 .km-attachment-meta {

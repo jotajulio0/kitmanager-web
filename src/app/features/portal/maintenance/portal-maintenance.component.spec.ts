@@ -156,4 +156,86 @@ describe('PortalMaintenanceComponent', () => {
     expect(text).not.toContain('Custo');
     expect(text).not.toContain('cost_cents');
   });
+
+  it('disables attachment uploads on COMPLETED or CANCELED tickets', () => {
+    const completedTicket: PortalTicketResponse = {
+      ...SAMPLE_TICKET,
+      id: 'tk-done',
+      status: 'COMPLETED',
+    };
+
+    const fixture = TestBed.createComponent(PortalMaintenanceComponent);
+    fixture.detectChanges();
+
+    httpTesting
+      .expectOne((r) => r.url === '/api/v1/portal/tickets')
+      .flush({ data: [completedTicket], limit: 50, offset: 0 });
+    httpTesting.expectOne('/api/v1/portal/leases').flush({ data: [ACTIVE_LEASE] });
+    httpTesting.expectOne('/api/v1/portal/tickets/tk-done/attachments').flush({ data: [] });
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('0 / 10');
+    expect(text).toContain('Este chamado está encerrado e não aceita novos anexos.');
+    expect(text).not.toContain('Anexar foto / PDF');
+  });
+
+  it('shows X / 10 counter, blocks uploads once 10 attachments exist, and maps 413/429 backend errors to pt-BR', () => {
+    const fixture = TestBed.createComponent(PortalMaintenanceComponent);
+    fixture.detectChanges();
+
+    httpTesting
+      .expectOne((r) => r.url === '/api/v1/portal/tickets')
+      .flush({ data: [SAMPLE_TICKET], limit: 50, offset: 0 });
+    httpTesting.expectOne('/api/v1/portal/leases').flush({ data: [ACTIVE_LEASE] });
+
+    const tenAttachments = Array.from({ length: 10 }, (_, idx) => ({
+      id: `att-${idx + 1}`,
+      ticket_id: 'tk-1',
+      category: 'OTHER' as const,
+      file_name: `foto-${idx + 1}.jpg`,
+      content_type: 'image/jpeg',
+      size_bytes: 1024,
+      created_at: '2026-12-01T10:00:00Z',
+    }));
+    httpTesting.expectOne('/api/v1/portal/tickets/tk-1/attachments').flush({ data: tenAttachments });
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('10 / 10');
+    expect(text).toContain('Limite máximo de 10 anexos atingido para este chamado.');
+
+    const cmp = fixture.componentInstance as unknown as {
+      canUploadAttachment: () => boolean;
+      uploadError: () => string | null;
+      attachments: { set: (v: unknown[]) => void };
+      onDetailAttachmentSelected: (event: Event) => void;
+    };
+    expect(cmp.canUploadAttachment()).toBe(false);
+
+    // Calling upload handler at 10 files must emit zero HTTP requests
+    const validFile = new File(['abc'], 'extra.jpg', { type: 'image/jpeg' });
+    cmp.onDetailAttachmentSelected({
+      target: { files: [validFile], value: 'extra.jpg' },
+    } as unknown as Event);
+    expect(httpTesting.match('/api/v1/portal/tickets/tk-1/attachments').length).toBe(0);
+    expect(cmp.uploadError()).toBe('Limite máximo de 10 anexos por chamado atingido.');
+
+    // Below limit, backend 429 rate-limit response shows pt-BR error
+    cmp.attachments.set([]);
+    cmp.onDetailAttachmentSelected({
+      target: { files: [validFile], value: 'extra.jpg' },
+    } as unknown as Event);
+
+    const postReq = httpTesting.expectOne('/api/v1/portal/tickets/tk-1/attachments');
+    postReq.flush(
+      { title: 'Too Many Requests', status: 429, detail: 'Rate limit exceeded' },
+      { status: 429, statusText: 'Too Many Requests' }
+    );
+    fixture.detectChanges();
+
+    expect(cmp.uploadError()).toBe(
+      'Limite de envios de anexos atingido (máximo de 20 por hora). Aguarde antes de tentar novamente.'
+    );
+  });
 });
