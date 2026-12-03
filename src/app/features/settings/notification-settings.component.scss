@@ -1,0 +1,322 @@
+.km-notif-skeleton,
+.km-notif-error-state,
+.km-notif-grid,
+.km-notif-form,
+.km-notif-section,
+.km-quota-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.km-platform-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--km-radius-lg);
+  border: 1px solid var(--km-status-info-border);
+  background: var(--km-status-info-bg);
+  color: var(--km-status-info-text);
+}
+
+.km-platform-banner__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--km-radius-md);
+  background: rgba(3, 105, 161, 0.1);
+  font-size: 1.125rem;
+  flex-shrink: 0;
+}
+
+.km-platform-banner__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+
+  p {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+}
+
+.km-conflict-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--km-radius-lg);
+  border: 1px solid var(--km-status-warning-border);
+  background: var(--km-status-warning-bg);
+  color: var(--km-status-warning-text);
+}
+
+.km-conflict-banner__content {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex: 1 1 320px;
+
+  i {
+    font-size: 1.125rem;
+    margin-top: 0.15rem;
+    flex-shrink: 0;
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+}
+
+.km-quota-card__head,
+.km-notif-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.km-quota-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.km-quota-card__foot {
+  font-size: 0.8125rem;
+  color: var(--km-text-secondary);
+}
+
+.km-notif-section--dimmed {
+  opacity: 0.72;
+}
+
+.km-toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--km-radius-md);
+  border: 1px solid var(--km-border-subtle);
+  background: var(--km-bg-canvas);
+}
+
+.km-toggle-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.km-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: var(--km-text-primary);
+}
+
+.km-toggle-row--muted {
+  opacity: 0.65;
+}
+
+.km-toggle-row__hint {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--km-text-muted);
+}
+
+.km-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.km-field__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--km-text-primary);
+}
+
+.km-field__hint {
+  font-size: 0.75rem;
+  color: var(--km-text-muted);
+}
+
+.km-field__error {
+  font-size: 0.75rem;
+  color: var(--km-status-danger-text);
+}
+
+.km-phone-input {
+  max-width: 320px;
+}
+
+.km-masked-badge {
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+  background: var(--km-bg-subtle);
+  color: var(--km-text-secondary);
+  font-size: 0.75rem;
+}
+
+.km-milestone-panel {
+  padding: 0.875rem 1rem;
+  border-radius: var(--km-radius-md);
+  border: 1px solid var(--km-border-subtle);
+  background: var(--km-bg-surface);
+}
+
+.km-milestone-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+}
+
+.km-milestone-second-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.km-inline-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  color: var(--km-text-secondary);
+  cursor: pointer;
+}
+
+.km-milestone-disabled-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--km-text-muted);
+}
+
+.km-days-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--km-radius-md);
+  border: 1px solid var(--km-border-subtle);
+  background: var(--km-bg-surface);
+}
+
+.km-notif-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.km-notif-actions__hint {
+  font-size: 0.8125rem;
+  color: var(--km-text-muted);
+  flex: 1 1 280px;
+}
+
+.km-inline-error {
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--km-radius-md);
+  border: 1px solid var(--km-status-danger-border);
+  background: var(--km-status-danger-bg);
+  color: var(--km-status-danger-text);
+  font-size: 0.8125rem;
+}
+
+.km-inline-error__list {
+  margin: 0.45rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.km-test-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.km-test-dialog__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--km-radius-md);
+  border: 1px solid var(--km-border-subtle);
+  background: var(--km-bg-canvas);
+}
+
+.km-test-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+
+  > span {
+    color: var(--km-text-muted);
+  }
+
+  code {
+    font-size: 0.75rem;
+    word-break: break-all;
+  }
+}
+
+.km-preview-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--km-radius-md);
+  border: 1px solid var(--km-status-success-border);
+  background: var(--km-status-success-bg);
+}
+
+.km-preview-box__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--km-status-success-text);
+}
+
+.km-preview-box__text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--km-text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 767px) {
+  .km-milestone-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .km-phone-input {
+    max-width: 100%;
+  }
+}

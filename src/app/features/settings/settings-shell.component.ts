@@ -5,7 +5,17 @@ import { TabsModule } from 'primeng/tabs';
 import { filter, map, startWith } from 'rxjs';
 import { KmPageHeaderComponent } from '../../shared/components/page-header/km-page-header.component';
 
-type SettingsTabValue = 'team' | 'payments';
+type SettingsTabValue = 'team' | 'payments' | 'notifications';
+
+function resolveSettingsTab(url: string): SettingsTabValue {
+  if (url.includes('/settings/notifications')) {
+    return 'notifications';
+  }
+  if (url.includes('/settings/payments')) {
+    return 'payments';
+  }
+  return 'team';
+}
 
 @Component({
   selector: 'km-settings-shell',
@@ -25,7 +35,7 @@ type SettingsTabValue = 'team' | 'payments';
     <div class="km-page">
       <km-page-header
         title="Configurações"
-        subtitle="Gerencie membros da equipe, permissões de acesso e a integração de pagamentos Asaas."
+        subtitle="Gerencie membros da equipe, permissões de acesso, gateway de pagamentos Asaas e notificações automáticas por WhatsApp."
       />
 
       <p-tabs
@@ -46,6 +56,12 @@ type SettingsTabValue = 'team' | 'payments';
               Gateway de Pagamentos (Asaas)
             </span>
           </p-tab>
+          <p-tab value="notifications">
+            <span class="km-tab-label">
+              <i class="pi pi-whatsapp" aria-hidden="true"></i>
+              Notificações (WhatsApp)
+            </span>
+          </p-tab>
         </p-tablist>
       </p-tabs>
 
@@ -60,17 +76,15 @@ export class SettingsShellComponent {
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       startWith(null),
-      map((): SettingsTabValue => (this.router.url.includes('/settings/payments') ? 'payments' : 'team'))
+      map((): SettingsTabValue => resolveSettingsTab(this.router.url))
     ),
     {
-      initialValue: (this.router.url.includes('/settings/payments')
-        ? 'payments'
-        : 'team') as SettingsTabValue,
+      initialValue: resolveSettingsTab(this.router.url),
     }
   );
 
   protected onTabChange(nextValue: string | number | undefined): void {
-    if (nextValue === 'team' || nextValue === 'payments') {
+    if (nextValue === 'team' || nextValue === 'payments' || nextValue === 'notifications') {
       void this.router.navigate(['/settings', nextValue]);
     }
   }

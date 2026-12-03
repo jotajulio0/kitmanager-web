@@ -1,0 +1,582 @@
+@if (loading()) {
+  <div class="km-card km-notif-skeleton">
+    <p-skeleton width="38%" height="1.25rem" />
+    <p-skeleton width="100%" height="3rem" />
+    <p-skeleton width="100%" height="8rem" />
+  </div>
+} @else if (loadError(); as err) {
+  <section class="km-card km-notif-error-state" role="alert">
+    <h2 class="km-section-title">{{ err.title }}</h2>
+    <p class="km-page-subtitle">{{ err.detail }}</p>
+    <div>
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        icon="pi pi-refresh"
+        label="Tentar novamente"
+        (onClick)="loadConfig()"
+      />
+    </div>
+  </section>
+} @else {
+  <div class="km-notif-grid">
+    <!-- Platform-Managed Explainer Banner -->
+    <section class="km-platform-banner" aria-label="Envio gerenciado pela plataforma">
+      <div class="km-platform-banner__icon" aria-hidden="true">
+        <i class="pi pi-whatsapp"></i>
+      </div>
+      <div class="km-platform-banner__copy">
+        <strong>WhatsApp gerenciado pela plataforma KitnetManager (Meta Cloud API)</strong>
+        <p>
+          Você <strong>não precisa conectar um WhatsApp pessoal nem escanear QR Code</strong>. Todas
+          as mensagens são enviadas automaticamente pela infraestrutura oficial do KitnetManager em
+          modelos padronizados em português, sem resposta (<em>no-reply</em>), identificando o nome
+          da sua organização.
+        </p>
+      </div>
+    </section>
+
+    <!-- Asaas Notifications Conflict Banner -->
+    @if (config()?.asaas_notifications_conflict) {
+      <section class="km-conflict-banner" role="alert">
+        <div class="km-conflict-banner__content">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <div>
+            <strong>Atenção: risco de notificações duplicadas aos inquilinos</strong>
+            <p>
+              As notificações nativas do <strong>Asaas</strong> e o WhatsApp automático do
+              <strong>KitnetManager</strong> estão ativados ao mesmo tempo. Desative as
+              notificações nativas no Gateway Asaas para evitar que seus inquilinos recebam alertas
+              em duplicidade.
+            </p>
+          </div>
+        </div>
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          icon="pi pi-arrow-right"
+          label="Configurar Gateway Asaas"
+          [routerLink]="['/settings/payments']"
+        />
+      </section>
+    }
+
+    <!-- Read-Only Monthly Quota Usage Card -->
+    @if (config(); as cfg) {
+      <section class="km-card km-quota-card" aria-label="Consumo mensal de WhatsApp">
+        <div class="km-quota-card__head">
+          <div>
+            <h2 class="km-section-title">Consumo Mensal de Mensagens WhatsApp</h2>
+            <p class="km-page-subtitle">
+              Cota mensal gerenciada pela plataforma (somente leitura).
+              @if (cfg.is_default) {
+                <span>Usando configuração padrão inicial.</span>
+              } @else if (cfg.updated_at) {
+                <span class="km-numeric">
+                  Última atualização em {{ cfg.updated_at | date: 'dd/MM/yyyy HH:mm' }}.
+                </span>
+              }
+            </p>
+          </div>
+
+          <div class="km-quota-card__badges">
+            <km-status-pill
+              class="km-numeric"
+              [label]="cfg.monthly_whatsapp_sent + ' / ' + cfg.monthly_whatsapp_quota + ' enviadas'"
+              [tone]="quotaTone()"
+            />
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-history"
+              label="Ver histórico de envios"
+              [routerLink]="['/notifications']"
+            />
+          </div>
+        </div>
+
+        <p-progressbar [value]="quotaPercent()" [showValue]="true" />
+
+        <div class="km-quota-card__foot km-numeric">
+          <span>
+            @if (quotaRemaining() === 0) {
+              Limite mensal atingido. Novos envios serão retomados na virada do ciclo mensal.
+            } @else {
+              Restam <strong>{{ quotaRemaining() }}</strong> mensagens disponíveis neste mês.
+            }
+          </span>
+        </div>
+      </section>
+    }
+
+    <!-- Configuration Form -->
+    <form class="km-notif-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      @if (serverError(); as error) {
+        <div class="km-inline-error" role="alert">
+          <strong>{{ error.title }}</strong> — {{ error.detail }}
+          @if (error.fieldErrors.length > 0) {
+            <ul class="km-inline-error__list">
+              @for (fe of error.fieldErrors; track fe.field + fe.message) {
+                <li>{{ fe.message }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+
+      @if (testError(); as tErr) {
+        <div class="km-inline-error" role="alert">
+          <strong>{{ tErr.title }}</strong> — {{ tErr.detail }}
+        </div>
+      }
+
+      <!-- Master Switch & Admin Phone Card -->
+      <section class="km-card km-notif-section">
+        <header class="km-notif-section__head">
+          <div>
+            <h2 class="km-section-title">Ativação e WhatsApp do Administrador</h2>
+            <p class="km-page-subtitle">
+              Defina se a organização envia avisos automáticos e o número que receberá os alertas
+              administrativos.
+            </p>
+          </div>
+          <km-status-pill
+            [label]="form.controls.whatsapp_enabled.value ? 'Ativo' : 'Pausado'"
+            [tone]="form.controls.whatsapp_enabled.value ? 'success' : 'neutral'"
+          />
+        </header>
+
+        <div class="km-toggle-list">
+          <label class="km-toggle-row" for="notif-master-enabled">
+            <div>
+              <strong>Ativar notificações automáticas por WhatsApp</strong>
+              <span class="km-toggle-row__hint">
+                Chave geral para todos os disparos automáticos a inquilinos e administradores.
+              </span>
+            </div>
+            <p-toggleswitch inputId="notif-master-enabled" formControlName="whatsapp_enabled" />
+          </label>
+
+          <label
+            class="km-toggle-row"
+            [class.km-toggle-row--muted]="!form.controls.whatsapp_enabled.value"
+            for="notif-admin-enabled"
+          >
+            <div>
+              <strong>Ativar alertas administrativos para o proprietário</strong>
+              <span class="km-toggle-row__hint">
+                Receba avisos de pagamentos confirmados, inadimplência, reajustes e vencimentos de
+                contrato.
+              </span>
+            </div>
+            <p-toggleswitch
+              inputId="notif-admin-enabled"
+              formControlName="admin_whatsapp_enabled"
+            />
+          </label>
+        </div>
+
+        <div class="km-field">
+          <label class="km-field__label" for="notif-admin-phone">
+            Número de WhatsApp do Administrador
+            @if (form.controls.whatsapp_enabled.value && form.controls.admin_whatsapp_enabled.value) {
+              <span>*</span>
+            }
+            @if (config()?.admin_whatsapp_phone_masked; as masked) {
+              <span class="km-masked-badge km-numeric">Salvo: {{ masked }}</span>
+            }
+          </label>
+          <input
+            id="notif-admin-phone"
+            pInputText
+            type="tel"
+            inputmode="tel"
+            class="km-numeric km-phone-input"
+            placeholder="(11) 98765-4321"
+            formControlName="admin_whatsapp_phone"
+            (blur)="formatAdminPhone()"
+          />
+          <small class="km-field__hint">
+            Informe um número brasileiro com DDD (ex.: (11) 98765-4321). Usado para alertas do
+            proprietário e envio de teste.
+          </small>
+          @if (getAdminPhoneError(); as phoneErr) {
+            <small class="km-field__error" role="alert">{{ phoneErr }}</small>
+          }
+        </div>
+      </section>
+
+      <!-- Tenant Events Card -->
+      <section
+        class="km-card km-notif-section"
+        [class.km-notif-section--dimmed]="!form.controls.whatsapp_enabled.value"
+      >
+        <header class="km-notif-section__head">
+          <div>
+            <h2 class="km-section-title">Notificações para Inquilinos</h2>
+            <p class="km-page-subtitle">
+              Enviadas apenas para inquilinos com consentimento (opt-in) ativo e telefone cadastrado.
+            </p>
+          </div>
+          <km-status-pill label="Inquilinos" tone="info" />
+        </header>
+
+        <div class="km-toggle-list">
+          <label class="km-toggle-row" for="notif-invoice-issued">
+            <div>
+              <strong>Fatura emitida</strong>
+              <span class="km-toggle-row__hint">
+                Notifica o inquilino quando uma nova fatura mensal é gerada com valor e vencimento.
+              </span>
+            </div>
+            <p-toggleswitch
+              inputId="notif-invoice-issued"
+              formControlName="notify_invoice_issued"
+            />
+          </label>
+
+          <div class="km-toggle-group">
+            <label class="km-toggle-row" for="notif-due-reminder">
+              <div>
+                <strong>Lembretes de vencimento (até 2 marcos)</strong>
+                <span class="km-toggle-row__hint">
+                  Lembra o inquilino antes da data de vencimento da fatura em aberto.
+                </span>
+              </div>
+              <p-toggleswitch
+                inputId="notif-due-reminder"
+                formControlName="notify_invoice_due_reminder"
+              />
+            </label>
+
+            @if (form.controls.notify_invoice_due_reminder.value) {
+              <div class="km-milestone-panel">
+                <div class="km-milestone-grid">
+                  <div class="km-field">
+                    <label class="km-field__label" for="notif-first-days">
+                      1º lembrete (dias antes do vencimento) *
+                    </label>
+                    <p-inputnumber
+                      inputId="notif-first-days"
+                      formControlName="due_reminder_first_days"
+                      [min]="1"
+                      [max]="28"
+                      [useGrouping]="false"
+                      [showButtons]="true"
+                      suffix=" dias"
+                      [fluid]="true"
+                    />
+                    @if (
+                      form.controls.due_reminder_first_days.invalid &&
+                      (form.controls.due_reminder_first_days.touched ||
+                        form.controls.due_reminder_first_days.dirty)
+                    ) {
+                      <small class="km-field__error">Informe entre 1 e 28 dias.</small>
+                    } @else if (getServerFieldError('due_reminder_first_days'); as errMsg) {
+                      <small class="km-field__error">{{ errMsg }}</small>
+                    }
+                  </div>
+
+                  <div class="km-field">
+                    <div class="km-milestone-second-head">
+                      <label class="km-field__label" for="notif-second-days">
+                        2º lembrete (opcional)
+                      </label>
+                      <label class="km-inline-switch" for="notif-second-toggle">
+                        <span>{{ form.controls.enable_second_due_reminder.value ? 'Ativo' : 'Desativado' }}</span>
+                        <p-toggleswitch
+                          inputId="notif-second-toggle"
+                          formControlName="enable_second_due_reminder"
+                          (onChange)="onSecondReminderToggle($event.checked)"
+                        />
+                      </label>
+                    </div>
+
+                    @if (form.controls.enable_second_due_reminder.value) {
+                      <p-inputnumber
+                        inputId="notif-second-days"
+                        formControlName="due_reminder_second_days"
+                        [min]="0"
+                        [max]="27"
+                        [useGrouping]="false"
+                        [showButtons]="true"
+                        suffix=" dias"
+                        [fluid]="true"
+                      />
+                      <small class="km-field__hint">
+                        Use 0 para lembrar no próprio dia do vencimento. Deve ser menor que o 1º
+                        lembrete.
+                      </small>
+                      @if (getSecondReminderError(); as secondErr) {
+                        <small class="km-field__error" role="alert">{{ secondErr }}</small>
+                      }
+                    } @else {
+                      <p class="km-milestone-disabled-note">
+                        Segundo lembrete desativado — será enviado apenas o 1º lembrete.
+                      </p>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+          <label class="km-toggle-row" for="notif-paid-tenant">
+            <div>
+              <strong>Confirmação de pagamento</strong>
+              <span class="km-toggle-row__hint">
+                Envia confirmação imediata ao inquilino quando a fatura é marcada como paga.
+              </span>
+            </div>
+            <p-toggleswitch
+              inputId="notif-paid-tenant"
+              formControlName="notify_payment_confirmed_tenant"
+            />
+          </label>
+
+          <label class="km-toggle-row" for="notif-overdue-tenant">
+            <div>
+              <strong>Aviso de fatura em atraso</strong>
+              <span class="km-toggle-row__hint">
+                Comunica o inquilino quando uma fatura passa da data de vencimento sem pagamento.
+              </span>
+            </div>
+            <p-toggleswitch
+              inputId="notif-overdue-tenant"
+              formControlName="notify_invoice_overdue_tenant"
+            />
+          </label>
+        </div>
+      </section>
+
+      <!-- Owner / Admin Events Card -->
+      <section
+        class="km-card km-notif-section"
+        [class.km-notif-section--dimmed]="
+          !form.controls.whatsapp_enabled.value || !form.controls.admin_whatsapp_enabled.value
+        "
+      >
+        <header class="km-notif-section__head">
+          <div>
+            <h2 class="km-section-title">Alertas para o Proprietário / Administrador</h2>
+            <p class="km-page-subtitle">
+              Disparados exclusivamente para o WhatsApp administrativo configurado acima.
+            </p>
+          </div>
+          <km-status-pill label="Administrador" tone="neutral" />
+        </header>
+
+        <div class="km-toggle-list">
+          <label class="km-toggle-row" for="notif-paid-owner">
+            <div>
+              <strong>Pagamento confirmado</strong>
+              <span class="km-toggle-row__hint">
+                Avisa o administrador sempre que um pagamento de fatura for confirmado.
+              </span>
+            </div>
+            <p-toggleswitch
+              inputId="notif-paid-owner"
+              formControlName="notify_payment_confirmed_owner"
+            />
+          </label>
+
+          <label class="km-toggle-row" for="notif-overdue-owner">
+            <div>
+              <strong>Inadimplência / fatura em atraso</strong>
+              <span class="km-toggle-row__hint">
+                Alerta o administrador quando uma fatura entra em atraso.
+              </span>
+            </div>
+            <p-toggleswitch
+              inputId="notif-overdue-owner"
+              formControlName="notify_invoice_overdue_owner"
+            />
+          </label>
+
+          <div class="km-toggle-group">
+            <label class="km-toggle-row" for="notif-readjustment-owner">
+              <div>
+                <strong>Alerta de reajuste de contrato</strong>
+                <span class="km-toggle-row__hint">
+                  Avisa com antecedência quando um contrato se aproxima da data-base de reajuste.
+                </span>
+              </div>
+              <p-toggleswitch
+                inputId="notif-readjustment-owner"
+                formControlName="notify_lease_readjustment_owner"
+              />
+            </label>
+
+            @if (form.controls.notify_lease_readjustment_owner.value) {
+              <div class="km-days-inline">
+                <label class="km-field__label" for="notif-readjustment-days">
+                  Antecedência (1 a 90 dias):
+                </label>
+                <p-inputnumber
+                  inputId="notif-readjustment-days"
+                  formControlName="lease_readjustment_days_before"
+                  [min]="1"
+                  [max]="90"
+                  [useGrouping]="false"
+                  [showButtons]="true"
+                  suffix=" dias"
+                />
+                @if (
+                  form.controls.lease_readjustment_days_before.invalid &&
+                  (form.controls.lease_readjustment_days_before.touched ||
+                    form.controls.lease_readjustment_days_before.dirty)
+                ) {
+                  <small class="km-field__error">Informe entre 1 e 90 dias.</small>
+                } @else if (getServerFieldError('lease_readjustment_days_before'); as errMsg) {
+                  <small class="km-field__error">{{ errMsg }}</small>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="km-toggle-group">
+            <label class="km-toggle-row" for="notif-expiring-owner">
+              <div>
+                <strong>Alerta de contrato próximo do vencimento</strong>
+                <span class="km-toggle-row__hint">
+                  Notifica o administrador antes do término da vigência de um contrato ativo.
+                </span>
+              </div>
+              <p-toggleswitch
+                inputId="notif-expiring-owner"
+                formControlName="notify_lease_expiring_owner"
+              />
+            </label>
+
+            @if (form.controls.notify_lease_expiring_owner.value) {
+              <div class="km-days-inline">
+                <label class="km-field__label" for="notif-expiring-days">
+                  Antecedência (1 a 90 dias):
+                </label>
+                <p-inputnumber
+                  inputId="notif-expiring-days"
+                  formControlName="lease_expiring_days_before"
+                  [min]="1"
+                  [max]="90"
+                  [useGrouping]="false"
+                  [showButtons]="true"
+                  suffix=" dias"
+                />
+                @if (
+                  form.controls.lease_expiring_days_before.invalid &&
+                  (form.controls.lease_expiring_days_before.touched ||
+                    form.controls.lease_expiring_days_before.dirty)
+                ) {
+                  <small class="km-field__error">Informe entre 1 e 90 dias.</small>
+                } @else if (getServerFieldError('lease_expiring_days_before'); as errMsg) {
+                  <small class="km-field__error">{{ errMsg }}</small>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- Actions Bar -->
+      <section class="km-card km-notif-actions">
+        <div class="km-notif-actions__hint">
+          @if (form.dirty) {
+            <span>Há alterações não salvas. Salve antes de enviar um WhatsApp de teste.</span>
+          } @else if (!canSendTest()) {
+            <span>
+              Ative o WhatsApp, habilite alertas administrativos e salve um número válido para
+              testar o envio.
+            </span>
+          } @else {
+            <span>
+              O envio de teste consome 1 mensagem da cota mensal e é enviado para o número salvo do
+              administrador.
+            </span>
+          }
+        </div>
+
+        <div class="km-actions-row">
+          <p-button
+            type="button"
+            severity="secondary"
+            [outlined]="true"
+            icon="pi pi-send"
+            label="Enviar WhatsApp de Teste"
+            [loading]="testing()"
+            [disabled]="!canSendTest() || form.dirty"
+            (onClick)="sendTestNotification()"
+          />
+          <p-button
+            type="submit"
+            icon="pi pi-check"
+            label="Salvar configurações"
+            [loading]="saving()"
+            [disabled]="saving()"
+          />
+        </div>
+      </section>
+    </form>
+  </div>
+}
+
+<!-- Test WhatsApp Preview Dialog -->
+<p-dialog
+  [visible]="testDialogVisible()"
+  (visibleChange)="testDialogVisible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  header="Mensagem de Teste Enviada"
+  [style]="{ width: '520px', maxWidth: '95vw' }"
+>
+  @if (testResult(); as result) {
+    <div class="km-test-dialog">
+      <div class="km-test-dialog__meta">
+        <div class="km-test-meta-row">
+          <span>Destinatário</span>
+          <strong class="km-numeric">{{ result.recipient_masked }}</strong>
+        </div>
+        <div class="km-test-meta-row">
+          <span>Status</span>
+          <km-status-pill
+            [label]="notificationDeliveryStatusMeta(result.status).label"
+            [tone]="notificationDeliveryStatusMeta(result.status).tone"
+          />
+        </div>
+        <div class="km-test-meta-row">
+          <span>Modelo (Template)</span>
+          <code>{{ result.template_name }}</code>
+        </div>
+        @if (result.provider_message_id) {
+          <div class="km-test-meta-row">
+            <span>ID do Provedor</span>
+            <code class="km-numeric">{{ result.provider_message_id }}</code>
+          </div>
+        }
+      </div>
+
+      <div class="km-preview-box">
+        <span class="km-preview-box__label">Prévia enviada</span>
+        <p class="km-preview-box__text">{{ result.preview }}</p>
+      </div>
+
+      <div class="km-actions-row">
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          label="Ver histórico"
+          icon="pi pi-history"
+          [routerLink]="['/notifications']"
+          (onClick)="testDialogVisible.set(false)"
+        />
+        <p-button type="button" label="Fechar" (onClick)="testDialogVisible.set(false)" />
+      </div>
+    </div>
+  }
+</p-dialog>
