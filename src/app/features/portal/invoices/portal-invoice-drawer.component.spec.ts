@@ -112,6 +112,7 @@ describe('PortalInvoiceDrawerComponent', () => {
       phone: '11987654321',
       organization_name: orgName,
       must_change_password: false,
+      whatsapp_notifications_enabled: true,
     });
   }
 

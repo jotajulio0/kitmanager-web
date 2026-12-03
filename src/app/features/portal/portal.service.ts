@@ -18,12 +18,14 @@ import {
   PortalChargeDetail,
   PortalInvoiceResponse,
   PortalLeaseResponse,
+  PortalPreferencesResponse,
   PortalPresignedURLResponse,
   PortalProfileResponse,
   PortalSummaryResponse,
   PortalTicketResponse,
   ReadjustmentIndex,
   TicketStatus,
+  UpdatePortalPreferencesRequest,
 } from '../../core/api/api-types';
 import { SKIP_ERROR_TOAST } from '../../core/api/http-context.tokens';
 
@@ -119,6 +121,17 @@ export class PortalService {
 
   getMe(): Observable<PortalProfileResponse> {
     return this.api.get<PortalProfileResponse>('/portal/me');
+  }
+
+  updatePreferences(
+    payload: UpdatePortalPreferencesRequest
+  ): Observable<PortalPreferencesResponse> {
+    const strictPayload: UpdatePortalPreferencesRequest = {
+      whatsapp_notifications_enabled: Boolean(payload.whatsapp_notifications_enabled),
+    };
+    return this.api.patch<PortalPreferencesResponse>('/portal/preferences', strictPayload, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
   }
 
   getSummary(): Observable<PortalSummaryResponse> {

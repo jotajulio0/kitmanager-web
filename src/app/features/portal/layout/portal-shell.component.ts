@@ -58,6 +58,11 @@ export class PortalShellComponent implements OnInit {
     },
     { separator: true },
     {
+      label: 'Notificações WhatsApp',
+      icon: 'pi pi-whatsapp',
+      command: () => this.goToNotificationsPreferences(),
+    },
+    {
       label: 'Alterar senha',
       icon: 'pi pi-key',
       command: () => {
@@ -72,7 +77,8 @@ export class PortalShellComponent implements OnInit {
   ]);
 
   ngOnInit(): void {
-    if (!this.portalAuthStore.tenantProfile()?.organizationName) {
+    const profile = this.portalAuthStore.tenantProfile();
+    if (!profile?.organizationName || profile.whatsappNotificationsEnabled === null) {
       this.portalAuthStore.loadProfile().subscribe();
     }
   }
@@ -83,6 +89,15 @@ export class PortalShellComponent implements OnInit {
 
   protected closeMobileDrawer(): void {
     this.mobileDrawerVisible.set(false);
+  }
+
+  protected goToNotificationsPreferences(): void {
+    this.closeMobileDrawer();
+    void this.router.navigate(['/portal/home'], { fragment: 'notificacoes' }).then(() => {
+      if (typeof document !== 'undefined') {
+        document.getElementById('notificacoes')?.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
   }
 
   protected goToChangePassword(): void {

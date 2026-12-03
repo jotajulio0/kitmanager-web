@@ -121,6 +121,7 @@ describe('PortalHomeComponent', () => {
       phone: '11987654321',
       organization_name: 'Imobiliária Central',
       must_change_password: false,
+      whatsapp_notifications_enabled: true,
     });
     fixture.detectChanges();
 
@@ -132,6 +133,7 @@ describe('PortalHomeComponent', () => {
     expect(text).toContain('Pagar agora / 2ª Via');
     expect(text).toContain('1.381,50');
     expect(text).toContain('1.350,00');
+    expect(text).toContain('Notificações por WhatsApp');
   });
 
   it('renders calm all-clear banner when there are no pending or overdue invoices', () => {
@@ -157,6 +159,7 @@ describe('PortalHomeComponent', () => {
       phone: '11987654321',
       organization_name: 'Imobiliária Central',
       must_change_password: false,
+      whatsapp_notifications_enabled: false,
     });
     fixture.detectChanges();
 

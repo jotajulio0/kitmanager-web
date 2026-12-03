@@ -21,6 +21,7 @@ export interface PortalTenantProfile {
   cpfMasked: string;
   phone: string;
   mustChangePassword: boolean;
+  whatsappNotificationsEnabled: boolean | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -124,6 +125,12 @@ export class PortalAuthStore {
     );
   }
 
+  setWhatsappNotificationsEnabled(enabled: boolean): void {
+    this._tenantProfile.update((current) =>
+      current ? { ...current, whatsappNotificationsEnabled: enabled } : current
+    );
+  }
+
   logout(): Observable<void> {
     return this.api
       .post<void>('/portal/auth/logout', null, {
@@ -178,6 +185,9 @@ export class PortalAuthStore {
       cpfMasked: sameAccount ? (previous?.cpfMasked ?? '') : '',
       phone: sameAccount ? (previous?.phone ?? '') : '',
       mustChangePassword: response.must_change_password,
+      whatsappNotificationsEnabled: sameAccount
+        ? (previous?.whatsappNotificationsEnabled ?? null)
+        : null,
     });
     this._initialized.set(true);
   }
@@ -194,6 +204,7 @@ export class PortalAuthStore {
       cpfMasked: profile.cpf_masked,
       phone: profile.phone,
       mustChangePassword: profile.must_change_password,
+      whatsappNotificationsEnabled: profile.whatsapp_notifications_enabled,
     });
   }
 }

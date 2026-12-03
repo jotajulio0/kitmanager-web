@@ -20,6 +20,7 @@ import { KmStatusPillComponent } from '../../../shared/components/status-pill/km
 import { CentsToBrlPipe } from '../../../shared/pipes/cents-to-brl.pipe';
 import { PortalInvoiceDrawerComponent } from '../invoices/portal-invoice-drawer.component';
 import { PortalService, formatPortalPropertyAddress } from '../portal.service';
+import { PortalPreferencesCardComponent } from './portal-preferences-card.component';
 
 @Component({
   selector: 'km-portal-home',
@@ -31,6 +32,7 @@ import { PortalService, formatPortalPropertyAddress } from '../portal.service';
     CentsToBrlPipe,
     KmStatusPillComponent,
     PortalInvoiceDrawerComponent,
+    PortalPreferencesCardComponent,
   ],
   templateUrl: './portal-home.component.html',
   styleUrl: './portal-home.component.scss',
@@ -96,9 +98,11 @@ export class PortalHomeComponent implements OnInit {
       paid: this.portalService
         .listInvoices({ status: 'PAID', limit: 100, offset: 0 })
         .pipe(catchError(() => of({ data: [], limit: 100, offset: 0 }))),
-      profile: this.portalAuthStore.tenantProfile()?.organizationName
-        ? of(null)
-        : this.portalAuthStore.loadProfile(),
+      profile:
+        this.portalAuthStore.tenantProfile()?.organizationName &&
+        this.portalAuthStore.tenantProfile()?.whatsappNotificationsEnabled !== null
+          ? of(null)
+          : this.portalAuthStore.loadProfile(),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
