@@ -1,0 +1,351 @@
+<div class="km-page">
+  <km-page-header
+    title="Histórico de Notificações"
+    subtitle="Auditoria de envios automáticos de WhatsApp com números mascarados conforme a LGPD."
+  >
+    <p-button
+      type="button"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      icon="pi pi-refresh"
+      label="Atualizar"
+      [loading]="loading()"
+      (onClick)="loadDeliveries()"
+    />
+    <ng-container *kmHasRole="['ADMIN']">
+      <p-button
+        type="button"
+        size="small"
+        icon="pi pi-cog"
+        label="Configurar WhatsApp"
+        [routerLink]="['/settings/notifications']"
+      />
+    </ng-container>
+  </km-page-header>
+
+  <!-- Filter Bar -->
+  <section class="km-card km-filters-bar" aria-label="Filtros do histórico de notificações">
+    <div class="km-filters-grid">
+      <div class="km-filter-item">
+        <label class="km-filter-label" for="notif-filter-status">Status</label>
+        <p-select
+          inputId="notif-filter-status"
+          [ngModel]="statusFilter()"
+          (ngModelChange)="onStatusFilterChange($event)"
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Todos os status"
+          [showClear]="true"
+          [fluid]="true"
+          appendTo="body"
+        />
+      </div>
+
+      <div class="km-filter-item">
+        <label class="km-filter-label" for="notif-filter-event">Tipo de evento</label>
+        <p-select
+          inputId="notif-filter-event"
+          [ngModel]="eventTypeFilter()"
+          (ngModelChange)="onEventTypeFilterChange($event)"
+          [options]="eventTypeOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Todos os eventos"
+          [showClear]="true"
+          [fluid]="true"
+          appendTo="body"
+        />
+      </div>
+
+      <div class="km-filter-item">
+        <span class="km-filter-label">Destinatário</span>
+        <p-selectbutton
+          [ngModel]="recipientTypeFilter()"
+          (ngModelChange)="onRecipientFilterChange($event)"
+          [options]="recipientOptions"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+        />
+      </div>
+    </div>
+
+    @if (hasActiveFilters()) {
+      <div class="km-filters-actions">
+        <p-button
+          type="button"
+          severity="secondary"
+          [text]="true"
+          size="small"
+          icon="pi pi-filter-slash"
+          label="Limpar filtros"
+          (onClick)="clearFilters()"
+        />
+      </div>
+    }
+  </section>
+
+  <!-- Error State -->
+  @if (loadError(); as error) {
+    <section class="km-card km-error-box" role="alert">
+      <div>
+        <strong>{{ error.title }}</strong>
+        <p>{{ error.detail }}</p>
+      </div>
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-refresh"
+        label="Tentar novamente"
+        (onClick)="loadDeliveries()"
+      />
+    </section>
+  }
+
+  <!-- Table / Loading / Empty -->
+  <section class="km-card km-table-card">
+    @if (loading()) {
+      <div class="km-table-skeleton">
+        @for (row of [1, 2, 3, 4, 5]; track row) {
+          <p-skeleton width="100%" height="2.75rem" borderRadius="8px" />
+        }
+      </div>
+    } @else if (!loadError() && deliveries().length === 0) {
+      @if (hasActiveFilters()) {
+        <km-empty-state
+          icon="pi pi-filter"
+          title="Nenhuma notificação encontrada com estes filtros"
+          description="Tente ajustar o status, evento ou destinatário para visualizar outros registros."
+        >
+          <p-button
+            type="button"
+            severity="secondary"
+            [outlined]="true"
+            icon="pi pi-filter-slash"
+            label="Limpar filtros"
+            (onClick)="clearFilters()"
+          />
+        </km-empty-state>
+      } @else {
+        <km-empty-state
+          icon="pi pi-whatsapp"
+          title="Nenhuma notificação enviada ainda"
+          description="Quando o KitnetManager disparar lembretes, confirmações de pagamento ou mensagens de teste por WhatsApp, o histórico aparecerá aqui."
+        >
+          <ng-container *kmHasRole="['ADMIN']">
+            <p-button
+              type="button"
+              icon="pi pi-cog"
+              label="Configurar WhatsApp"
+              [routerLink]="['/settings/notifications']"
+            />
+          </ng-container>
+        </km-empty-state>
+      }
+    } @else {
+      <p-table [value]="deliveries()" [rowHover]="true" [tableStyle]="{ 'min-width': '58rem' }">
+        <ng-template #header>
+          <tr>
+            <th>Data</th>
+            <th>Evento</th>
+            <th>Destinatário</th>
+            <th>Prévia da mensagem</th>
+            <th>Tentativas</th>
+            <th>Status</th>
+            <th class="km-col-right"></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td class="km-numeric km-col-date">
+              <strong>{{ (row.sent_at || row.created_at) | date: 'dd/MM/yyyy HH:mm' }}</strong>
+              <span class="km-cell-sub">
+                {{ row.sent_at ? 'Enviada' : 'Criada' }}
+              </span>
+            </td>
+
+            <td>
+              <div class="km-event-cell">
+                <strong>{{ notificationEventLabel(row.event_type) }}</strong>
+                <km-status-pill
+                  [label]="notificationRecipientLabel(row.recipient_type)"
+                  [tone]="row.recipient_type === 'ADMIN' ? 'neutral' : 'info'"
+                />
+              </div>
+            </td>
+
+            <td class="km-numeric km-col-recipient">
+              {{ row.recipient_masked }}
+            </td>
+
+            <td class="km-col-preview">
+              <p
+                class="km-preview-snippet"
+                [class.km-preview-snippet--anonymized]="isAnonymizedPreview(row.preview)"
+              >
+                {{ row.preview }}
+              </p>
+            </td>
+
+            <td class="km-numeric">
+              {{ row.attempts }} / {{ row.max_attempts }}
+            </td>
+
+            <td>
+              <div class="km-status-cell">
+                <km-status-pill
+                  [label]="notificationDeliveryStatusMeta(row.status).label"
+                  [tone]="notificationDeliveryStatusMeta(row.status).tone"
+                />
+                @if ((row.status === 'FAILED' || row.status === 'CANCELED') && row.last_error) {
+                  <small class="km-error-hint">
+                    {{ translateDeliveryError(row.last_error) }}
+                  </small>
+                }
+              </div>
+            </td>
+
+            <td class="km-col-right">
+              <p-button
+                type="button"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                icon="pi pi-eye"
+                label="Detalhes"
+                (onClick)="openDetail(row)"
+              />
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <!-- Offset Pagination Footer -->
+      <footer class="km-pagination-bar">
+        <div class="km-pagination-bar__left">
+          <span class="km-numeric">{{ rangeLabel() }}</span>
+          <p-select
+            [ngModel]="pageSize()"
+            (ngModelChange)="onPageSizeChange($event)"
+            [options]="pageSizeOptions"
+            optionLabel="label"
+            optionValue="value"
+            size="small"
+            appendTo="body"
+          />
+        </div>
+
+        <div class="km-pagination-bar__right">
+          <p-button
+            type="button"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            icon="pi pi-chevron-left"
+            label="Anterior"
+            [disabled]="!hasPrevPage() || loading()"
+            (onClick)="previousPage()"
+          />
+          <p-button
+            type="button"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            icon="pi pi-chevron-right"
+            iconPos="right"
+            label="Próxima"
+            [disabled]="!hasNextPage() || loading()"
+            (onClick)="nextPage()"
+          />
+        </div>
+      </footer>
+    }
+  </section>
+</div>
+
+<!-- Read-only Delivery Detail Dialog -->
+<p-dialog
+  [visible]="detailDialogVisible()"
+  (visibleChange)="detailDialogVisible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  header="Detalhes da Notificação"
+  [style]="{ width: '560px', maxWidth: '95vw' }"
+>
+  @if (selectedDelivery(); as item) {
+    <div class="km-detail-modal">
+      <div class="km-detail-modal__badges">
+        <km-status-pill
+          [label]="notificationDeliveryStatusMeta(item.status).label"
+          [tone]="notificationDeliveryStatusMeta(item.status).tone"
+        />
+        <km-status-pill
+          [label]="notificationRecipientLabel(item.recipient_type)"
+          [tone]="item.recipient_type === 'ADMIN' ? 'neutral' : 'info'"
+        />
+        <km-status-pill [label]="entityTypeLabel(item.entity_type)" tone="neutral" />
+      </div>
+
+      <dl class="km-detail-dl">
+        <div class="km-detail-dl__row">
+          <dt>Evento</dt>
+          <dd><strong>{{ notificationEventLabel(item.event_type) }}</strong></dd>
+        </div>
+        <div class="km-detail-dl__row">
+          <dt>Destinatário (mascarado)</dt>
+          <dd class="km-numeric">{{ item.recipient_masked }}</dd>
+        </div>
+        <div class="km-detail-dl__row">
+          <dt>Template</dt>
+          <dd><code>{{ item.template_name }}</code></dd>
+        </div>
+        <div class="km-detail-dl__row">
+          <dt>Tentativas</dt>
+          <dd class="km-numeric">{{ item.attempts }} / {{ item.max_attempts }}</dd>
+        </div>
+        <div class="km-detail-dl__row">
+          <dt>Criada em</dt>
+          <dd class="km-numeric">{{ item.created_at | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
+        </div>
+        @if (item.sent_at) {
+          <div class="km-detail-dl__row">
+            <dt>Enviada em</dt>
+            <dd class="km-numeric">{{ item.sent_at | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
+          </div>
+        }
+        @if (item.provider_message_id) {
+          <div class="km-detail-dl__row">
+            <dt>ID do provedor</dt>
+            <dd class="km-numeric"><code>{{ item.provider_message_id }}</code></dd>
+          </div>
+        }
+      </dl>
+
+      <div class="km-detail-preview">
+        <span class="km-detail-preview__label">Conteúdo renderizado</span>
+        <p
+          class="km-detail-preview__text"
+          [class.km-preview-snippet--anonymized]="isAnonymizedPreview(item.preview)"
+        >
+          {{ item.preview }}
+        </p>
+      </div>
+
+      @if (item.last_error) {
+        <div class="km-detail-error" role="status">
+          <strong>Motivo / Último erro</strong>
+          <p>{{ translateDeliveryError(item.last_error) }}</p>
+        </div>
+      }
+
+      <div class="km-actions-row">
+        <p-button type="button" label="Fechar" (onClick)="detailDialogVisible.set(false)" />
+      </div>
+    </div>
+  }
+</p-dialog>

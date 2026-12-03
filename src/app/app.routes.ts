@@ -164,6 +164,15 @@ export const routes: Routes = [
         data: { sectionTitle: 'Manutenção' },
       },
       {
+        path: 'notifications',
+        loadComponent: () =>
+          import('./features/notifications/notifications-history-page.component').then(
+            (m) => m.NotificationsHistoryPageComponent
+          ),
+        title: 'Notificações',
+        data: { sectionTitle: 'Notificações' },
+      },
+      {
         path: 'settings',
         canActivate: [roleGuard(['ADMIN'])],
         loadComponent: () =>
@@ -194,6 +203,15 @@ export const routes: Routes = [
               ),
             title: 'Gateway Asaas',
             data: { sectionTitle: 'Configurações · Pagamentos (Asaas)' },
+          },
+          {
+            path: 'notifications',
+            loadComponent: () =>
+              import('./features/settings/notification-settings.component').then(
+                (m) => m.NotificationSettingsComponent
+              ),
+            title: 'Notificações (WhatsApp)',
+            data: { sectionTitle: 'Configurações · Notificações (WhatsApp)' },
           },
         ],
       },

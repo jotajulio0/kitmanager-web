@@ -48,12 +48,15 @@ const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   { label: 'Faturas', icon: 'pi pi-receipt', route: '/billing/invoices' },
   { label: 'Despesas', icon: 'pi pi-wallet', route: '/expenses' },
   { label: 'Manutenção', icon: 'pi pi-wrench', route: '/maintenance' },
+  { label: 'Notificações', icon: 'pi pi-whatsapp', route: '/notifications' },
 ];
 
 const URL_SECTION_FALLBACKS: readonly { prefix: string; label: string }[] = [
+  { prefix: '/settings/notifications', label: 'Configurações · Notificações (WhatsApp)' },
   { prefix: '/settings/payments', label: 'Configurações · Pagamentos (Asaas)' },
   { prefix: '/settings/team', label: 'Configurações · Equipe' },
   { prefix: '/settings', label: 'Configurações' },
+  { prefix: '/notifications', label: 'Notificações' },
   { prefix: '/billing/invoices', label: 'Faturas' },
   { prefix: '/invoices', label: 'Faturas' },
   { prefix: '/billing/expenses', label: 'Despesas' },
