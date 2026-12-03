@@ -22,6 +22,8 @@ const BASE_TENANT: TenantResponse = {
   emergency_contact_phone: '11999998888',
   profession: 'Analista',
   monthly_income_cents: 450000,
+  whatsapp_notifications_enabled: true,
+  whatsapp_opt_in_at: '2026-10-01T10:00:00Z',
   anonymized_at: null,
   created_at: '2026-10-01T10:00:00Z',
   updated_at: '2026-10-01T10:00:00Z',

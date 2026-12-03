@@ -24,6 +24,8 @@ const SAMPLE_TENANT: TenantResponse = {
   emergency_contact_phone: '11999998888',
   profession: 'Analista',
   monthly_income_cents: 450000,
+  whatsapp_notifications_enabled: true,
+  whatsapp_opt_in_at: '2026-10-01T10:00:00Z',
   anonymized_at: null,
   created_at: '2026-10-01T10:00:00Z',
   updated_at: '2026-10-01T10:00:00Z',
@@ -163,5 +165,39 @@ describe('TenantsPageComponent RBAC & Master-Detail', () => {
     expect(text).toContain('Criar acesso ao portal');
     expect(text).toContain('Privacidade e LGPD');
     expect(text).toContain('Anonimizar Dados (LGPD)');
+    expect(text).toContain('Notificações WhatsApp');
+    expect(text).toContain('Ativadas');
+  });
+
+  it('hides WhatsApp notifications indicator for anonymized tenants', () => {
+    loginAs('ADMIN');
+    const anonymizedTenant: TenantResponse = {
+      ...SAMPLE_TENANT,
+      id: 'tenant-anon',
+      full_name: 'Inquilino Anonimizado',
+      whatsapp_notifications_enabled: false,
+      whatsapp_opt_in_at: null,
+      anonymized_at: '2026-11-15T10:00:00Z',
+    };
+
+    const fixture = TestBed.createComponent(TenantsPageComponent);
+    fixture.detectChanges();
+    httpTesting
+      .expectOne((r) => r.url === '/api/v1/tenants')
+      .flush({ data: [anonymizedTenant], limit: 100, offset: 0 });
+    httpTesting.expectOne('/api/v1/tenants/tenant-anon/history').flush({
+      ...SAMPLE_HISTORY,
+      tenant: anonymizedTenant,
+    });
+    httpTesting.expectOne('/api/v1/tenants/tenant-anon/attachments').flush({ data: [] });
+    fixture.detectChanges();
+    httpTesting
+      .expectOne('/api/v1/tenants/tenant-anon/portal-access')
+      .flush({ title: 'Not Found', status: 404 }, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Anonimizado (LGPD)');
+    expect(text).not.toContain('Notificações WhatsApp');
   });
 });

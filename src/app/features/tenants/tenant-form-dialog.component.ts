@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,6 +14,7 @@ import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { finalize } from 'rxjs';
 import { TenantRequest, TenantResponse } from '../../core/api/api-types';
 import { ParsedProblemDetail, parseProblemDetail } from '../../core/api/problem-detail.util';
@@ -27,7 +29,7 @@ import { TenantsService } from './tenants.service';
 
 @Component({
   selector: 'km-tenant-form-dialog',
-  imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule],
+  imports: [DatePipe, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, ToggleSwitchModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .km-dialog-form {
@@ -59,6 +61,27 @@ import { TenantsService } from './tenants.service';
     }
     .km-full {
       width: 100%;
+    }
+    .km-toggle-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 0.875rem;
+      border-radius: var(--km-radius-md);
+      border: 1px solid var(--km-border-subtle);
+      background: var(--km-bg-canvas);
+      cursor: pointer;
+    }
+    .km-toggle-box__copy {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      font-size: 0.8125rem;
+    }
+    .km-toggle-box__hint {
+      font-size: 0.75rem;
+      color: var(--km-text-muted);
     }
   `,
   template: `
@@ -213,6 +236,27 @@ import { TenantsService } from './tenants.service';
           </div>
         </div>
 
+        @if (!tenant()?.anonymized_at) {
+          <label class="km-toggle-box" for="tenant-whatsapp-optin">
+            <div class="km-toggle-box__copy">
+              <strong>Receber notificações automáticas por WhatsApp</strong>
+              <span class="km-toggle-box__hint">
+                Envia lembretes de vencimento, confirmações de pagamento e avisos de atraso (mensagens
+                automáticas sem resposta).
+              </span>
+              @if (tenant()?.whatsapp_opt_in_at; as optInAt) {
+                <span class="km-toggle-box__hint km-numeric">
+                  Consentimento registrado em {{ optInAt | date: 'dd/MM/yyyy HH:mm' }}
+                </span>
+              }
+            </div>
+            <p-toggleswitch
+              inputId="tenant-whatsapp-optin"
+              formControlName="whatsapp_notifications_enabled"
+            />
+          </label>
+        }
+
         <div class="km-actions-row">
           <p-button
             type="button"
@@ -259,6 +303,7 @@ export class TenantFormDialogComponent {
     monthly_income_brl: ['R$ 0,00'],
     emergency_contact_name: ['', [Validators.maxLength(150)]],
     emergency_contact_phone: ['', [Validators.maxLength(30)]],
+    whatsapp_notifications_enabled: [true],
   });
 
   constructor() {
@@ -281,6 +326,7 @@ export class TenantFormDialogComponent {
           emergency_contact_phone: editing.emergency_contact_phone
             ? formatPhoneBr(editing.emergency_contact_phone)
             : '',
+          whatsapp_notifications_enabled: editing.whatsapp_notifications_enabled,
         });
       } else {
         this.form.reset({
@@ -293,6 +339,7 @@ export class TenantFormDialogComponent {
           monthly_income_brl: 'R$ 0,00',
           emergency_contact_name: '',
           emergency_contact_phone: '',
+          whatsapp_notifications_enabled: true,
         });
       }
     });
@@ -341,6 +388,7 @@ export class TenantFormDialogComponent {
       emergency_contact_phone: raw.emergency_contact_phone.trim()
         ? digitsOnly(raw.emergency_contact_phone)
         : null,
+      whatsapp_notifications_enabled: raw.whatsapp_notifications_enabled,
     };
 
     this.saving.set(true);

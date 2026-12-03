@@ -212,6 +212,22 @@
                     {{ tenant.emergency_contact_phone ? (tenant.emergency_contact_phone | phoneBr) : 'Não informado' }}
                   </span>
                 </div>
+                @if (!tenant.anonymized_at) {
+                  <div class="km-detail-field">
+                    <span class="km-detail-field__label">Notificações WhatsApp</span>
+                    <div>
+                      <km-status-pill
+                        [label]="tenant.whatsapp_notifications_enabled ? 'Ativadas' : 'Desativadas'"
+                        [tone]="tenant.whatsapp_notifications_enabled ? 'success' : 'neutral'"
+                      />
+                    </div>
+                    @if (tenant.whatsapp_opt_in_at; as optInAt) {
+                      <small class="km-detail-field__label km-numeric">
+                        Opt-in em {{ optInAt | date: 'dd/MM/yyyy HH:mm' }}
+                      </small>
+                    }
+                  </div>
+                }
               </div>
             </p-accordion-content>
           </p-accordion-panel>
