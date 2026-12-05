@@ -150,8 +150,23 @@
     </form>
 
     <footer class="km-auth-footer">
-      Já possui uma conta?
-      <a class="km-auth-footer__link" routerLink="/login">Entrar</a>
+      <p class="km-auth-footer__text">
+        Já possui uma conta?
+        <a class="km-auth-footer__link" routerLink="/login">Entrar</a>
+      </p>
+
+      <div class="km-auth-portal">
+        <span class="km-auth-portal__hint">É inquilino?</span>
+        <p-button
+          type="button"
+          label="Acessar Portal do Inquilino"
+          icon="pi pi-key"
+          severity="secondary"
+          [outlined]="true"
+          [fluid]="true"
+          routerLink="/portal/login"
+        />
+      </div>
     </footer>
   </section>
 </div>

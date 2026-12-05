@@ -76,8 +76,23 @@
     </form>
 
     <footer class="km-auth-footer">
-      Ainda não possui conta?
-      <a class="km-auth-footer__link" routerLink="/register">Criar conta da organização</a>
+      <p class="km-auth-footer__text">
+        Ainda não possui conta?
+        <a class="km-auth-footer__link" routerLink="/register">Criar conta da organização</a>
+      </p>
+
+      <div class="km-auth-portal">
+        <span class="km-auth-portal__hint">É inquilino?</span>
+        <p-button
+          type="button"
+          label="Acessar Portal do Inquilino"
+          icon="pi pi-key"
+          severity="secondary"
+          [outlined]="true"
+          [fluid]="true"
+          routerLink="/portal/login"
+        />
+      </div>
     </footer>
   </section>
 </div>
