@@ -81,9 +81,16 @@
     </div>
 
     <footer class="km-auth-footer">
-      <a class="km-auth-footer__link km-portal-staff-link" routerLink="/login">
-        Sou proprietário / administrador
-      </a>
+      <span class="km-auth-portal__hint">É Proprietário?</span>
+      <p-button
+        type="button"
+        label="Acessar Painel de Proprietário"
+        icon="pi pi-key"
+        severity="secondary"
+        [outlined]="true"
+        [fluid]="true"
+        routerLink="/login"
+      />
     </footer>
   </section>
 </div>
