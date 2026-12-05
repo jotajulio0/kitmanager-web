@@ -245,7 +245,7 @@ describe('PropertyFormDialogComponent ViaCEP integration', () => {
     expect(dialog.form.controls.city.value).toBe('São Paulo');
     expect(dialog.form.controls.state.value).toBe('SP');
 
-    // If user actively edits CEP, ViaCEP runs and updates city/UF without clobbering existing street/neighborhood.
+    // If user actively edits CEP, ViaCEP runs and updates city, UF, street, and neighborhood.
     dialog.form.controls.zip_code.setValue('80010-000');
     vi.advanceTimersByTime(300);
     httpTesting.expectOne('https://viacep.com.br/ws/80010000/json/').flush({
@@ -260,8 +260,45 @@ describe('PropertyFormDialogComponent ViaCEP integration', () => {
 
     expect(dialog.form.controls.city.value).toBe('Curitiba');
     expect(dialog.form.controls.state.value).toBe('PR');
-    expect(dialog.form.controls.street.value).toBe('Av. Paulista Antiga');
-    expect(dialog.form.controls.neighborhood.value).toBe('Bela Vista Custom');
+    expect(dialog.form.controls.street.value).toBe('Rua XV de Novembro');
+    expect(dialog.form.controls.neighborhood.value).toBe('Centro');
+  });
+
+  it('updates street, neighborhood, city, and state when user changes from one CEP to another', () => {
+    vi.useFakeTimers();
+    const { fixture, dialog } = createOpenDialog(null);
+
+    dialog.form.controls.zip_code.setValue('20040-020');
+    vi.advanceTimersByTime(300);
+    httpTesting.expectOne('https://viacep.com.br/ws/20040020/json/').flush({
+      cep: '20040-020',
+      logradouro: 'Rua da Assembleia',
+      complemento: '',
+      bairro: 'Centro',
+      localidade: 'Rio de Janeiro',
+      uf: 'RJ',
+    });
+    fixture.detectChanges();
+
+    expect(dialog.form.controls.street.value).toBe('Rua da Assembleia');
+    expect(dialog.form.controls.neighborhood.value).toBe('Centro');
+
+    dialog.form.controls.zip_code.setValue('01310-100');
+    vi.advanceTimersByTime(300);
+    httpTesting.expectOne('https://viacep.com.br/ws/01310100/json/').flush({
+      cep: '01310-100',
+      logradouro: 'Avenida Paulista',
+      complemento: '',
+      bairro: 'Bela Vista',
+      localidade: 'São Paulo',
+      uf: 'SP',
+    });
+    fixture.detectChanges();
+
+    expect(dialog.form.controls.street.value).toBe('Avenida Paulista');
+    expect(dialog.form.controls.neighborhood.value).toBe('Bela Vista');
+    expect(dialog.form.controls.city.value).toBe('São Paulo');
+    expect(dialog.form.controls.state.value).toBe('SP');
   });
 
   it('cancels in-flight ViaCEP request and resets lookup state when dialog closes', () => {

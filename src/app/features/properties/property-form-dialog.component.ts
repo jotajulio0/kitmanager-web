@@ -508,11 +508,11 @@ export class PropertyFormDialogComponent {
           patch.state = address.state;
         }
 
-        if (address.street && !this.form.controls.street.value.trim()) {
+        if (address.street) {
           patch.street = address.street;
         }
 
-        if (address.neighborhood && !this.form.controls.neighborhood.value.trim()) {
+        if (address.neighborhood) {
           patch.neighborhood = address.neighborhood;
         }
 
