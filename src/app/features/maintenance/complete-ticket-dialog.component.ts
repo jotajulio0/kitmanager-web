@@ -20,6 +20,7 @@ import { TicketResponse } from '../../core/api/api-types';
 import { ParsedProblemDetail, parseProblemDetail } from '../../core/api/problem-detail.util';
 import { formatIsoDateOnly } from '../../core/utils/download.util';
 import { formatCentsToBrl, parseBrlInputToCents } from '../../core/utils/money.util';
+import { KmBrlMoneyInputDirective } from '../../shared/directives/brl-money-input.directive';
 import { MaintenanceService } from './maintenance.service';
 
 @Component({
@@ -31,6 +32,7 @@ import { MaintenanceService } from './maintenance.service';
     DatePickerModule,
     DialogModule,
     InputTextModule,
+    KmBrlMoneyInputDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -103,8 +105,8 @@ import { MaintenanceService } from './maintenance.service';
               class="km-full km-numeric"
               placeholder="R$ 0,00"
               formControlName="cost_brl"
+              kmBrlMoneyInput
               (input)="syncCostSignal()"
-              (blur)="formatCost()"
             />
           </div>
 

@@ -29,6 +29,7 @@ import {
 } from '../../core/api/api-types';
 import { ParsedProblemDetail, parseProblemDetail } from '../../core/api/problem-detail.util';
 import { formatCentsToBrl, parseBrlInputToCents } from '../../core/utils/money.util';
+import { KmBrlMoneyInputDirective } from '../../shared/directives/brl-money-input.directive';
 import { MaintenanceService } from './maintenance.service';
 
 const PRIORITY_OPTIONS: { label: string; value: TicketPriority }[] = [
@@ -48,6 +49,7 @@ const PRIORITY_OPTIONS: { label: string; value: TicketPriority }[] = [
     InputTextModule,
     SelectModule,
     TextareaModule,
+    KmBrlMoneyInputDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -174,7 +176,7 @@ const PRIORITY_OPTIONS: { label: string; value: TicketPriority }[] = [
               class="km-full km-numeric"
               placeholder="R$ 0,00"
               formControlName="cost_brl"
-              (blur)="formatCost()"
+              kmBrlMoneyInput
             />
           </div>
         </div>

@@ -62,3 +62,19 @@ export function formatCentsToBrl(cents: number | null | undefined): string {
 
   return `${isNegative ? '-' : ''}R$ ${groupedWhole},${paddedCents}`;
 }
+
+const MAX_BRL_INPUT_DIGITS = 13;
+
+/**
+ * Formats raw user input into a `pt-BR` BRL currency string in real time
+ * (ATM/cents-first style: "1" -> "R$ 0,01", "1000" -> "R$ 10,00", "100000" -> "R$ 1.000,00").
+ */
+export function formatBrlInputRealtime(input: string | null | undefined): string {
+  if (!input) {
+    return formatCentsToBrl(0);
+  }
+
+  const normalizedDigits = input.replace(/\D/g, '').replace(/^0+/, '').slice(0, MAX_BRL_INPUT_DIGITS);
+  const cents = Math.max(0, parseBrlInputToCents(normalizedDigits));
+  return formatCentsToBrl(cents);
+}

@@ -25,11 +25,20 @@ import {
   formatPhoneBr,
 } from '../../core/utils/document.util';
 import { formatCentsToBrl, parseBrlInputToCents } from '../../core/utils/money.util';
+import { KmBrlMoneyInputDirective } from '../../shared/directives/brl-money-input.directive';
 import { TenantsService } from './tenants.service';
 
 @Component({
   selector: 'km-tenant-form-dialog',
-  imports: [DatePipe, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, ToggleSwitchModule],
+  imports: [
+    DatePipe,
+    ReactiveFormsModule,
+    ButtonModule,
+    DialogModule,
+    InputTextModule,
+    ToggleSwitchModule,
+    KmBrlMoneyInputDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .km-dialog-form {
@@ -204,7 +213,7 @@ import { TenantsService } from './tenants.service';
               class="km-full km-numeric"
               placeholder="R$ 0,00"
               formControlName="monthly_income_brl"
-              (blur)="formatIncomeField()"
+              kmBrlMoneyInput
             />
           </div>
         </div>

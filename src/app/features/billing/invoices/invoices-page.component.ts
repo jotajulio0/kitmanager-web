@@ -36,6 +36,7 @@ import { KmEmptyStateComponent } from '../../../shared/components/empty-state/km
 import { KmPageHeaderComponent } from '../../../shared/components/page-header/km-page-header.component';
 import { KmStatusPillComponent } from '../../../shared/components/status-pill/km-status-pill.component';
 import { HasRoleDirective } from '../../../shared/directives/has-role.directive';
+import { KmBrlMoneyInputDirective } from '../../../shared/directives/brl-money-input.directive';
 import { CentsToBrlPipe } from '../../../shared/pipes/cents-to-brl.pipe';
 import { PropertiesService } from '../../properties/properties.service';
 import { TenantsService } from '../../tenants/tenants.service';
@@ -75,6 +76,7 @@ interface InvoiceRowView {
     SkeletonModule,
     TableModule,
     HasRoleDirective,
+    KmBrlMoneyInputDirective,
     CentsToBrlPipe,
     KmPageHeaderComponent,
     KmEmptyStateComponent,

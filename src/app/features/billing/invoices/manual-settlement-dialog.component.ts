@@ -24,6 +24,7 @@ import { finalize } from 'rxjs';
 import { InvoiceResponse, PaymentMethod } from '../../../core/api/api-types';
 import { ParsedProblemDetail, parseProblemDetail } from '../../../core/api/problem-detail.util';
 import { formatCentsToBrl, parseBrlInputToCents } from '../../../core/utils/money.util';
+import { KmBrlMoneyInputDirective } from '../../../shared/directives/brl-money-input.directive';
 import { InvoicesService } from './invoices.service';
 
 interface MethodOption {
@@ -59,6 +60,7 @@ function generateIdempotencyKey(): string {
     DialogModule,
     InputTextModule,
     SelectModule,
+    KmBrlMoneyInputDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -150,7 +152,7 @@ function generateIdempotencyKey(): string {
             inputmode="numeric"
             class="km-full km-numeric"
             formControlName="paid_amount_brl"
-            (blur)="formatAmountField()"
+            kmBrlMoneyInput
           />
           @if (form.controls.paid_amount_brl.invalid && form.controls.paid_amount_brl.touched) {
             <small class="km-field__error">Informe um valor recebido maior que zero.</small>

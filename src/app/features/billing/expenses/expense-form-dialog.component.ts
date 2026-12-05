@@ -35,6 +35,7 @@ import {
 import { ParsedProblemDetail, parseProblemDetail } from '../../../core/api/problem-detail.util';
 import { formatIsoDateOnly } from '../../../core/utils/download.util';
 import { formatCentsToBrl, parseBrlInputToCents } from '../../../core/utils/money.util';
+import { KmBrlMoneyInputDirective } from '../../../shared/directives/brl-money-input.directive';
 import { ExpensesService } from './expenses.service';
 
 const CATEGORY_OPTIONS: { label: string; value: ExpenseCategory }[] = [
@@ -65,6 +66,7 @@ function parseLocalDate(isoDate: string): Date {
     InputTextModule,
     SelectModule,
     TextareaModule,
+    KmBrlMoneyInputDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -184,7 +186,7 @@ function parseLocalDate(isoDate: string): Date {
             class="km-full km-numeric"
             placeholder="R$ 0,00"
             formControlName="amount_brl"
-            (blur)="formatAmount()"
+            kmBrlMoneyInput
           />
           @if (form.controls.amount_brl.invalid && form.controls.amount_brl.touched) {
             <small class="km-field__error">Informe um valor maior que zero.</small>

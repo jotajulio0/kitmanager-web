@@ -24,6 +24,7 @@ import {
 } from '../../core/api/api-types';
 import { ParsedProblemDetail, parseProblemDetail } from '../../core/api/problem-detail.util';
 import { formatCentsToBrl, parseBrlInputToCents } from '../../core/utils/money.util';
+import { KmBrlMoneyInputDirective } from '../../shared/directives/brl-money-input.directive';
 import { PropertiesService } from './properties.service';
 
 interface StatusOption {
@@ -52,6 +53,7 @@ function positiveCentsValidator(control: AbstractControl): ValidationErrors | nu
     DialogModule,
     InputTextModule,
     SelectModule,
+    KmBrlMoneyInputDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -153,7 +155,7 @@ function positiveCentsValidator(control: AbstractControl): ValidationErrors | nu
               class="km-full km-numeric"
               placeholder="R$ 1.200,00"
               formControlName="base_rent_brl"
-              (blur)="formatMoneyField('base_rent_brl')"
+              kmBrlMoneyInput
             />
             @if (isInvalid('base_rent_brl')) {
               <small class="km-field__error">Informe um valor de aluguel válido.</small>
@@ -170,7 +172,7 @@ function positiveCentsValidator(control: AbstractControl): ValidationErrors | nu
               class="km-full km-numeric"
               placeholder="R$ 0,00"
               formControlName="condo_fee_brl"
-              (blur)="formatMoneyField('condo_fee_brl')"
+              kmBrlMoneyInput
             />
           </div>
         </div>
