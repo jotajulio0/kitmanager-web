@@ -1,0 +1,109 @@
+/*
+ * Standardized feature toggle rows & lists.
+ *
+ * Ensures every `<p-toggleswitch>` across the app shares identical spacing,
+ * typography, hover/disabled affordances, and flex-shrink protection.
+ */
+
+.km-toggle-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--km-radius-md);
+  border: 1px solid var(--km-border-subtle);
+  background: var(--km-bg-canvas);
+  overflow: hidden;
+
+  > .km-toggle-row + .km-toggle-row,
+  > .km-toggle-row + .km-toggle-group,
+  > .km-toggle-group + .km-toggle-row,
+  > .km-toggle-group + .km-toggle-group {
+    border-top: 1px solid var(--km-border-subtle);
+  }
+}
+
+.km-toggle-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.km-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.875rem 1rem;
+  color: var(--km-text-primary);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+
+  &:hover:not(.km-toggle-row--disabled) {
+    background-color: var(--km-bg-subtle);
+  }
+
+  > p-toggleswitch {
+    flex-shrink: 0;
+  }
+}
+
+.km-toggle-row--standalone {
+  border-radius: var(--km-radius-md);
+  border: 1px solid var(--km-border-subtle);
+  background: var(--km-bg-canvas);
+}
+
+.km-toggle-row--muted {
+  opacity: 0.65;
+}
+
+.km-toggle-row--disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.km-toggle-row__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1 1 0;
+  min-width: 0;
+
+  > strong {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--km-text-primary);
+  }
+}
+
+.km-toggle-row__hint {
+  display: block;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--km-text-secondary);
+}
+
+.km-toggle-row__meta {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  color: var(--km-text-muted);
+}
+
+.km-toggle-group__detail {
+  padding: 0 1rem 0.875rem;
+}
+
+.km-inline-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--km-text-secondary);
+  cursor: pointer;
+
+  > p-toggleswitch {
+    flex-shrink: 0;
+  }
+}
