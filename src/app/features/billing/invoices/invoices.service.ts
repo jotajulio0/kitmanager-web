@@ -1,6 +1,6 @@
-import { HttpContext } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { ApiClientService } from '../../../core/api/api-client.service';
 import {
   AddInvoiceItemRequest,
@@ -21,6 +21,11 @@ export interface InvoiceListFilters {
   referenceMonth?: string | null;
   limit?: number;
   offset?: number;
+}
+
+export interface InvoiceChargeIssueResult {
+  charge: InvoiceChargeResponse;
+  created: boolean;
 }
 
 const ITEM_TYPE_LABELS: Readonly<Record<InvoiceItemType, string>> = {
@@ -63,6 +68,7 @@ export function billingTypeLabel(type: PaymentBillingType): string {
 @Injectable({ providedIn: 'root' })
 export class InvoicesService {
   private readonly api = inject(ApiClientService);
+  private readonly http = inject(HttpClient);
 
   listInvoices(filters: InvoiceListFilters = {}): Observable<ListInvoicesResponse> {
     const params: Record<string, string | number> = {
@@ -112,17 +118,29 @@ export class InvoicesService {
   createInvoiceCharge(
     id: string,
     payload: CreateInvoiceChargeRequest
-  ): Observable<InvoiceChargeResponse> {
-    return this.api.post<InvoiceChargeResponse>(`/invoices/${id}/charge`, payload, {
+  ): Observable<InvoiceChargeIssueResult> {
+    return this.http
+      .post<InvoiceChargeResponse>(`/api/v1/invoices/${id}/charge`, payload, {
+        observe: 'response',
+        context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+      })
+      .pipe(
+        map((response) => ({
+          charge: response.body as InvoiceChargeResponse,
+          created: response.status === 201,
+        }))
+      );
+  }
+
+  cancelInvoiceCharge(id: string): Observable<void> {
+    return this.api.delete<void>(`/invoices/${id}/charge`, {
       context: new HttpContext().set(SKIP_ERROR_TOAST, true),
     });
   }
 
-  cancelInvoiceCharge(id: string): Observable<void> {
-    return this.api.delete<void>(`/invoices/${id}/charge`);
-  }
-
   syncInvoiceCharge(id: string): Observable<InvoiceChargeResponse> {
-    return this.api.post<InvoiceChargeResponse>(`/invoices/${id}/charge/sync`, null);
+    return this.api.post<InvoiceChargeResponse>(`/invoices/${id}/charge/sync`, null, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
   }
 }

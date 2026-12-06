@@ -1,7 +1,7 @@
 <div class="km-page">
   <km-page-header
     title="Faturas e Cobranças"
-    subtitle="Gerencie mensalidades, lançamentos extras, cobranças Pix/Boleto via Asaas e baixas idempotentes."
+    subtitle="Gerencie mensalidades, lançamentos extras, cobranças Pix/Boleto online e baixas idempotentes."
   >
     <p-button
       type="button"
@@ -76,7 +76,7 @@
             <th class="km-col-right">Base + Multa/Juros</th>
             <th class="km-col-right">Total</th>
             <th>Status</th>
-            <th>Asaas</th>
+            <th>Cobrança</th>
             <th class="km-col-right">Ações</th>
           </tr>
         </ng-template>
@@ -107,8 +107,8 @@
               <km-status-pill [status]="row.invoice.status" />
             </td>
             <td>
-              @if (row.hasActiveCharge) {
-                <km-status-pill label="Asaas ativo" tone="info" />
+              @if (row.activeChargeProvider; as provider) {
+                <km-status-pill [label]="paymentProviderLabel(provider)" tone="info" />
               } @else {
                 <span class="km-cell-sub">—</span>
               }
@@ -131,7 +131,7 @@
   </section>
 </div>
 
-<!-- Invoice Detail & Asaas Charge Right Drawer -->
+<!-- Invoice Detail & Online Charge Right Drawer -->
 <p-drawer
   [visible]="drawerVisible()"
   (visibleChange)="drawerVisible.set($event)"
@@ -197,10 +197,11 @@
           <section class="km-drawer-section">
             <h3 class="km-section-title">Adicionar Lançamento</h3>
 
-            @if (activeSelectedCharge()) {
+            @if (activeSelectedCharge(); as activeCharge) {
               <p class="km-info-callout">
-                Há uma cobrança Asaas ativa: o valor no Asaas será sincronizado automaticamente ao
-                adicionar um lançamento.
+                Há uma cobrança ativa no {{ paymentProviderLabel(activeCharge.provider) }}.
+                Verifique se precisa sincronizar ou reemitir a cobrança após alterar o valor da
+                fatura.
               </p>
             }
 
@@ -249,88 +250,132 @@
         </ng-container>
       }
 
-      <!-- 3. Asaas Payment Charge Panel -->
+      <!-- 3. Online Payment Charge Panel (Multi-Provider) -->
       <hr class="km-divider" />
       <section class="km-drawer-section">
-        <h3 class="km-section-title">Cobrança Asaas (Pix / Boleto)</h3>
+        <div class="km-section-head-row">
+          <h3 class="km-section-title">Cobrança Online (Pix / Boleto)</h3>
+          @if (activeSelectedCharge(); as charge) {
+            <km-status-pill [label]="paymentProviderLabel(charge.provider)" tone="info" />
+          }
+        </div>
 
         @if (loadingCharge()) {
           <p-skeleton width="100%" height="5rem" />
         } @else if (activeSelectedCharge(); as charge) {
-          <div class="km-asaas-card">
-            <div class="km-asaas-card__top">
+          <div class="km-charge-card">
+            <div class="km-charge-card__top">
               <div>
                 <strong>{{ billingTypeLabel(charge.billing_type) }}</strong>
                 <span class="km-cell-sub km-numeric">
-                  · {{ charge.amount_cents | centsToBrl }} · Venc. {{ charge.due_date | date: 'dd/MM/yyyy' }}
+                  · {{ charge.amount_cents | centsToBrl }} · Venc.
+                  {{ charge.due_date | date: 'dd/MM/yyyy' }}
                 </span>
               </div>
               <km-status-pill [status]="charge.status" />
             </div>
 
             @if (charge.pix_expires_at) {
-              <span class="km-cell-sub">
+              <span class="km-cell-sub km-numeric">
                 Pix válido até {{ charge.pix_expires_at | date: 'dd/MM/yyyy HH:mm' }}
               </span>
             }
 
             @if (pixImageSrc(); as qrSrc) {
               <div class="km-pix-frame">
-                <img [src]="qrSrc" alt="QR Code Pix Asaas" width="180" height="180" />
+                <img [src]="qrSrc" alt="QR Code Pix para pagamento" width="180" height="180" />
               </div>
             }
 
             @if (charge.pix_qr_code_payload) {
-              <p-button
-                type="button"
-                severity="secondary"
-                [outlined]="true"
-                [fluid]="true"
-                icon="pi pi-copy"
-                label="Copiar Pix Copia e Cola"
-                (onClick)="copyText(charge.pix_qr_code_payload, 'Pix Copia e Cola')"
-              />
-            }
-
-            @if (charge.bar_code) {
-              <div class="km-barcode-box">
-                <code class="km-barcode-text km-numeric">{{ charge.bar_code }}</code>
+              <div class="km-readonly-copy-block">
+                <label class="km-cell-sub" for="staff-pix-payload">Pix Copia e Cola</label>
+                <input
+                  id="staff-pix-payload"
+                  pInputText
+                  type="text"
+                  class="km-readonly-code km-numeric"
+                  [value]="charge.pix_qr_code_payload"
+                  readonly
+                />
                 <p-button
                   type="button"
                   severity="secondary"
                   [outlined]="true"
-                  size="small"
+                  [fluid]="true"
                   icon="pi pi-copy"
-                  label="Copiar"
-                  (onClick)="copyText(charge.bar_code, 'Linha digitável')"
+                  label="Copiar código Pix"
+                  (onClick)="copyText(charge.pix_qr_code_payload, 'Código Pix')"
                 />
               </div>
             }
 
-            <div class="km-asaas-links">
-              @if (charge.invoice_url) {
-                <a
-                  class="km-ext-link"
-                  [href]="charge.invoice_url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <i class="pi pi-external-link" aria-hidden="true"></i>
-                  Abrir Fatura Asaas
-                </a>
-              }
-              @if (charge.bank_slip_url) {
-                <a
-                  class="km-ext-link"
-                  [href]="charge.bank_slip_url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <i class="pi pi-file-pdf" aria-hidden="true"></i>
-                  Baixar Boleto
-                </a>
-              }
-            </div>
+            @if (charge.bar_code) {
+              <div class="km-readonly-copy-block">
+                <span class="km-cell-sub">Linha digitável do Boleto</span>
+                <div class="km-barcode-box">
+                  <code class="km-barcode-text km-numeric">{{ charge.bar_code }}</code>
+                  <p-button
+                    type="button"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    icon="pi pi-copy"
+                    label="Copiar linha digitável"
+                    (onClick)="copyText(charge.bar_code, 'Linha digitável')"
+                  />
+                </div>
+              </div>
+            }
+
+            @if (safeInvoiceUrl() || safeBankSlipUrl()) {
+              <div class="km-charge-links">
+                @if (safeBankSlipUrl(); as slipUrl) {
+                  <a
+                    class="km-ext-link"
+                    [href]="slipUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <i class="pi pi-file-pdf" aria-hidden="true"></i>
+                    Abrir Boleto (PDF)
+                  </a>
+                }
+                @if (safeInvoiceUrl(); as invUrl) {
+                  <a
+                    class="km-ext-link"
+                    [href]="invUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <i class="pi pi-external-link" aria-hidden="true"></i>
+                    Abrir Fatura ({{ paymentProviderLabel(charge.provider) }})
+                  </a>
+                }
+              </div>
+            }
+
+            @if (charge.net_value_cents !== undefined || charge.gateway_fee_cents !== undefined) {
+              <div class="km-charge-economics">
+                @if (charge.net_value_cents !== undefined) {
+                  <div class="km-breakdown-row">
+                    <span>Valor líquido ({{ paymentProviderLabel(charge.provider) }})</span>
+                    <span class="km-numeric">{{ charge.net_value_cents | centsToBrl }}</span>
+                  </div>
+                }
+                @if (charge.gateway_fee_cents !== undefined) {
+                  <div class="km-breakdown-row">
+                    <span>Taxa do gateway ({{ paymentProviderLabel(charge.provider) }})</span>
+                    <span class="km-numeric">{{ charge.gateway_fee_cents | centsToBrl }}</span>
+                  </div>
+                }
+              </div>
+            }
+
+            <p class="km-info-callout">
+              Disponível no Portal do Inquilino e enviada automaticamente via WhatsApp quando a
+              notificação estiver habilitada para a organização e o inquilino.
+            </p>
 
             @if (selectedWhatsAppUrl(); as waUrl) {
               <a
@@ -340,8 +385,12 @@
                 rel="noopener noreferrer"
               >
                 <i class="pi pi-whatsapp" aria-hidden="true"></i>
-                Enviar cobrança no WhatsApp
+                Reenviar cobrança manualmente no WhatsApp
               </a>
+            }
+
+            @if (chargeError(); as err) {
+              <small class="km-text-danger" role="alert">{{ err.detail }}</small>
             }
 
             @if (isSelectedOpen()) {
@@ -353,9 +402,10 @@
                     [outlined]="true"
                     size="small"
                     icon="pi pi-sync"
-                    label="Sincronizar"
+                    label="Sincronizar status"
                     [loading]="syncingCharge()"
-                    (onClick)="syncAsaasCharge()"
+                    [disabled]="syncingCharge()"
+                    (onClick)="syncCharge()"
                   />
                   <p-button
                     type="button"
@@ -363,9 +413,10 @@
                     [outlined]="true"
                     size="small"
                     icon="pi pi-trash"
-                    label="Cancelar Cobrança Asaas"
+                    label="Cancelar cobrança"
                     [loading]="cancelingCharge()"
-                    (onClick)="confirmCancelAsaasCharge()"
+                    [disabled]="cancelingCharge()"
+                    (onClick)="confirmCancelCharge()"
                   />
                 </div>
               </ng-container>
@@ -374,10 +425,24 @@
         } @else if (isSelectedOpen()) {
           <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
             <div class="km-issue-charge-box">
+              @if (isSelectedTenantMissingEmail() && selectedTenant(); as missingEmailTenant) {
+                <div class="km-warning-callout" role="status">
+                  <strong>Inquilino sem e-mail cadastrado.</strong>
+                  O Mercado Pago exige um e-mail válido para emitir cobranças Pix ou Boleto.
+                  <a
+                    class="km-callout-link"
+                    [routerLink]="['/tenants']"
+                    [queryParams]="{ tenantId: missingEmailTenant.id }"
+                  >
+                    Cadastrar e-mail do inquilino →
+                  </a>
+                </div>
+              }
+
               <p-select
                 [ngModel]="billingType()"
                 (ngModelChange)="billingType.set($event)"
-                [options]="billingTypeOptions"
+                [options]="billingTypeOptions()"
                 optionLabel="label"
                 optionValue="value"
                 [fluid]="true"
@@ -386,29 +451,42 @@
               <p-button
                 type="button"
                 icon="pi pi-qrcode"
-                label="Emitir Cobrança Asaas"
+                label="Emitir Cobrança Online"
                 [fluid]="true"
                 [loading]="issuingCharge()"
                 [disabled]="issuingCharge()"
-                (onClick)="issueAsaasCharge()"
+                (onClick)="issueCharge()"
               />
 
-              @if (gatewayNotConfigured()) {
-                <div class="km-warning-callout">
-                  A integração com o Asaas ainda não foi configurada nesta organização.
-                  <ng-container *kmHasRole="['ADMIN']">
-                    <a class="km-callout-link" routerLink="/settings/payments">
-                      Configurar Asaas agora →
+              @if (chargeError(); as err) {
+                @if (err.kind === 'not_configured') {
+                  <div class="km-warning-callout" role="alert">
+                    {{ err.detail }}
+                    <ng-container *kmHasRole="['ADMIN']">
+                      <a class="km-callout-link" routerLink="/settings/payments">
+                        Configurar gateway de pagamento →
+                      </a>
+                    </ng-container>
+                  </div>
+                } @else if (err.kind === 'missing_email' && selectedTenant(); as tenant) {
+                  <div class="km-warning-callout" role="alert">
+                    {{ err.detail }}
+                    <a
+                      class="km-callout-link"
+                      [routerLink]="['/tenants']"
+                      [queryParams]="{ tenantId: tenant.id }"
+                    >
+                      Editar inquilino e cadastrar e-mail →
                     </a>
-                  </ng-container>
-                </div>
-              } @else if (chargeError(); as err) {
-                <small class="km-text-danger">{{ err }}</small>
+                  </div>
+                } @else {
+                  <small class="km-text-danger" role="alert">{{ err.detail }}</small>
+                }
               }
             </div>
           </ng-container>
         } @else {
-          <p class="km-cell-sub">Nenhuma cobrança Asaas emitida para esta fatura.</p>
+          <p class="km-cell-sub">Nenhuma cobrança online emitida para esta fatura.</p>
         }
       </section>
 
@@ -442,17 +520,19 @@
               <span>Valor liquidado</span>
               <strong class="km-numeric">{{ inv.paid_amount_cents | centsToBrl }}</strong>
             </div>
-            @if (selectedCharge()?.net_value_cents) {
-              <div class="km-breakdown-row">
-                <span>Valor líquido (Asaas)</span>
-                <span class="km-numeric">{{ selectedCharge()!.net_value_cents | centsToBrl }}</span>
-              </div>
-            }
-            @if (selectedCharge()?.gateway_fee_cents) {
-              <div class="km-breakdown-row">
-                <span>Taxa do gateway Asaas</span>
-                <span class="km-numeric">{{ selectedCharge()!.gateway_fee_cents | centsToBrl }}</span>
-              </div>
+            @if (selectedCharge(); as settledCharge) {
+              @if (settledCharge.net_value_cents !== undefined) {
+                <div class="km-breakdown-row">
+                  <span>Valor líquido ({{ paymentProviderLabel(settledCharge.provider) }})</span>
+                  <span class="km-numeric">{{ settledCharge.net_value_cents | centsToBrl }}</span>
+                </div>
+              }
+              @if (settledCharge.gateway_fee_cents !== undefined) {
+                <div class="km-breakdown-row">
+                  <span>Taxa do gateway ({{ paymentProviderLabel(settledCharge.provider) }})</span>
+                  <span class="km-numeric">{{ settledCharge.gateway_fee_cents | centsToBrl }}</span>
+                </div>
+              }
             }
           </div>
 

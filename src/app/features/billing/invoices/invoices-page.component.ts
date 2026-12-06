@@ -25,20 +25,29 @@ import {
   InvoiceResponse,
   InvoiceStatus,
   PaymentBillingType,
+  PaymentGatewayConfigResponse,
+  PaymentGatewayProvider,
   TenantResponse,
   UnitResponse,
 } from '../../../core/api/api-types';
+import { MappedPaymentError, mapPaymentError } from '../../../core/api/payment-error.util';
 import { parseProblemDetail } from '../../../core/api/problem-detail.util';
+import { AuthStore } from '../../../core/auth/auth.store';
 import { triggerBlobDownload } from '../../../core/utils/download.util';
 import { formatCentsToBrl, parseBrlInputToCents } from '../../../core/utils/money.util';
+import {
+  buildSafePixQrDataUrl,
+  sanitizeExternalHttpsUrl,
+} from '../../../core/utils/payment-security.util';
 import { buildWhatsAppChargeUrl } from '../../../core/utils/whatsapp.util';
 import { KmEmptyStateComponent } from '../../../shared/components/empty-state/km-empty-state.component';
 import { KmPageHeaderComponent } from '../../../shared/components/page-header/km-page-header.component';
 import { KmStatusPillComponent } from '../../../shared/components/status-pill/km-status-pill.component';
-import { HasRoleDirective } from '../../../shared/directives/has-role.directive';
 import { KmBrlMoneyInputDirective } from '../../../shared/directives/brl-money-input.directive';
+import { HasRoleDirective } from '../../../shared/directives/has-role.directive';
 import { CentsToBrlPipe } from '../../../shared/pipes/cents-to-brl.pipe';
 import { PropertiesService } from '../../properties/properties.service';
+import { SettingsService, paymentProviderLabel } from '../../settings/settings.service';
 import { TenantsService } from '../../tenants/tenants.service';
 import {
   InvoicesService,
@@ -57,7 +66,7 @@ interface InvoiceRowView {
   tenantName: string;
   tenantPhone: string;
   fineAndInterestCents: number;
-  hasActiveCharge: boolean;
+  activeChargeProvider: PaymentGatewayProvider | null;
 }
 
 @Component({
@@ -90,9 +99,11 @@ interface InvoiceRowView {
 export class InvoicesPageComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
+  private readonly authStore = inject(AuthStore);
   private readonly invoicesService = inject(InvoicesService);
   private readonly propertiesService = inject(PropertiesService);
   private readonly tenantsService = inject(TenantsService);
+  private readonly settingsService = inject(SettingsService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
 
@@ -101,6 +112,7 @@ export class InvoicesPageComponent implements OnInit {
   protected readonly units = signal<readonly UnitResponse[]>([]);
   protected readonly tenants = signal<readonly TenantResponse[]>([]);
   protected readonly chargeCache = signal<ReadonlyMap<string, InvoiceChargeResponse>>(new Map());
+  protected readonly activeGateway = signal<PaymentGatewayConfigResponse | null>(null);
 
   // Filters
   protected readonly statusFilter = signal<InvoiceFilterStatus>('ALL');
@@ -118,13 +130,12 @@ export class InvoicesPageComponent implements OnInit {
   protected readonly addingItem = signal(false);
   protected readonly addItemError = signal<string | null>(null);
 
-  // Asaas Charge controls
-  protected readonly billingType = signal<PaymentBillingType>('UNDEFINED');
+  // Online Payment Charge controls
+  protected readonly billingType = signal<PaymentBillingType>('PIX');
   protected readonly issuingCharge = signal(false);
   protected readonly syncingCharge = signal(false);
   protected readonly cancelingCharge = signal(false);
-  protected readonly gatewayNotConfigured = signal(false);
-  protected readonly chargeError = signal<string | null>(null);
+  protected readonly chargeError = signal<MappedPaymentError | null>(null);
 
   // Manual Settlement & Receipt PDF
   protected readonly settleDialogVisible = signal(false);
@@ -133,6 +144,7 @@ export class InvoicesPageComponent implements OnInit {
   protected readonly invoiceItemTypeLabel = invoiceItemTypeLabel;
   protected readonly paymentMethodLabel = paymentMethodLabel;
   protected readonly billingTypeLabel = billingTypeLabel;
+  protected readonly paymentProviderLabel = paymentProviderLabel;
 
   protected readonly statusOptions = [
     { label: 'Todas', value: 'ALL' as InvoiceFilterStatus },
@@ -149,11 +161,30 @@ export class InvoicesPageComponent implements OnInit {
     { label: 'Desconto', value: 'DISCOUNT' },
   ];
 
-  protected readonly billingTypeOptions: { label: string; value: PaymentBillingType }[] = [
-    { label: 'Pix ou Boleto', value: 'UNDEFINED' },
-    { label: 'Somente Pix', value: 'PIX' },
-    { label: 'Somente Boleto', value: 'BOLETO' },
-  ];
+  protected readonly billingTypeOptions = computed<
+    { label: string; value: PaymentBillingType }[]
+  >(() => {
+    const provider = this.activeGateway()?.provider;
+    if (provider === 'MERCADO_PAGO') {
+      return [
+        { label: 'Somente Pix', value: 'PIX' },
+        { label: 'Somente Boleto Bancário', value: 'BOLETO' },
+      ];
+    }
+    if (provider === 'ASAAS') {
+      return [
+        { label: 'Pix ou Boleto', value: 'UNDEFINED' },
+        { label: 'Somente Pix', value: 'PIX' },
+        { label: 'Somente Boleto Bancário', value: 'BOLETO' },
+      ];
+    }
+    // MANAGER/non-ADMIN cannot query /settings/payment-gateway: default to PIX and label UNDEFINED clearly
+    return [
+      { label: 'Somente Pix', value: 'PIX' },
+      { label: 'Somente Boleto Bancário', value: 'BOLETO' },
+      { label: 'Pix ou Boleto (somente Asaas)', value: 'UNDEFINED' },
+    ];
+  });
 
   protected readonly addItemForm = this.fb.nonNullable.group({
     item_type: ['WATER' as AddableItemType, [Validators.required]],
@@ -189,16 +220,17 @@ export class InvoicesPageComponent implements OnInit {
         const unit = unitsMap.get(inv.unit_id);
         const tenant = tenantsMap.get(inv.tenant_id);
         const cachedCharge = charges.get(inv.id);
+        const isActive =
+          cachedCharge !== undefined &&
+          cachedCharge.status !== 'CANCELED' &&
+          cachedCharge.status !== 'REFUNDED';
         return {
           invoice: inv,
           unitLabel: unit?.identifier ?? `Unidade ${inv.unit_id.slice(0, 6)}`,
           tenantName: tenant?.full_name ?? 'Inquilino',
           tenantPhone: tenant?.phone ?? '',
           fineAndInterestCents: inv.fine_cents + inv.interest_cents,
-          hasActiveCharge:
-            cachedCharge !== undefined &&
-            cachedCharge.status !== 'CANCELED' &&
-            cachedCharge.status !== 'REFUNDED',
+          activeChargeProvider: isActive ? cachedCharge.provider : null,
         };
       })
       .filter((row) => {
@@ -210,6 +242,19 @@ export class InvoicesPageComponent implements OnInit {
         );
       })
       .sort((a, b) => b.invoice.due_date.localeCompare(a.invoice.due_date));
+  });
+
+  protected readonly selectedTenant = computed<TenantResponse | null>(() => {
+    const inv = this.selectedInvoice();
+    if (!inv) {
+      return null;
+    }
+    return this.tenantById().get(inv.tenant_id) ?? null;
+  });
+
+  protected readonly isSelectedTenantMissingEmail = computed(() => {
+    const tenant = this.selectedTenant();
+    return Boolean(tenant && !tenant.anonymized_at && !tenant.email?.trim());
   });
 
   protected readonly isSelectedOpen = computed(() => {
@@ -225,13 +270,17 @@ export class InvoicesPageComponent implements OnInit {
     return charge;
   });
 
-  protected readonly pixImageSrc = computed(() => {
-    const raw = this.activeSelectedCharge()?.pix_qr_code_image_base64;
-    if (!raw) {
-      return null;
-    }
-    return raw.startsWith('data:') ? raw : `data:image/png;base64,${raw}`;
-  });
+  protected readonly pixImageSrc = computed(() =>
+    buildSafePixQrDataUrl(this.activeSelectedCharge()?.pix_qr_code_image_base64)
+  );
+
+  protected readonly safeInvoiceUrl = computed(() =>
+    sanitizeExternalHttpsUrl(this.activeSelectedCharge()?.invoice_url)
+  );
+
+  protected readonly safeBankSlipUrl = computed(() =>
+    sanitizeExternalHttpsUrl(this.activeSelectedCharge()?.bank_slip_url)
+  );
 
   protected readonly selectedWhatsAppUrl = computed(() => {
     const inv = this.selectedInvoice();
@@ -253,7 +302,7 @@ export class InvoicesPageComponent implements OnInit {
       referenceMonth: refMonthFormatted,
       amountCents: inv.total_due_cents,
       dueDate: dueDateFormatted,
-      invoiceUrl: charge?.invoice_url ?? charge?.bank_slip_url ?? null,
+      invoiceUrl: this.safeInvoiceUrl() ?? this.safeBankSlipUrl() ?? null,
       pixCopyPaste: charge?.pix_qr_code_payload ?? null,
     });
   });
@@ -270,6 +319,7 @@ export class InvoicesPageComponent implements OnInit {
 
     const focusInvoiceId = query.get('invoiceId');
     this.loadInvoices(focusInvoiceId);
+    this.loadActiveGatewayIfAdmin();
   }
 
   protected loadInvoices(focusInvoiceId?: string | null): void {
@@ -303,7 +353,6 @@ export class InvoicesPageComponent implements OnInit {
   protected openInvoiceDrawer(invoice: InvoiceResponse): void {
     this.selectedInvoice.set(invoice);
     this.drawerVisible.set(true);
-    this.gatewayNotConfigured.set(false);
     this.chargeError.set(null);
     this.addItemError.set(null);
     this.addItemForm.reset({ item_type: 'WATER', description: '', amount_brl: '' });
@@ -360,44 +409,51 @@ export class InvoicesPageComponent implements OnInit {
       });
   }
 
-  protected issueAsaasCharge(): void {
+  protected issueCharge(): void {
     const inv = this.selectedInvoice();
-    if (!inv) {
+    if (!inv || this.issuingCharge()) {
       return;
     }
 
     this.issuingCharge.set(true);
-    this.gatewayNotConfigured.set(false);
     this.chargeError.set(null);
 
     this.invoicesService
       .createInvoiceCharge(inv.id, { billing_type: this.billingType() })
       .pipe(finalize(() => this.issuingCharge.set(false)))
       .subscribe({
-        next: (charge) => {
+        next: ({ charge, created }) => {
           this.setChargeState(inv.id, charge);
+          const providerName = paymentProviderLabel(charge.provider);
           this.messageService.add({
-            severity: 'success',
-            summary: 'Cobrança Asaas emitida',
-            detail: 'Pix e/ou boleto disponíveis para envio ao inquilino.',
+            severity: created ? 'success' : 'info',
+            summary: created ? `Cobrança ${providerName} emitida` : 'Cobrança ativa encontrada',
+            detail: created
+              ? 'Disponível no Portal do Inquilino e enviada automaticamente via WhatsApp (se habilitado).'
+              : 'Esta fatura já possui uma cobrança ativa disponível.',
           });
         },
         error: (err: unknown) => {
-          const problem = parseProblemDetail(err);
-          if (problem.status === 422) {
-            this.gatewayNotConfigured.set(true);
-          }
-          this.chargeError.set(problem.detail);
+          const mapped = mapPaymentError(err, 'staff-charge');
+          this.chargeError.set(mapped);
+          this.messageService.add({
+            severity: mapped.status === 429 ? 'warn' : 'error',
+            summary: mapped.title,
+            detail: mapped.detail,
+          });
         },
       });
   }
 
-  protected syncAsaasCharge(): void {
+  protected syncCharge(): void {
     const inv = this.selectedInvoice();
-    if (!inv) {
+    if (!inv || this.syncingCharge()) {
       return;
     }
+
     this.syncingCharge.set(true);
+    this.chargeError.set(null);
+
     this.invoicesService
       .syncInvoiceCharge(inv.id)
       .pipe(finalize(() => this.syncingCharge.set(false)))
@@ -405,23 +461,36 @@ export class InvoicesPageComponent implements OnInit {
         next: (charge) => {
           this.setChargeState(inv.id, charge);
           this.refreshInvoiceDetail(inv.id);
+          const providerName = paymentProviderLabel(charge.provider);
           this.messageService.add({
             severity: 'info',
-            summary: 'Cobrança sincronizada',
-            detail: 'Status atualizado junto ao Asaas.',
+            summary: 'Status sincronizado',
+            detail: `Status da cobrança atualizado junto ao ${providerName}.`,
+          });
+        },
+        error: (err: unknown) => {
+          const mapped = mapPaymentError(err, 'staff-charge');
+          this.chargeError.set(mapped);
+          this.messageService.add({
+            severity: mapped.status === 429 ? 'warn' : 'error',
+            summary: mapped.title,
+            detail: mapped.detail,
           });
         },
       });
   }
 
-  protected confirmCancelAsaasCharge(): void {
+  protected confirmCancelCharge(): void {
     const inv = this.selectedInvoice();
-    if (!inv) {
+    const active = this.activeSelectedCharge();
+    if (!inv || !active || this.cancelingCharge()) {
       return;
     }
+
+    const providerName = paymentProviderLabel(active.provider);
     this.confirmationService.confirm({
-      header: 'Cancelar cobrança Asaas',
-      message: 'Deseja cancelar a cobrança ativa no Asaas? A fatura permanecerá em aberto no sistema.',
+      header: `Cancelar cobrança (${providerName})`,
+      message: `Deseja cancelar a cobrança ativa no ${providerName}? A fatura permanecerá em aberto no sistema.`,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Cancelar cobrança',
       rejectLabel: 'Manter',
@@ -442,7 +511,15 @@ export class InvoicesPageComponent implements OnInit {
               this.messageService.add({
                 severity: 'success',
                 summary: 'Cobrança cancelada',
-                detail: 'A cobrança no Asaas foi removida.',
+                detail: `A cobrança no ${providerName} foi cancelada.`,
+              });
+            },
+            error: (err: unknown) => {
+              const mapped = mapPaymentError(err, 'staff-charge');
+              this.messageService.add({
+                severity: 'error',
+                summary: mapped.title,
+                detail: mapped.detail,
               });
             },
           });
@@ -482,6 +559,27 @@ export class InvoicesPageComponent implements OnInit {
         next: (blob) => {
           triggerBlobDownload(blob, `recibo-${invoice.reference_month.slice(0, 7)}.pdf`);
         },
+      });
+  }
+
+  private loadActiveGatewayIfAdmin(): void {
+    if (!this.authStore.hasRole('ADMIN')) {
+      return;
+    }
+
+    this.settingsService
+      .getPaymentGatewayConfig()
+      .pipe(catchError(() => of(null)))
+      .subscribe((cfg) => {
+        this.activeGateway.set(cfg);
+        if (!cfg) {
+          return;
+        }
+        if (cfg.provider === 'MERCADO_PAGO') {
+          this.billingType.set(cfg.default_billing_type === 'BOLETO' ? 'BOLETO' : 'PIX');
+        } else {
+          this.billingType.set(cfg.default_billing_type);
+        }
       });
   }
 
