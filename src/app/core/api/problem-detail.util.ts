@@ -171,11 +171,48 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
   [/\binvalid cpf\b/i, 'CPF inválido. Verifique os dígitos informados.'],
   [/\binvalid cnpj\b/i, 'CNPJ inválido. Verifique os dígitos informados.'],
 
-  // Leases
-  [/\blease not found\b/i, 'Contrato não encontrado.'],
+  // Leases & annual readjustment
+  [/\blease not found\b/i, 'Registro não encontrado ou indisponível para sua organização.'],
+  [/\breadjustment not found\b/i, 'Registro não encontrado ou indisponível para sua organização.'],
+  [
+    /(already|recently)\s+readjusted|within\s+(the\s+)?(last\s+)?11\s*months|recent readjustment/i,
+    'Este contrato já foi reajustado nos últimos 11 meses. Marque a opção para confirmar um reajuste extraordinário.',
+  ],
   [
     /lease.*(not active|already terminated|already ended)|only active leases/i,
-    'Esta operação só é permitida para contratos ativos.',
+    'Apenas contratos ativos podem receber reajuste.',
+  ],
+  [
+    /fixed.*(requires?|must provide|needs?).*custom[_ ]?rate|custom[_ ]?rate.*(required|mandatory).*fixed/i,
+    'Contratos com índice Fixo exigem informar manualmente o percentual de reajuste.',
+  ],
+  [
+    /negative.*(custom[_ ]?rate|rate|readjustment).*allow[_ ]?negative|allow[_ ]?negative.*(required|must be true)|custom[_ ]?rate.*(invalid|out of range|between -50)/i,
+    'Percentual de reajuste inválido. Para aplicar redução (taxa negativa), marque explicitamente a opção de permitir redução.',
+  ],
+  [
+    /effective[_ ]?month.*(invalid|before|after|future|ahead|start|last readjustment)|cannot.*effective[_ ]?month/i,
+    'A competência de vigência informada é inválida. Selecione uma competência válida até o próximo mês de faturamento.',
+  ],
+  [
+    /(insufficient|missing|not enough|incomplete).*(index|indices|bcb|ipca|igp-?m|monthly)\s*(data|observations|rates|months)?|12\s*months.*(index|indices|data)/i,
+    'Ainda não há 12 meses completos do índice oficial sincronizados para este período. Sincronize os índices do Banco Central ou informe uma taxa manual.',
+  ],
+  [
+    /(range|period|interval|span).*(exceed|more than|max(imum)?|at most|cannot exceed).*24\s*months|24\s*months.*(max|limit|exceed)/i,
+    'O período selecionado não pode ultrapassar 24 meses.',
+  ],
+  [
+    /(invalid|out of range).*(date range|period|year|from|to)|year.*(between|2000|2100)|from.*after.*to|start.*after.*end/i,
+    'Informe um período ou ano válido (entre 2000 e 2100).',
+  ],
+  [
+    /(bcb|sgs|banco central|economic indic|index provider).*(rate limit|too many)/i,
+    'Muitas tentativas de sincronização com o Banco Central. Aguarde um minuto e tente novamente.',
+  ],
+  [
+    /(bcb|sgs|banco central|economic indic|index provider).*(unavailable|unreachable|timeout|timed out|failed|error|not configured|disabled)/i,
+    'O serviço do Banco Central está temporariamente indisponível. Tente novamente em instantes.',
   ],
   [
     /end[_ ]?date.*after.*start[_ ]?date/i,
@@ -402,6 +439,19 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   whatsapp_notifications_enabled: 'Notificações por WhatsApp',
   event_type: 'Tipo de evento',
   recipient_type: 'Tipo de destinatário',
+  estimated_value_cents: 'Valor estimado',
+  effective_month: 'Competência de vigência',
+  custom_rate_percent: 'Percentual de reajuste',
+  allow_negative: 'Permitir redução',
+  force: 'Confirmação de reajuste extraordinário',
+  notify_tenant: 'Notificar inquilino',
+  notes: 'Observações',
+  from: 'Competência inicial',
+  to: 'Competência final',
+  year: 'Ano-calendário',
+  months: 'Quantidade de meses',
+  index: 'Índice econômico',
+  format: 'Formato de exportação',
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -803,4 +853,48 @@ export function translateDeliveryError(rawError: string | null | undefined): str
   }
 
   return trimmed;
+}
+
+const MAX_BLOB_ERROR_BYTES = 65_536;
+
+/**
+ * Unwraps an `HttpErrorResponse` whose `error` payload is an RFC 7807 JSON `Blob`
+ * (produced by `HttpClient` requests using `responseType: 'blob'`).
+ */
+export async function unwrapBlobHttpError(error: unknown): Promise<unknown> {
+  if (!(error instanceof HttpErrorResponse) || !(error.error instanceof Blob)) {
+    return error;
+  }
+
+  const blob = error.error;
+  if (blob.size === 0 || blob.size > MAX_BLOB_ERROR_BYTES) {
+    return error;
+  }
+
+  try {
+    const text = await blob.text();
+    const parsed: unknown = JSON.parse(text);
+    if (isRecord(parsed)) {
+      return new HttpErrorResponse({
+        error: parsed,
+        headers: error.headers,
+        status: error.status,
+        statusText: error.statusText,
+        url: error.url ?? undefined,
+      });
+    }
+  } catch {
+    // Non-JSON error blob; fall back to HTTP status mapping.
+  }
+
+  return error;
+}
+
+/**
+ * Parses an HTTP error (including Blob error payloads from PDF/CSV endpoints)
+ * into a localized `ParsedProblemDetail`.
+ */
+export async function parseBlobProblemDetail(error: unknown): Promise<ParsedProblemDetail> {
+  const unwrapped = await unwrapBlobHttpError(error);
+  return parseProblemDetail(unwrapped);
 }
