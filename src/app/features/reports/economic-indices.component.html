@@ -1,0 +1,220 @@
+<div class="km-report-view">
+  <!-- Index Controls & ADMIN-only BCB Sync -->
+  <section class="km-card km-report-toolbar" aria-label="Controles dos índices econômicos do BCB">
+    <div class="km-report-controls">
+      <div class="km-report-field">
+        <span class="km-report-field__label">Índice Oficial</span>
+        <p-selectbutton
+          [ngModel]="selectedIndex()"
+          (ngModelChange)="onIndexChange($event)"
+          [options]="indexOptions"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+          aria-label="Selecionar índice econômico"
+        />
+      </div>
+
+      <div class="km-report-field">
+        <span class="km-report-field__label">Janela</span>
+        <p-selectbutton
+          [ngModel]="selectedMonths()"
+          (ngModelChange)="onWindowChange($event)"
+          [options]="windowOptions"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+          aria-label="Selecionar quantidade de meses"
+        />
+      </div>
+    </div>
+
+    <div class="km-report-actions">
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-refresh"
+        label="Atualizar"
+        [loading]="loading()"
+        (onClick)="loadIndices()"
+      />
+      <ng-container *kmHasRole="['ADMIN']">
+        <p-button
+          type="button"
+          size="small"
+          icon="pi pi-sync"
+          label="Sincronizar com Banco Central"
+          [loading]="syncing()"
+          [disabled]="syncing()"
+          (onClick)="syncFromBcb()"
+        />
+      </ng-container>
+    </div>
+  </section>
+
+  <!-- Sync Error Banner -->
+  @if (syncError(); as err) {
+    <div
+      class="km-report-banner"
+      [class.km-report-banner--warning]="err.status === 429"
+      [class.km-report-banner--danger]="err.status !== 429"
+      role="alert"
+    >
+      <div>
+        <strong>{{ err.title }}</strong>
+        <p>{{ err.detail }}</p>
+      </div>
+    </div>
+  }
+
+  <!-- Last Sync Summary Banner -->
+  @if (lastSyncReport(); as sync) {
+    <div
+      class="km-report-banner"
+      [class.km-report-banner--success]="sync.error_count === 0"
+      [class.km-report-banner--warning]="sync.error_count > 0"
+      role="status"
+    >
+      <div>
+        <strong>
+          {{
+            sync.error_count === 0
+              ? 'Sincronização com o Banco Central concluída'
+              : 'Sincronização concluída parcialmente'
+          }}
+        </strong>
+        <p>
+          {{ sync.total_upserted }} registro(s) atualizado(s) em
+          {{ sync.synced_at | date: 'dd/MM/yyyy HH:mm' }} (janela de {{ sync.months }} meses).
+        </p>
+        @if (sync.error_count > 0) {
+          <ul class="km-sync-series-errors">
+            @for (s of sync.series; track s.index_code) {
+              @if (s.error) {
+                <li>
+                  <strong>{{ s.index_code === 'IGPM' ? 'IGP-M' : 'IPCA' }}:</strong>
+                  {{ translateSyncSeriesError(s.error) }}
+                </li>
+              }
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  }
+
+  @if (error(); as err) {
+    <div class="km-report-banner km-report-banner--danger" role="alert">
+      <div>
+        <strong>{{ err.title }}</strong>
+        <p>{{ err.detail }}</p>
+      </div>
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-refresh"
+        label="Tentar novamente"
+        (onClick)="loadIndices()"
+      />
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="km-kpi-grid">
+      @for (s of [1, 2, 3, 4]; track s) {
+        <p-skeleton width="100%" height="6rem" borderRadius="12px" />
+      }
+    </div>
+    <p-skeleton width="100%" height="16rem" borderRadius="12px" />
+  } @else if (response(); as data) {
+    <!-- KPI Highlights -->
+    <section class="km-kpi-grid" aria-label="Resumo do índice econômico">
+      <km-kpi-card
+        [label]="'Acumulado 12 meses (' + indexDisplayName() + ')'"
+        [value]="accumulatedFormatted()"
+        icon="pi pi-percentage"
+        tone="info"
+      />
+      <km-kpi-card
+        label="Último mês divulgado"
+        [value]="latestPoint() ? formatYearMonthPtBr(latestPoint()!.reference_month) : '—'"
+        [subtitle]="latestPoint() ? 'Taxa: ' + formatRateStringPtBr(latestPoint()!.rate_percent) : null"
+        icon="pi pi-calendar"
+        tone="neutral"
+      />
+      <km-kpi-card
+        label="Meses disponíveis"
+        [value]="data.count + ' / ' + data.months_requested"
+        icon="pi pi-database"
+        [tone]="data.count >= 12 ? 'success' : 'warning'"
+      />
+      <km-kpi-card
+        label="Fonte Oficial"
+        value="BCB SGS"
+        [subtitle]="
+          latestPoint()
+            ? 'Sincronizado em ' + (latestPoint()!.fetched_at | date: 'dd/MM/yyyy')
+            : 'Banco Central do Brasil'
+        "
+        icon="pi pi-verified"
+        tone="success"
+      />
+    </section>
+
+    @if (data.data.length === 0) {
+      <section class="km-card">
+        <km-empty-state
+          icon="pi pi-chart-line"
+          title="Nenhum dado sincronizado para {{ indexDisplayName() }}"
+          description="Administradores podem clicar em 'Sincronizar com Banco Central' para importar as séries oficiais do SGS."
+        />
+      </section>
+    } @else {
+      <!-- Monthly Variation Chart -->
+      <section class="km-card">
+        <h3 class="km-section-heading">Variação Mensal — {{ indexDisplayName() }}</h3>
+        <div class="km-chart-box">
+          <p-chart type="bar" [data]="chartData()" [options]="chartOptions()" height="100%" />
+        </div>
+      </section>
+
+      <!-- Monthly History Table -->
+      <section class="km-card">
+        <h3 class="km-section-heading">Histórico Mensal ({{ indexDisplayName() }})</h3>
+        <p-table
+          [value]="tableRowsDescending()"
+          [rowHover]="true"
+          [tableStyle]="{ 'min-width': '36rem' }"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Mês de Referência</th>
+              <th class="km-col-right">Variação Mensal</th>
+              <th>Fonte</th>
+              <th>Sincronizado em</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td><strong>{{ formatYearMonthPtBr(row.reference_month) }}</strong></td>
+              <td
+                class="km-col-right km-numeric"
+                [class.km-text-negative]="row.rate_micros < 0"
+              >
+                <strong>{{ formatRateStringPtBr(row.rate_percent) }}</strong>
+              </td>
+              <td>
+                <km-status-pill [label]="row.source" tone="neutral" />
+              </td>
+              <td class="km-numeric">{{ row.fetched_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </section>
+    }
+  }
+</div>

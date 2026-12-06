@@ -155,6 +155,76 @@ export const routes: Routes = [
         pathMatch: 'full',
       },
       {
+        path: 'reports',
+        canActivate: [roleGuard(['ADMIN', 'MANAGER', 'VIEWER'])],
+        loadComponent: () =>
+          import('./features/reports/reports-shell.component').then(
+            (m) => m.ReportsShellComponent
+          ),
+        data: { sectionTitle: 'Inteligência Financeira' },
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            redirectTo: 'cashflow',
+          },
+          {
+            path: 'cashflow',
+            loadComponent: () =>
+              import('./features/reports/cashflow-report.component').then(
+                (m) => m.CashflowReportComponent
+              ),
+            title: 'Fluxo de Caixa',
+            data: { sectionTitle: 'Inteligência Financeira · Fluxo de Caixa' },
+          },
+          {
+            path: 'profitability',
+            loadComponent: () =>
+              import('./features/reports/profitability-report.component').then(
+                (m) => m.ProfitabilityReportComponent
+              ),
+            title: 'Rentabilidade & ROI',
+            data: { sectionTitle: 'Inteligência Financeira · Rentabilidade & ROI' },
+          },
+          {
+            path: 'delinquency',
+            loadComponent: () =>
+              import('./features/reports/delinquency-report.component').then(
+                (m) => m.DelinquencyReportComponent
+              ),
+            title: 'Inadimplência',
+            data: { sectionTitle: 'Inteligência Financeira · Inadimplência' },
+          },
+          {
+            path: 'financial-statement',
+            loadComponent: () =>
+              import('./features/reports/financial-statement.component').then(
+                (m) => m.FinancialStatementComponent
+              ),
+            title: 'Demonstrativo Financeiro',
+            data: { sectionTitle: 'Inteligência Financeira · Demonstrativo Financeiro' },
+          },
+          {
+            path: 'tax-summary',
+            loadComponent: () =>
+              import('./features/reports/tax-summary.component').then(
+                (m) => m.TaxSummaryComponent
+              ),
+            title: 'IRPF / Carnê-Leão',
+            data: { sectionTitle: 'Inteligência Financeira · IRPF / Carnê-Leão' },
+          },
+          {
+            path: 'economic-indices',
+            loadComponent: () =>
+              import('./features/reports/economic-indices.component').then(
+                (m) => m.EconomicIndicesComponent
+              ),
+            title: 'Índices Econômicos (BCB)',
+            data: { sectionTitle: 'Inteligência Financeira · Índices Econômicos' },
+          },
+        ],
+      },
+      {
         path: 'maintenance',
         loadComponent: () =>
           import('./features/maintenance/maintenance-page.component').then(

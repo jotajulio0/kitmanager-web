@@ -1,0 +1,25 @@
+@use './reports-shared';
+
+.km-year-field {
+  min-width: 140px;
+}
+
+.km-brt-note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: flex-start;
+}
+
+.km-org-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--km-radius-md);
+  background: var(--km-bg-surface);
+  border: 1px solid var(--km-border-subtle);
+  font-size: 0.8125rem;
+}

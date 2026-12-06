@@ -1,0 +1,248 @@
+<div class="km-report-view">
+  <!-- Year Filter & Exports -->
+  <section class="km-card km-report-toolbar" aria-label="Filtros do informe IRPF / Carnê-Leão">
+    <div class="km-report-controls">
+      <div class="km-report-field km-year-field">
+        <label class="km-report-field__label" for="tax-year-select">Ano-calendário</label>
+        <p-select
+          inputId="tax-year-select"
+          [ngModel]="selectedYear()"
+          (ngModelChange)="onYearChange($event)"
+          [options]="yearOptions"
+          optionLabel="label"
+          optionValue="value"
+          [fluid]="true"
+          appendTo="body"
+        />
+      </div>
+
+      <div class="km-brt-note">
+        <km-status-pill
+          label="Regime de Caixa · Brasília (America/Sao_Paulo)"
+          tone="neutral"
+          icon="pi pi-clock"
+        />
+        <span class="km-cell-sub">
+          Recebimentos agrupados pela data efetiva do pagamento no fuso horário de Brasília.
+        </span>
+      </div>
+    </div>
+
+    <div class="km-report-actions">
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-file-pdf"
+        label="Exportar PDF"
+        [loading]="exportingFormat() === 'pdf'"
+        [disabled]="exportingFormat() !== null"
+        (onClick)="exportReport('pdf')"
+      />
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-file-excel"
+        label="Exportar CSV"
+        [loading]="exportingFormat() === 'csv'"
+        [disabled]="exportingFormat() !== null"
+        (onClick)="exportReport('csv')"
+      />
+    </div>
+  </section>
+
+  @if (error(); as err) {
+    <div class="km-report-banner km-report-banner--danger" role="alert">
+      <div>
+        <strong>{{ err.title }}</strong>
+        <p>{{ err.detail }}</p>
+      </div>
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-refresh"
+        label="Tentar novamente"
+        (onClick)="loadReport()"
+      />
+    </div>
+  }
+
+  @if (loading()) {
+    <p-skeleton width="100%" height="4rem" borderRadius="10px" />
+    <div class="km-kpi-grid">
+      @for (s of [1, 2, 3, 4]; track s) {
+        <p-skeleton width="100%" height="6rem" borderRadius="12px" />
+      }
+    </div>
+    <p-skeleton width="100%" height="18rem" borderRadius="12px" />
+  } @else if (report(); as data) {
+    <!-- LGPD CPF Privacy / Audit Banner -->
+    @if (data.cpf_masked) {
+      <div class="km-report-banner km-report-banner--info" role="status">
+        <div>
+          <strong>Privacidade LGPD — CPF Mascarado</strong>
+          <p>
+            Por conformidade LGPD, o CPF completo dos inquilinos é exibido apenas para
+            administradores.
+          </p>
+        </div>
+        <km-status-pill label="CPF mascarado (LGPD)" tone="info" icon="pi pi-lock" />
+      </div>
+    } @else {
+      <div class="km-report-banner km-report-banner--warning" role="status">
+        <div>
+          <strong>Acesso de Administrador — Exportação Auditada (LGPD)</strong>
+          <p>
+            O CPF completo dos inquilinos é exibido para declaração do IRPF / Carnê-Leão. Todas as
+            exportações em PDF e CSV são registradas na trilha de auditoria.
+          </p>
+        </div>
+        <km-status-pill label="CPF completo · Auditado" tone="warning" icon="pi pi-shield" />
+      </div>
+    }
+
+    <!-- Organization Header Strip -->
+    <div class="km-org-strip">
+      <span>
+        <strong>{{ data.organization_name }}</strong>
+        @if (data.organization_document) {
+          · {{ data.organization_document_type }}: {{ data.organization_document | cpfCnpj }}
+        }
+      </span>
+      <span class="km-cell-sub">
+        Ano-calendário {{ data.year }} · Fuso {{ data.timezone }}
+      </span>
+    </div>
+
+    <!-- KPI Totals -->
+    <section class="km-kpi-grid" aria-label="Totais anuais IRPF">
+      <km-kpi-card
+        label="Recebimentos no Ano"
+        [value]="kpiReceiptsLabel()"
+        icon="pi pi-receipt"
+        tone="info"
+      />
+      <km-kpi-card
+        label="Total Bruto Recebido"
+        [value]="kpiGrossFormatted()"
+        icon="pi pi-arrow-down-left"
+        tone="success"
+      />
+      <km-kpi-card
+        label="Taxas de Gateway"
+        [value]="kpiFeesFormatted()"
+        icon="pi pi-credit-card"
+        tone="neutral"
+      />
+      <km-kpi-card
+        label="Total Líquido"
+        [value]="kpiNetFormatted()"
+        icon="pi pi-chart-line"
+        tone="success"
+      />
+    </section>
+
+    <!-- 12-Month Carnê-Leão Consolidation Table -->
+    <section class="km-card">
+      <h3 class="km-section-heading">Consolidação Mensal (Carnê-Leão · {{ data.year }})</h3>
+      <p-table [value]="data.monthly" [rowHover]="true" [tableStyle]="{ 'min-width': '44rem' }">
+        <ng-template #header>
+          <tr>
+            <th>Mês</th>
+            <th class="km-col-right">Recebimentos</th>
+            <th class="km-col-right">Valor Bruto</th>
+            <th class="km-col-right">Taxas Gateway</th>
+            <th class="km-col-right">Valor Líquido</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td><strong>{{ formatMonthNamePtBr(row.month_number) }}</strong></td>
+            <td class="km-col-right km-numeric">{{ row.receipt_count }}</td>
+            <td class="km-col-right km-numeric">{{ row.gross_received_cents | centsToBrl }}</td>
+            <td class="km-col-right km-numeric">{{ row.gateway_fees_cents | centsToBrl }}</td>
+            <td class="km-col-right km-numeric">
+              <strong>{{ row.net_received_cents | centsToBrl }}</strong>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #footer>
+          <tr>
+            <td><strong>Total Anual</strong></td>
+            <td class="km-col-right km-numeric"><strong>{{ data.totals.receipt_count }}</strong></td>
+            <td class="km-col-right km-numeric">
+              <strong>{{ data.totals.gross_received_cents | centsToBrl }}</strong>
+            </td>
+            <td class="km-col-right km-numeric">
+              <strong>{{ data.totals.gateway_fees_cents | centsToBrl }}</strong>
+            </td>
+            <td class="km-col-right km-numeric">
+              <strong>{{ data.totals.net_received_cents | centsToBrl }}</strong>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </section>
+
+    <!-- Itemized Cash-Basis Receipts Table -->
+    <section class="km-card">
+      <h3 class="km-section-heading">Recibos Detalhados por Inquilino</h3>
+
+      @if (data.receipts.length === 0) {
+        <km-empty-state
+          icon="pi pi-file-check"
+          title="Nenhum recebimento liquidado em {{ data.year }}"
+          description="Os pagamentos recebidos durante o ano-calendário selecionado aparecerão aqui."
+        />
+      } @else {
+        <p-table
+          [value]="data.receipts"
+          [paginator]="true"
+          [rows]="15"
+          [rowsPerPageOptions]="[15, 30, 50]"
+          [rowHover]="true"
+          [tableStyle]="{ 'min-width': '64rem' }"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Data Pgto (BRT)</th>
+              <th>Competência</th>
+              <th>Imóvel / Unidade</th>
+              <th>Inquilino</th>
+              <th>CPF do Inquilino</th>
+              <th>Forma</th>
+              <th class="km-col-right">Bruto</th>
+              <th class="km-col-right">Taxa</th>
+              <th class="km-col-right">Líquido</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td class="km-numeric">{{ row.paid_date_brt | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ formatYearMonthPtBr(row.reference_month) }}</td>
+              <td>
+                <div class="km-cell-stack">
+                  <strong>{{ row.unit_identifier }}</strong>
+                  <span class="km-cell-sub">{{ row.property_name }}</span>
+                </div>
+              </td>
+              <td>{{ row.tenant_name }}</td>
+              <td class="km-numeric">{{ row.tenant_cpf || '—' }}</td>
+              <td>{{ reportPaymentMethodLabel(row.payment_method) }}</td>
+              <td class="km-col-right km-numeric">{{ row.gross_amount_cents | centsToBrl }}</td>
+              <td class="km-col-right km-numeric">{{ row.gateway_fee_cents | centsToBrl }}</td>
+              <td class="km-col-right km-numeric">
+                <strong>{{ row.net_amount_cents | centsToBrl }}</strong>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      }
+    </section>
+  }
+</div>
