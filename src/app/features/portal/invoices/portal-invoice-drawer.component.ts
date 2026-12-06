@@ -1,5 +1,4 @@
 import { DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -23,9 +22,14 @@ import {
   PortalChargeDetail,
   PortalInvoiceResponse,
 } from '../../../core/api/api-types';
+import { MappedPaymentError, mapPaymentError } from '../../../core/api/payment-error.util';
 import { parseProblemDetail } from '../../../core/api/problem-detail.util';
 import { PortalAuthStore } from '../../../core/portal-auth/portal-auth.store';
 import { sanitizeFilenameSegment, triggerBlobDownload } from '../../../core/utils/download.util';
+import {
+  buildSafePixQrDataUrl,
+  sanitizeExternalHttpsUrl,
+} from '../../../core/utils/payment-security.util';
 import { KmStatusPillComponent } from '../../../shared/components/status-pill/km-status-pill.component';
 import { CentsToBrlPipe } from '../../../shared/pipes/cents-to-brl.pipe';
 import {
@@ -73,7 +77,7 @@ export class PortalInvoiceDrawerComponent {
   protected readonly billingType = signal<PaymentBillingType>('PIX');
   protected readonly issuingCharge = signal(false);
   protected readonly onlinePaymentDisabled = signal(false);
-  protected readonly chargeError = signal<string | null>(null);
+  protected readonly chargeError = signal<MappedPaymentError | null>(null);
   protected readonly downloadingReceipt = signal(false);
   protected readonly copiedField = signal<'pix' | 'barcode' | null>(null);
 
@@ -84,7 +88,6 @@ export class PortalInvoiceDrawerComponent {
   protected readonly billingTypeOptions: BillingTypeOption[] = [
     { label: 'Pix', value: 'PIX' },
     { label: 'Boleto', value: 'BOLETO' },
-    { label: 'Pix ou Boleto', value: 'UNDEFINED' },
   ];
 
   protected readonly organizationName = computed(
@@ -96,20 +99,50 @@ export class PortalInvoiceDrawerComponent {
     return status === 'PENDING' || status === 'OVERDUE';
   });
 
+  protected readonly hasOverduePenalties = computed(() => {
+    const inv = this.invoice();
+    return Boolean(inv && (inv.fine_cents > 0 || inv.interest_cents > 0));
+  });
+
   protected readonly activeCharge = computed<PortalChargeDetail | null>(
     () => this.invoice()?.active_charge ?? null
   );
 
-  protected readonly pixQrImageSrc = computed<string | null>(() => {
-    const raw = this.activeCharge()?.pix_qr_code_image_base64?.trim();
-    if (!raw) {
-      return null;
+  protected readonly isPixExpired = computed(() => {
+    const expiresAt = this.activeCharge()?.pix_expires_at;
+    if (!expiresAt) {
+      return false;
     }
-    if (raw.startsWith('data:image/')) {
-      return raw;
-    }
-    return `data:image/png;base64,${raw}`;
+    const ts = new Date(expiresAt).getTime();
+    return Number.isFinite(ts) && ts <= Date.now();
   });
+
+  protected readonly needsSmartReissue = computed(() => {
+    const inv = this.invoice();
+    const charge = this.activeCharge();
+    if (!inv || !charge || !this.isPayable()) {
+      return false;
+    }
+    if (this.isPixExpired()) {
+      return true;
+    }
+    if (inv.status === 'OVERDUE' && charge.amount_cents !== inv.total_due_cents) {
+      return true;
+    }
+    return false;
+  });
+
+  protected readonly pixQrImageSrc = computed<string | null>(() =>
+    buildSafePixQrDataUrl(this.activeCharge()?.pix_qr_code_image_base64)
+  );
+
+  protected readonly safeInvoiceUrl = computed<string | null>(() =>
+    sanitizeExternalHttpsUrl(this.activeCharge()?.invoice_url)
+  );
+
+  protected readonly safeBankSlipUrl = computed<string | null>(() =>
+    sanitizeExternalHttpsUrl(this.activeCharge()?.bank_slip_url)
+  );
 
   private detailSub: Subscription | null = null;
 
@@ -157,25 +190,44 @@ export class PortalInvoiceDrawerComponent {
       .issueSecondCopyCharge(current.id, this.billingType())
       .pipe(finalize(() => this.issuingCharge.set(false)))
       .subscribe({
-        next: (charge) => {
+        next: ({ charge, created }) => {
           const updated: PortalInvoiceResponse = {
             ...current,
             active_charge: charge,
           };
           this.invoice.set(updated);
           this.invoiceUpdated.emit(updated);
+          this.copiedField.set(null);
+
           this.messageService.add({
             severity: 'success',
-            summary: '2ª via pronta para pagamento',
-            detail: 'Os dados de Pix e/ou Boleto foram carregados com sucesso.',
+            summary: created ? '2ª via atualizada pronta para pagamento' : '2ª via pronta para pagamento',
+            detail: created
+              ? 'Os dados de pagamento foram gerados com o valor atualizado.'
+              : 'Os dados de Pix e/ou Boleto foram carregados com sucesso.',
           });
+
+          if (created && charge.amount_cents !== current.total_due_cents) {
+            this.fetchInvoiceDetail(current.id);
+          }
         },
         error: (err: unknown) => {
-          if (err instanceof HttpErrorResponse && err.status === 422) {
+          const mapped = mapPaymentError(err, 'portal-charge');
+          if (mapped.kind === 'not_configured') {
             this.onlinePaymentDisabled.set(true);
             return;
           }
-          this.chargeError.set(parseProblemDetail(err).detail);
+
+          this.chargeError.set(mapped);
+          if (mapped.kind === 'rate_limited') {
+            this.messageService.add({
+              severity: 'warn',
+              summary: mapped.title,
+              detail: mapped.detail,
+            });
+          } else if (mapped.kind === 'invoice_not_chargeable') {
+            this.fetchInvoiceDetail(current.id);
+          }
         },
       });
   }

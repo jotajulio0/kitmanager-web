@@ -46,6 +46,11 @@ export type PortalAttachmentUploadEvent =
   | { type: 'progress'; percent: number }
   | { type: 'complete'; attachment: PortalAttachmentResponse };
 
+export interface PortalSecondCopyResult {
+  charge: PortalChargeDetail;
+  created: boolean;
+}
+
 const ITEM_TYPE_LABELS: Readonly<Record<InvoiceItemType, string>> = {
   RENT: 'Aluguel',
   CONDO: 'Condomínio',
@@ -167,11 +172,19 @@ export class PortalService {
   issueSecondCopyCharge(
     invoiceId: string,
     billingType?: PaymentBillingType
-  ): Observable<PortalChargeDetail> {
+  ): Observable<PortalSecondCopyResult> {
     const body: CreatePortalChargeRequest = billingType ? { billing_type: billingType } : {};
-    return this.api.post<PortalChargeDetail>(`/portal/invoices/${invoiceId}/charge`, body, {
-      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
-    });
+    return this.http
+      .post<PortalChargeDetail>(`/api/v1/portal/invoices/${invoiceId}/charge`, body, {
+        observe: 'response',
+        context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+      })
+      .pipe(
+        map((response) => ({
+          charge: response.body as PortalChargeDetail,
+          created: response.status === 201,
+        }))
+      );
   }
 
   downloadReceiptPdf(invoiceId: string): Observable<Blob> {

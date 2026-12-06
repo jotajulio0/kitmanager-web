@@ -89,8 +89,77 @@
             }
           </div>
 
+          @if (hasOverduePenalties()) {
+            <div class="km-overdue-note" role="status">
+              <i class="pi pi-info-circle" aria-hidden="true"></i>
+              <span>
+                Esta fatura possui multa e/ou juros por atraso. Ao gerar a 2ª via, a cobrança é
+                emitida automaticamente com o valor total atualizado ({{
+                  inv.total_due_cents | centsToBrl
+                }}).
+              </span>
+            </div>
+          }
+
           @if (activeCharge(); as charge) {
             <div class="km-charge-box">
+              @if (needsSmartReissue()) {
+                <div class="km-reissue-banner" role="alert">
+                  <div class="km-reissue-banner__copy">
+                    <strong>
+                      {{
+                        isPixExpired()
+                          ? 'Código Pix expirado'
+                          : 'Valor atualizado com multa e juros'
+                      }}
+                    </strong>
+                    <span>
+                      Gere uma nova 2ª via atualizada para pagar com o código e valor vigentes.
+                    </span>
+                  </div>
+
+                  <p-selectbutton
+                    [ngModel]="billingType()"
+                    (ngModelChange)="billingType.set($event)"
+                    [options]="billingTypeOptions"
+                    optionLabel="label"
+                    optionValue="value"
+                    [allowEmpty]="false"
+                    aria-label="Forma de pagamento da nova 2ª via"
+                  />
+
+                  <p-button
+                    type="button"
+                    icon="pi pi-refresh"
+                    label="Gerar 2ª via atualizada"
+                    [fluid]="true"
+                    [loading]="issuingCharge()"
+                    [disabled]="issuingCharge()"
+                    (onClick)="issueCharge()"
+                  />
+                </div>
+              }
+
+              @if (issuingCharge()) {
+                <div class="km-recalc-loading" role="status" aria-live="polite">
+                  <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+                  <span>
+                    Gerando sua 2ª via atualizada (recalculando multa e juros em caso de atraso)...
+                  </span>
+                </div>
+              }
+
+              @if (chargeError(); as err) {
+                <div
+                  class="km-drawer-error"
+                  [class.km-drawer-error--warn]="err.kind === 'rate_limited'"
+                  role="alert"
+                >
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                  <span>{{ err.detail }}</span>
+                </div>
+              }
+
               @if (pixQrImageSrc(); as qrSrc) {
                 <div class="km-pix-frame">
                   <img
@@ -135,7 +204,11 @@
                     [outlined]="true"
                     size="small"
                     [icon]="copiedField() === 'barcode' ? 'pi pi-check' : 'pi pi-copy'"
-                    [label]="copiedField() === 'barcode' ? 'Linha digitável copiada' : 'Copiar linha digitável'"
+                    [label]="
+                      copiedField() === 'barcode'
+                        ? 'Linha digitável copiada'
+                        : 'Copiar linha digitável'
+                    "
                     [fluid]="true"
                     (onClick)="copyText(charge.bar_code, 'barcode')"
                   />
@@ -143,32 +216,34 @@
               }
 
               <div class="km-charge-meta km-numeric">
-                <span>Vencimento da cobrança: <strong>{{ charge.due_date | date: 'dd/MM/yyyy' }}</strong></span>
+                <span>
+                  Vencimento da cobrança: <strong>{{ charge.due_date | date: 'dd/MM/yyyy' }}</strong>
+                </span>
                 <span>Valor: <strong>{{ charge.amount_cents | centsToBrl }}</strong></span>
               </div>
 
-              @if (charge.invoice_url || charge.bank_slip_url) {
+              @if (safeInvoiceUrl() || safeBankSlipUrl()) {
                 <div class="km-external-links">
-                  @if (charge.invoice_url) {
+                  @if (safeBankSlipUrl(); as slipUrl) {
                     <a
                       class="km-ext-link"
-                      [href]="charge.invoice_url"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <i class="pi pi-external-link" aria-hidden="true"></i>
-                      <span>Abrir Fatura</span>
-                    </a>
-                  }
-                  @if (charge.bank_slip_url) {
-                    <a
-                      class="km-ext-link"
-                      [href]="charge.bank_slip_url"
+                      [href]="slipUrl"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
                       <i class="pi pi-file-pdf" aria-hidden="true"></i>
                       <span>Abrir Boleto (PDF)</span>
+                    </a>
+                  }
+                  @if (safeInvoiceUrl(); as invUrl) {
+                    <a
+                      class="km-ext-link"
+                      [href]="invUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <i class="pi pi-external-link" aria-hidden="true"></i>
+                      <span>Abrir Fatura</span>
                     </a>
                   }
                 </div>
@@ -179,8 +254,9 @@
               <div class="km-online-disabled-card" role="status">
                 <i class="pi pi-info-circle" aria-hidden="true"></i>
                 <p>
-                  Pagamento online ainda não está habilitado pelo proprietário. Entre em contato com
-                  <strong>{{ organizationName() }}</strong> para combinar o pagamento.
+                  O pagamento online via Pix/Boleto não está habilitado pelo locador no momento.
+                  Entre em contato com <strong>{{ organizationName() }}</strong> para combinar o
+                  pagamento.
                 </p>
               </div>
             } @else {
@@ -200,17 +276,31 @@
                   aria-label="Forma de pagamento da 2ª via"
                 />
 
+                @if (issuingCharge()) {
+                  <div class="km-recalc-loading" role="status" aria-live="polite">
+                    <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+                    <span>
+                      Gerando sua 2ª via atualizada (recalculando multa e juros em caso de
+                      atraso)...
+                    </span>
+                  </div>
+                }
+
                 @if (chargeError(); as err) {
-                  <div class="km-drawer-error" role="alert">
+                  <div
+                    class="km-drawer-error"
+                    [class.km-drawer-error--warn]="err.kind === 'rate_limited'"
+                    role="alert"
+                  >
                     <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
-                    <span>{{ err }}</span>
+                    <span>{{ err.detail }}</span>
                   </div>
                 }
 
                 <p-button
                   type="button"
                   icon="pi pi-qrcode"
-                  label="Gerar 2ª Via (Pix / Boleto)"
+                  label="Gerar 2ª via / Pagar agora"
                   [fluid]="true"
                   [loading]="issuingCharge()"
                   [disabled]="issuingCharge()"
