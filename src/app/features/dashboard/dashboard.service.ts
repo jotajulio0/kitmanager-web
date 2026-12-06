@@ -243,7 +243,7 @@ export function buildUnitDistribution(units: UnitMetrics): readonly UnitDistribu
       label: 'Ocupadas',
       count: units.occupied,
       percent: computeSafePercent(units.occupied, total),
-      color: '#18181b',
+      color: 'var(--km-chart-received)',
       tone: 'info',
     },
     {

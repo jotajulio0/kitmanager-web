@@ -27,7 +27,7 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: var(--km-radius-md);
-  background: rgba(3, 105, 161, 0.1);
+  background: color-mix(in srgb, var(--km-status-info-text) 14%, transparent);
   font-size: 1.125rem;
   flex-shrink: 0;
 }

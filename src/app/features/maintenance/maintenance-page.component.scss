@@ -79,12 +79,12 @@
     box-shadow 150ms ease;
 
   &:hover:not(.km-status-filter__pill--active) {
-    background: rgba(15, 23, 42, 0.04);
+    background: var(--km-hover-overlay);
     color: var(--km-text-primary);
   }
 
   &:focus-visible {
-    outline: 2px solid rgba(24, 24, 27, 0.16);
+    outline: 2px solid var(--km-focus-ring);
     outline-offset: -1px;
   }
 }
@@ -258,8 +258,8 @@
   gap: 0.4rem;
   padding: 0.5rem 0.875rem;
   border-radius: var(--km-radius-md);
-  background: #18181b;
-  color: #fff;
+  background: var(--km-accent-bg);
+  color: var(--km-accent-text);
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;

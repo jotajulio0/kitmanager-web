@@ -17,6 +17,7 @@ import { TableModule } from 'primeng/table';
 import { finalize } from 'rxjs';
 import { CashflowReportResponse } from '../../core/api/api-types';
 import { MappedFinancialError, mapFinancialError } from '../../core/api/financial-error.util';
+import { ThemeStore } from '../../core/theme/theme.store';
 import { formatCentsToBrl } from '../../core/utils/money.util';
 import {
   formatYearMonthPtBr,
@@ -57,6 +58,7 @@ export class CashflowReportComponent {
   private readonly reportsService = inject(ReportsService);
   private readonly filterStore = inject(ReportsFilterStore);
   private readonly document = inject(DOCUMENT);
+  private readonly themeStore = inject(ThemeStore);
 
   private readonly defaultRange = getTrailingMonthRange(12);
 
@@ -106,18 +108,22 @@ export class CashflowReportComponent {
   );
 
   protected readonly chartColors = computed(() => {
+    const isDark = this.themeStore.isDark();
     const styles =
       typeof window !== 'undefined' ? window.getComputedStyle(this.document.documentElement) : null;
     const readVar = (name: string, fallback: string): string =>
       styles?.getPropertyValue(name).trim() || fallback;
 
     return {
-      received: readVar('--km-chart-received', '#18181b'),
-      expenses: readVar('--km-chart-expenses', '#cbd5e1'),
-      overdue: readVar('--km-status-danger-text', '#b91c1c'),
-      net: readVar('--km-status-success-text', '#047857'),
-      grid: readVar('--km-chart-grid', '#e2e8f0'),
-      axis: readVar('--km-chart-axis', '#64748b'),
+      received: readVar('--km-chart-received', isDark ? '#fafafa' : '#18181b'),
+      expenses: readVar('--km-chart-expenses', isDark ? '#52525b' : '#cbd5e1'),
+      overdue: readVar('--km-status-danger-text', isDark ? '#fca5a5' : '#b91c1c'),
+      net: readVar('--km-status-success-text', isDark ? '#6ee7b7' : '#047857'),
+      grid: readVar('--km-chart-grid', isDark ? '#27272a' : '#e2e8f0'),
+      axis: readVar('--km-chart-axis', isDark ? '#a1a1aa' : '#64748b'),
+      tooltipBg: readVar('--km-chart-tooltip-bg', isDark ? '#27272a' : '#18181b'),
+      tooltipBorder: readVar('--km-chart-tooltip-border', isDark ? '#3f3f46' : '#27272a'),
+      tooltipText: readVar('--km-chart-tooltip-text', isDark ? '#fafafa' : '#f8fafc'),
     };
   });
 
@@ -162,9 +168,16 @@ export class CashflowReportComponent {
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { position: 'bottom' },
+        legend: {
+          position: 'bottom',
+          labels: { color: colors.axis },
+        },
         tooltip: {
-          backgroundColor: '#18181b',
+          backgroundColor: colors.tooltipBg,
+          borderColor: colors.tooltipBorder,
+          borderWidth: 1,
+          titleColor: colors.tooltipText,
+          bodyColor: colors.tooltipText,
           padding: 12,
           cornerRadius: 8,
           callbacks: {

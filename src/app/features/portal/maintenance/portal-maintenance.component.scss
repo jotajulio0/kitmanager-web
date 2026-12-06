@@ -200,9 +200,9 @@
   color: var(--km-text-primary);
 
   .km-timeline__dot {
-    border-color: #18181b;
-    background: #18181b;
-    color: #ffffff;
+    border-color: var(--km-accent-bg);
+    background: var(--km-accent-bg);
+    color: var(--km-accent-text);
   }
 }
 

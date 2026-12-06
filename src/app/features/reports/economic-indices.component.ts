@@ -27,6 +27,7 @@ import {
   mapFinancialError,
   translateSyncSeriesError,
 } from '../../core/api/financial-error.util';
+import { ThemeStore } from '../../core/theme/theme.store';
 import { formatRateStringPtBr, formatYearMonthPtBr } from '../../core/utils/period.util';
 import { KmEmptyStateComponent } from '../../shared/components/empty-state/km-empty-state.component';
 import { KmKpiCardComponent } from '../../shared/components/kpi-card/km-kpi-card.component';
@@ -62,6 +63,7 @@ export class EconomicIndicesComponent implements OnInit {
   private readonly indicesService = inject(EconomicIndicesService);
   private readonly messageService = inject(MessageService);
   private readonly document = inject(DOCUMENT);
+  private readonly themeStore = inject(ThemeStore);
 
   protected readonly indexOptions: OptionItem<EconomicIndexCode>[] = [
     { label: 'IPCA (IBGE)', value: 'IPCA' },
@@ -105,16 +107,20 @@ export class EconomicIndicesComponent implements OnInit {
   });
 
   protected readonly chartColors = computed(() => {
+    const isDark = this.themeStore.isDark();
     const styles =
       typeof window !== 'undefined' ? window.getComputedStyle(this.document.documentElement) : null;
     const readVar = (name: string, fallback: string): string =>
       styles?.getPropertyValue(name).trim() || fallback;
 
     return {
-      positive: readVar('--km-chart-received', '#18181b'),
-      negative: readVar('--km-status-danger-text', '#b91c1c'),
-      grid: readVar('--km-chart-grid', '#e2e8f0'),
-      axis: readVar('--km-chart-axis', '#64748b'),
+      positive: readVar('--km-chart-received', isDark ? '#fafafa' : '#18181b'),
+      negative: readVar('--km-status-danger-text', isDark ? '#fca5a5' : '#b91c1c'),
+      grid: readVar('--km-chart-grid', isDark ? '#27272a' : '#e2e8f0'),
+      axis: readVar('--km-chart-axis', isDark ? '#a1a1aa' : '#64748b'),
+      tooltipBg: readVar('--km-chart-tooltip-bg', isDark ? '#27272a' : '#18181b'),
+      tooltipBorder: readVar('--km-chart-tooltip-border', isDark ? '#3f3f46' : '#27272a'),
+      tooltipText: readVar('--km-chart-tooltip-text', isDark ? '#fafafa' : '#f8fafc'),
     };
   });
 
@@ -148,7 +154,11 @@ export class EconomicIndicesComponent implements OnInit {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#18181b',
+          backgroundColor: colors.tooltipBg,
+          borderColor: colors.tooltipBorder,
+          borderWidth: 1,
+          titleColor: colors.tooltipText,
+          bodyColor: colors.tooltipText,
           padding: 10,
           cornerRadius: 8,
           callbacks: {

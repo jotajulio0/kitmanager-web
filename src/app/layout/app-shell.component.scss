@@ -51,8 +51,8 @@
   width: 2rem;
   height: 2rem;
   border-radius: var(--km-radius-md);
-  background: #18181b;
-  color: #fff;
+  background: var(--km-accent-bg);
+  color: var(--km-accent-text);
   font-size: 0.9375rem;
   flex-shrink: 0;
 }
@@ -91,12 +91,12 @@
 }
 
 .km-nav-link--active {
-  background: #18181b;
-  color: #fff;
+  background: var(--km-accent-bg);
+  color: var(--km-accent-text);
 
   &:hover {
-    background: #27272a;
-    color: #fff;
+    background: var(--km-accent-bg-hover);
+    color: var(--km-accent-text);
   }
 }
 

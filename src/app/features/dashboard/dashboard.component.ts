@@ -17,6 +17,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { finalize } from 'rxjs';
+import { ThemeStore } from '../../core/theme/theme.store';
 import { formatCentsToBrl } from '../../core/utils/money.util';
 import { KmEmptyStateComponent } from '../../shared/components/empty-state/km-empty-state.component';
 import { KmKpiCardComponent } from '../../shared/components/kpi-card/km-kpi-card.component';
@@ -77,6 +78,7 @@ export class DashboardComponent implements OnInit {
   private readonly dashboardService = inject(DashboardService);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly themeStore = inject(ThemeStore);
 
   protected readonly loading = signal<boolean>(true);
   protected readonly snapshot = signal<DashboardDataSnapshot | null>(null);
@@ -185,6 +187,7 @@ export class DashboardComponent implements OnInit {
 
   // Chart Palette & Buckets
   protected readonly chartColors = computed(() => {
+    const isDark = this.themeStore.isDark();
     const styles =
       typeof window !== 'undefined'
         ? window.getComputedStyle(this.document.documentElement)
@@ -193,11 +196,14 @@ export class DashboardComponent implements OnInit {
       styles?.getPropertyValue(name).trim() || fallback;
 
     return {
-      received: readVar('--km-chart-received', '#18181b'),
-      pending: readVar('--km-chart-pending', '#5f7a82'),
-      expenses: readVar('--km-chart-expenses', '#cbd5e1'),
-      grid: readVar('--km-chart-grid', '#e2e8f0'),
-      axis: readVar('--km-chart-axis', '#64748b'),
+      received: readVar('--km-chart-received', isDark ? '#fafafa' : '#18181b'),
+      pending: readVar('--km-chart-pending', isDark ? '#7aa0ab' : '#5f7a82'),
+      expenses: readVar('--km-chart-expenses', isDark ? '#52525b' : '#cbd5e1'),
+      grid: readVar('--km-chart-grid', isDark ? '#27272a' : '#e2e8f0'),
+      axis: readVar('--km-chart-axis', isDark ? '#a1a1aa' : '#64748b'),
+      tooltipBg: readVar('--km-chart-tooltip-bg', isDark ? '#27272a' : '#18181b'),
+      tooltipBorder: readVar('--km-chart-tooltip-border', isDark ? '#3f3f46' : '#27272a'),
+      tooltipText: readVar('--km-chart-tooltip-text', isDark ? '#fafafa' : '#f8fafc'),
     };
   });
 
@@ -278,9 +284,11 @@ export class DashboardComponent implements OnInit {
           display: false,
         },
         tooltip: {
-          backgroundColor: '#18181b',
-          titleColor: '#ffffff',
-          bodyColor: '#f8fafc',
+          backgroundColor: colors.tooltipBg,
+          borderColor: colors.tooltipBorder,
+          borderWidth: 1,
+          titleColor: colors.tooltipText,
+          bodyColor: colors.tooltipText,
           padding: 12,
           cornerRadius: 8,
           displayColors: true,
