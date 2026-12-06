@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { UserRole } from '../api/api-types';
+import { sanitizeReturnUrl } from '../utils/payment-security.util';
 import { AuthStore } from './auth.store';
 
 export function roleGuard(allowedRoles: readonly UserRole[]): CanActivateFn {
@@ -11,8 +12,9 @@ export function roleGuard(allowedRoles: readonly UserRole[]): CanActivateFn {
     const messageService = inject(MessageService);
 
     if (!authStore.isAuthenticated()) {
+      const returnUrl = sanitizeReturnUrl(state.url);
       return router.createUrlTree(['/login'], {
-        queryParams: state.url && state.url !== '/' ? { returnUrl: state.url } : undefined,
+        queryParams: returnUrl ? { returnUrl } : undefined,
       });
     }
 
