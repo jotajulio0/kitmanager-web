@@ -734,6 +734,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leases/{id}/readjustment-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview annual rent readjustment using exact 12-month compounded IPCA/IGP-M rates */
+        get: operations["previewLeaseReadjustment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{id}/readjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply audited rent readjustment to an ACTIVE lease (ADMIN, MANAGER) */
+        post: operations["readjustLease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{id}/readjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List immutable rent readjustment history for a lease */
+        get: operations["listLeaseReadjustments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{id}/readjustments/{readjustmentId}/amendment-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Render and download the Contract Amendment PDF (Termo Aditivo de Reajuste) */
+        get: operations["downloadLeaseReadjustmentAmendmentPDF"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoices": {
         parameters: {
             query?: never;
@@ -979,6 +1047,125 @@ export interface paths {
         };
         /** Consolidated unit occupancy, current month financials, and actionable alerts */
         get: operations["getDashboardSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/economic-indices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List official monthly BCB SGS economic index observations (IPCA or IGP-M) with exact 12-month compound accumulation */
+        get: operations["listEconomicIndices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/economic-indices/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trigger on-demand synchronization of IPCA and IGP-M series from Banco Central do Brasil SGS (ADMIN only, rate-limited) */
+        post: operations["syncEconomicIndices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/cashflow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Monthly historical cashflow report with zero-filled months and category expense breakdown (max 24 months) */
+        get: operations["getCashflowReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/profitability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Per-property and per-unit profitability, deterministic shared-expense proration, occupancy, and annualized ROI/Yield (max 24 months) */
+        get: operations["getProfitabilityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/delinquency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overdue receivables aging report grouped into 1-15, 16-30, 31-60, and 61+ days overdue tiers */
+        get: operations["getDelinquencyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/financial-statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chronological cash-basis financial statement exportable as JSON, PDF, or Excel-hardened CSV (max 24 months) */
+        get: operations["getFinancialStatementReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/tax-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Annual IRPF / Carnê-Leão cash-basis tax summary (BRT America/Sao_Paulo) with LGPD role-based CPF masking and audit logging */
+        get: operations["getTaxSummaryReport"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1281,6 +1468,12 @@ export interface components {
             city: string;
             state: string;
             notes?: string | null;
+            /**
+             * Format: int64
+             * @description Optional estimated asset valuation in cents for ROI/Yield reports
+             * @default 0
+             */
+            estimated_value_cents: number;
         };
         PropertyResponse: {
             /** Format: uuid */
@@ -1296,6 +1489,8 @@ export interface components {
             city: string;
             state: string;
             notes?: string | null;
+            /** Format: int64 */
+            estimated_value_cents: number;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -1321,6 +1516,12 @@ export interface components {
              * @default 0
              */
             condo_fee_cents: number;
+            /**
+             * Format: int64
+             * @description Optional estimated unit valuation in cents for ROI/Yield reports
+             * @default 0
+             */
+            estimated_value_cents: number;
             water_meter_code?: string | null;
             electricity_meter_code?: string | null;
             status?: components["schemas"]["UnitStatus"];
@@ -1341,6 +1542,8 @@ export interface components {
             base_rent_cents: number;
             /** Format: int64 */
             condo_fee_cents: number;
+            /** Format: int64 */
+            estimated_value_cents: number;
             water_meter_code?: string | null;
             electricity_meter_code?: string | null;
             status: components["schemas"]["UnitStatus"];
@@ -2305,7 +2508,7 @@ export interface components {
         /** @enum {string} */
         NotificationChannel: "WHATSAPP" | "EMAIL";
         /** @enum {string} */
-        NotificationEventType: "INVOICE_ISSUED" | "CHARGE_ISSUED" | "INVOICE_DUE_REMINDER" | "INVOICE_PAYMENT_CONFIRMED" | "INVOICE_OVERDUE_TENANT" | "INVOICE_OVERDUE_OWNER" | "LEASE_READJUSTMENT_ALERT" | "LEASE_EXPIRING_ALERT" | "TEST_NOTIFICATION";
+        NotificationEventType: "INVOICE_ISSUED" | "CHARGE_ISSUED" | "INVOICE_DUE_REMINDER" | "INVOICE_PAYMENT_CONFIRMED" | "INVOICE_OVERDUE_TENANT" | "INVOICE_OVERDUE_OWNER" | "LEASE_READJUSTMENT_ALERT" | "LEASE_READJUSTED" | "LEASE_EXPIRING_ALERT" | "TEST_NOTIFICATION";
         /** @enum {string} */
         NotificationRecipientType: "TENANT" | "ADMIN";
         /** @enum {string} */
@@ -2418,6 +2621,429 @@ export interface components {
             limit: number;
             /** Format: int32 */
             offset: number;
+        };
+        EconomicIndexPointResponse: {
+            /**
+             * Format: date
+             * @example 2026-11-01
+             */
+            reference_month: string;
+            /**
+             * Format: int64
+             * @description Monthly rate in micro-percent (1.00% = 10000, 0.45% = 4500, -0.12% = -1200)
+             */
+            rate_micros: number;
+            /** @example 0.45% */
+            rate_percent: string;
+            /** @example BCB_SGS */
+            source: string;
+            /** Format: date-time */
+            fetched_at: string;
+        };
+        ListEconomicIndicesResponse: {
+            /** @enum {string} */
+            index_code: "IPCA" | "IGPM";
+            months_requested: number;
+            count: number;
+            /** Format: int64 */
+            accumulated_12m_micros: number;
+            /** @example 4.8235% */
+            accumulated_12m_percent: string;
+            data: components["schemas"]["EconomicIndexPointResponse"][];
+        };
+        SyncSeriesResult: {
+            /** @enum {string} */
+            index_code: "IPCA" | "IGPM";
+            fetched: number;
+            upserted: number;
+            error?: string;
+        };
+        SyncIndicesReport: {
+            months: number;
+            /** Format: date-time */
+            synced_at: string;
+            total_upserted: number;
+            error_count: number;
+            series: components["schemas"]["SyncSeriesResult"][];
+        };
+        ReadjustmentMonthlyBreakdown: {
+            /** Format: date */
+            reference_month: string;
+            /** Format: int64 */
+            rate_micros: number;
+            rate_percent: string;
+        };
+        ReadjustmentPreviewResponse: {
+            /** Format: uuid */
+            lease_id: string;
+            /** Format: int64 */
+            current_rent_cents: number;
+            /** Format: int64 */
+            suggested_new_rent_cents: number;
+            /** Format: int64 */
+            rent_delta_cents: number;
+            /** @enum {string} */
+            index_code: "IPCA" | "IGPM" | "FIXED";
+            /** Format: int64 */
+            raw_accumulated_rate_micros: number;
+            raw_accumulated_rate_percent: string;
+            /** Format: int64 */
+            applied_rate_micros: number;
+            applied_rate_percent: string;
+            deflation_floored: boolean;
+            allow_negative: boolean;
+            /** Format: date */
+            period_start?: string | null;
+            /** Format: date */
+            period_end?: string | null;
+            /** Format: date */
+            effective_month: string;
+            already_readjusted_recently: boolean;
+            /** Format: date */
+            last_readjustment_month?: string | null;
+            missing_index_data: boolean;
+            monthly_rates: components["schemas"]["ReadjustmentMonthlyBreakdown"][];
+        };
+        ReadjustLeaseRequest: {
+            /** @example 2027-01 */
+            effective_month: string;
+            /**
+             * @description Optional decimal percentage override (-50.00 to 200.00); required for FIXED leases
+             * @example 4.50
+             */
+            custom_rate_percent?: string | null;
+            /** @default false */
+            allow_negative: boolean;
+            /**
+             * @description Override 11-month double-readjustment guard
+             * @default false
+             */
+            force: boolean;
+            /** @default true */
+            notify_tenant: boolean | null;
+            notes?: string | null;
+        };
+        LeaseReadjustmentResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organization_id: string;
+            /** Format: uuid */
+            lease_id: string;
+            /** Format: int64 */
+            previous_rent_cents: number;
+            /** Format: int64 */
+            new_rent_cents: number;
+            /** Format: int64 */
+            rent_delta_cents: number;
+            /** @enum {string} */
+            index_code: "IPCA" | "IGPM" | "FIXED" | "MANUAL";
+            /** Format: int64 */
+            applied_rate_micros: number;
+            applied_rate_percent: string;
+            /** Format: date */
+            period_start?: string | null;
+            /** Format: date */
+            period_end?: string | null;
+            /** Format: date */
+            effective_month: string;
+            notes?: string | null;
+            /** Format: uuid */
+            applied_by?: string | null;
+            /** Format: date-time */
+            applied_at: string;
+        };
+        ListLeaseReadjustmentsResponse: {
+            data: components["schemas"]["LeaseReadjustmentResponse"][];
+        };
+        CashflowMonth: {
+            /** @example 2026-01 */
+            reference_month: string;
+            /** Format: int64 */
+            expected_revenue_cents: number;
+            /** Format: int64 */
+            received_revenue_cents: number;
+            /** Format: int64 */
+            gateway_fees_cents: number;
+            expenses_by_category: {
+                [key: string]: number;
+            };
+            /** Format: int64 */
+            total_expenses_cents: number;
+            /** Format: int64 */
+            net_cash_flow_cents: number;
+            /** Format: int64 */
+            overdue_cents: number;
+        };
+        CashflowTotals: {
+            /** Format: int64 */
+            expected_revenue_cents: number;
+            /** Format: int64 */
+            received_revenue_cents: number;
+            /** Format: int64 */
+            gateway_fees_cents: number;
+            expenses_by_category: {
+                [key: string]: number;
+            };
+            /** Format: int64 */
+            total_expenses_cents: number;
+            /** Format: int64 */
+            net_cash_flow_cents: number;
+            /** Format: int64 */
+            overdue_cents: number;
+        };
+        CashflowReportResponse: {
+            /** @example 2026-01 */
+            from: string;
+            /** @example 2026-12 */
+            to: string;
+            /** Format: uuid */
+            property_id?: string | null;
+            months: components["schemas"]["CashflowMonth"][];
+            totals: components["schemas"]["CashflowTotals"];
+        };
+        UnitProfitability: {
+            /** Format: uuid */
+            unit_id: string;
+            /** Format: uuid */
+            property_id: string;
+            property_name: string;
+            unit_identifier: string;
+            unit_status: components["schemas"]["UnitStatus"];
+            /** Format: int64 */
+            received_revenue_cents: number;
+            /** Format: int64 */
+            gateway_fees_cents: number;
+            /** Format: int64 */
+            direct_expenses_cents: number;
+            /** Format: int64 */
+            allocated_shared_expenses_cents: number;
+            /** Format: int64 */
+            total_expenses_cents: number;
+            /** Format: int64 */
+            net_profit_cents: number;
+            /** Format: int64 */
+            estimated_value_cents: number;
+            /** Format: double */
+            annualized_yield_percent?: number | null;
+            /** Format: double */
+            occupancy_rate_percent: number;
+        };
+        PropertyProfitability: {
+            /** Format: uuid */
+            property_id: string;
+            property_name: string;
+            /** Format: int64 */
+            active_units_count: number;
+            /** Format: int64 */
+            received_revenue_cents: number;
+            /** Format: int64 */
+            gateway_fees_cents: number;
+            /** Format: int64 */
+            direct_expenses_cents: number;
+            /** Format: int64 */
+            shared_expenses_cents: number;
+            /** Format: int64 */
+            total_expenses_cents: number;
+            /** Format: int64 */
+            net_profit_cents: number;
+            /** Format: int64 */
+            estimated_value_cents: number;
+            /** Format: double */
+            annualized_yield_percent?: number | null;
+            /** Format: double */
+            occupancy_rate_percent: number;
+            units: components["schemas"]["UnitProfitability"][];
+        };
+        ProfitabilityTotals: {
+            /** Format: int64 */
+            active_units_count: number;
+            /** Format: int64 */
+            received_revenue_cents: number;
+            /** Format: int64 */
+            gateway_fees_cents: number;
+            /** Format: int64 */
+            direct_expenses_cents: number;
+            /** Format: int64 */
+            shared_expenses_cents: number;
+            /** Format: int64 */
+            total_expenses_cents: number;
+            /** Format: int64 */
+            net_profit_cents: number;
+            /** Format: int64 */
+            estimated_value_cents: number;
+            /** Format: double */
+            annualized_yield_percent?: number | null;
+            /** Format: double */
+            occupancy_rate_percent: number;
+        };
+        ProfitabilityReportResponse: {
+            from: string;
+            to: string;
+            period_months: number;
+            /** Format: uuid */
+            property_id?: string | null;
+            properties: components["schemas"]["PropertyProfitability"][];
+            totals: components["schemas"]["ProfitabilityTotals"];
+        };
+        DelinquencyBucket: {
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            principal_cents: number;
+            /** Format: int64 */
+            fine_cents: number;
+            /** Format: int64 */
+            interest_cents: number;
+            /** Format: int64 */
+            total_due_cents: number;
+        };
+        DelinquencyBuckets: {
+            days_1_15: components["schemas"]["DelinquencyBucket"];
+            days_16_30: components["schemas"]["DelinquencyBucket"];
+            days_31_60: components["schemas"]["DelinquencyBucket"];
+            days_61_plus: components["schemas"]["DelinquencyBucket"];
+        };
+        DelinquencyInvoiceItem: {
+            /** Format: uuid */
+            invoice_id: string;
+            /** Format: uuid */
+            lease_id: string;
+            /** Format: uuid */
+            property_id: string;
+            property_name: string;
+            /** Format: uuid */
+            unit_id: string;
+            unit_identifier: string;
+            /** Format: uuid */
+            tenant_id: string;
+            tenant_name: string;
+            reference_month: string;
+            /** Format: date */
+            due_date: string;
+            days_overdue: number;
+            /** @enum {string} */
+            aging_bucket: "days_1_15" | "days_16_30" | "days_31_60" | "days_61_plus";
+            /** Format: int64 */
+            principal_cents: number;
+            /** Format: int64 */
+            fine_cents: number;
+            /** Format: int64 */
+            interest_cents: number;
+            /** Format: int64 */
+            total_due_cents: number;
+        };
+        DelinquencyReportResponse: {
+            /** Format: date */
+            as_of_date: string;
+            /** Format: uuid */
+            property_id?: string | null;
+            buckets: components["schemas"]["DelinquencyBuckets"];
+            totals: components["schemas"]["DelinquencyBucket"];
+            items: components["schemas"]["DelinquencyInvoiceItem"][];
+        };
+        StatementEntry: {
+            /** Format: date */
+            date: string;
+            /** @enum {string} */
+            type: "INFLOW" | "OUTFLOW";
+            /** Format: uuid */
+            entry_id: string;
+            /** Format: uuid */
+            property_id: string;
+            property_name: string;
+            /** Format: uuid */
+            unit_id?: string | null;
+            unit_identifier?: string | null;
+            category: string;
+            description: string;
+            /** Format: int64 */
+            gross_amount_cents: number;
+            /** Format: int64 */
+            fee_amount_cents: number;
+            /** Format: int64 */
+            net_amount_cents: number;
+        };
+        StatementTotals: {
+            /** Format: int64 */
+            total_inflows_cents: number;
+            /** Format: int64 */
+            total_gateway_fees_cents: number;
+            /** Format: int64 */
+            total_outflows_cents: number;
+            /** Format: int64 */
+            net_result_cents: number;
+            entry_count: number;
+        };
+        FinancialStatementResponse: {
+            organization_name: string;
+            organization_document: string;
+            organization_document_type: string;
+            from: string;
+            to: string;
+            /** Format: uuid */
+            property_id?: string | null;
+            property_name?: string | null;
+            entries: components["schemas"]["StatementEntry"][];
+            totals: components["schemas"]["StatementTotals"];
+        };
+        TaxSummaryMonth: {
+            month: string;
+            month_number: number;
+            /** Format: int64 */
+            receipt_count: number;
+            /** Format: int64 */
+            gross_received_cents: number;
+            /** Format: int64 */
+            gateway_fees_cents: number;
+            /** Format: int64 */
+            net_received_cents: number;
+        };
+        TaxReceiptItem: {
+            /** Format: uuid */
+            invoice_id: string;
+            /** Format: date */
+            paid_date_brt: string;
+            /** Format: date-time */
+            paid_at: string;
+            reference_month: string;
+            /** Format: uuid */
+            property_id: string;
+            property_name: string;
+            /** Format: uuid */
+            unit_id: string;
+            unit_identifier: string;
+            tenant_name: string;
+            tenant_cpf: string;
+            payment_method: string;
+            /** Format: int64 */
+            gross_amount_cents: number;
+            /** Format: int64 */
+            gateway_fee_cents: number;
+            /** Format: int64 */
+            net_amount_cents: number;
+        };
+        TaxSummaryTotals: {
+            /** Format: int64 */
+            receipt_count: number;
+            /** Format: int64 */
+            gross_received_cents: number;
+            /** Format: int64 */
+            gateway_fees_cents: number;
+            /** Format: int64 */
+            net_received_cents: number;
+        };
+        TaxSummaryResponse: {
+            year: number;
+            /** @example America/Sao_Paulo */
+            timezone: string;
+            cpf_masked: boolean;
+            organization_name: string;
+            organization_document: string;
+            organization_document_type: string;
+            monthly: components["schemas"]["TaxSummaryMonth"][];
+            receipts: components["schemas"]["TaxReceiptItem"][];
+            totals: components["schemas"]["TaxSummaryTotals"];
         };
     };
     responses: {
@@ -4245,6 +4871,127 @@ export interface operations {
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
+    previewLeaseReadjustment: {
+        parameters: {
+            query?: {
+                /** @description Target effective month formatted as YYYY-MM (defaults to current UTC month) */
+                effective_month?: string;
+                /** @description Allow negative readjustment when accumulated deflation occurs (defaults to false, flooring rate to 0%) */
+                allow_negative?: boolean;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dry-run readjustment preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadjustmentPreviewResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            422: components["responses"]["ProblemValidation"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    readjustLease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadjustLeaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Audited lease readjustment created and future rent updated */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseReadjustmentResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            422: components["responses"]["ProblemValidation"];
+            500: components["responses"]["ProblemInternalServerError"];
+            503: components["responses"]["ProblemServiceUnavailable"];
+        };
+    };
+    listLeaseReadjustments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lease readjustment history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListLeaseReadjustmentsResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            404: components["responses"]["ProblemNotFound"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    downloadLeaseReadjustmentAmendmentPDF: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+                readjustmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Termo Aditivo de Reajuste PDF binary */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            404: components["responses"]["ProblemNotFound"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
     listInvoices: {
         parameters: {
             query?: {
@@ -4900,6 +5647,222 @@ export interface operations {
                 };
             };
             401: components["responses"]["ProblemUnauthorized"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    listEconomicIndices: {
+        parameters: {
+            query?: {
+                /** @description Economic index code (defaults to IPCA) */
+                index?: "IPCA" | "IGPM";
+                /** @description Trailing number of months to return (1..60, default 12) */
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chronological economic index observations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListEconomicIndicesResponse"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            422: components["responses"]["ProblemValidation"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    syncEconomicIndices: {
+        parameters: {
+            query?: {
+                /** @description Trailing months to fetch from BCB SGS (1..60, default 24) */
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Synchronization summary (partial series failures are reflected in error_count) */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncIndicesReport"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+            /** @description Upstream Banco Central do Brasil SGS API unavailable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            503: components["responses"]["ProblemServiceUnavailable"];
+        };
+    };
+    getCashflowReport: {
+        parameters: {
+            query: {
+                /** @description Start month formatted as YYYY-MM */
+                from: string;
+                /** @description End month formatted as YYYY-MM (max 24 months inclusive from start) */
+                to: string;
+                property_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Monthly cashflow series and period totals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashflowReportResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            404: components["responses"]["ProblemNotFound"];
+            422: components["responses"]["ProblemValidation"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getProfitabilityReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                property_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Property and unit profitability breakdown */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfitabilityReportResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            404: components["responses"]["ProblemNotFound"];
+            422: components["responses"]["ProblemValidation"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getDelinquencyReport: {
+        parameters: {
+            query?: {
+                property_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Delinquency aging buckets and overdue invoice list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DelinquencyReportResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            404: components["responses"]["ProblemNotFound"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getFinancialStatementReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                property_id?: string;
+                format?: "json" | "pdf" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cash-basis financial statement in requested format */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancialStatementResponse"];
+                    "application/pdf": string;
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            404: components["responses"]["ProblemNotFound"];
+            422: components["responses"]["ProblemValidation"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getTaxSummaryReport: {
+        parameters: {
+            query: {
+                /** @description Target calendar year (2000 .. currentYear + 1) */
+                year: number;
+                format?: "json" | "pdf" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Annual IRPF / Carnê-Leão tax report in requested format (ADMIN receives full formatted CPF; MANAGER/VIEWER receive masked CPF) */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxSummaryResponse"];
+                    "application/pdf": string;
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            422: components["responses"]["ProblemValidation"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };

@@ -36,6 +36,10 @@ tags:
     description: Maintenance incidents and automatic expense creation
   - name: Dashboard
     description: Consolidated occupancy, financials, and actionable alerts
+  - name: Economic Indices
+    description: Official Banco Central do Brasil (BCB SGS) IPCA and IGP-M monthly indices and manual synchronization
+  - name: Financial Intelligence & Reports
+    description: Historical cashflow, property/unit profitability (ROI/Yield), delinquency aging, cash-basis financial statement, and IRPF / Carnê-Leão tax summary (JSON, PDF, CSV)
   - name: Payment Gateway
     description: Multi-tenant Asaas API v3 configuration, Pix/Boleto invoice charges, and authenticated webhooks
   - name: Notifications
@@ -1781,6 +1785,134 @@ paths:
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
 
+  /api/v1/leases/{id}/readjustment-preview:
+    get:
+      tags: [Leases]
+      operationId: previewLeaseReadjustment
+      summary: Preview annual rent readjustment using exact 12-month compounded IPCA/IGP-M rates
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+        - name: effective_month
+          in: query
+          required: false
+          description: Target effective month formatted as YYYY-MM (defaults to current UTC month)
+          schema: { type: string, pattern: "^\\d{4}-\\d{2}$", example: "2027-01" }
+        - name: allow_negative
+          in: query
+          required: false
+          description: Allow negative readjustment when accumulated deflation occurs (defaults to false, flooring rate to 0%)
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Dry-run readjustment preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadjustmentPreviewResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "409":
+          $ref: "#/components/responses/ProblemConflict"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/leases/{id}/readjust:
+    post:
+      tags: [Leases]
+      operationId: readjustLease
+      summary: Apply audited rent readjustment to an ACTIVE lease (ADMIN, MANAGER)
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadjustLeaseRequest"
+      responses:
+        "201":
+          description: Audited lease readjustment created and future rent updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaseReadjustmentResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "409":
+          $ref: "#/components/responses/ProblemConflict"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "503":
+          $ref: "#/components/responses/ProblemServiceUnavailable"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/leases/{id}/readjustments:
+    get:
+      tags: [Leases]
+      operationId: listLeaseReadjustments
+      summary: List immutable rent readjustment history for a lease
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+      responses:
+        "200":
+          description: Lease readjustment history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListLeaseReadjustmentsResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/leases/{id}/readjustments/{readjustmentId}/amendment-pdf:
+    get:
+      tags: [Leases]
+      operationId: downloadLeaseReadjustmentAmendmentPDF
+      summary: Render and download the Contract Amendment PDF (Termo Aditivo de Reajuste)
+      parameters:
+        - $ref: "#/components/parameters/IDPathParam"
+        - name: readjustmentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Termo Aditivo de Reajuste PDF binary
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "no-store, private" }
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
   # ==========================================================================
   # Invoices & Billing
   # ==========================================================================
@@ -2464,6 +2596,273 @@ paths:
                 $ref: "#/components/schemas/DashboardSummaryResponse"
         "401":
           $ref: "#/components/responses/ProblemUnauthorized"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  # ==========================================================================
+  # Economic Indices (BCB SGS)
+  # ==========================================================================
+  /api/v1/economic-indices:
+    get:
+      tags: [Economic Indices]
+      operationId: listEconomicIndices
+      summary: List official monthly BCB SGS economic index observations (IPCA or IGP-M) with exact 12-month compound accumulation
+      parameters:
+        - name: index
+          in: query
+          required: false
+          description: Economic index code (defaults to IPCA)
+          schema: { type: string, enum: [IPCA, IGPM], default: IPCA }
+        - name: months
+          in: query
+          required: false
+          description: Trailing number of months to return (1..60, default 12)
+          schema: { type: integer, minimum: 1, maximum: 60, default: 12 }
+      responses:
+        "200":
+          description: Chronological economic index observations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListEconomicIndicesResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/economic-indices/sync:
+    post:
+      tags: [Economic Indices]
+      operationId: syncEconomicIndices
+      summary: Trigger on-demand synchronization of IPCA and IGP-M series from Banco Central do Brasil SGS (ADMIN only, rate-limited)
+      parameters:
+        - name: months
+          in: query
+          required: false
+          description: Trailing months to fetch from BCB SGS (1..60, default 24)
+          schema: { type: integer, minimum: 1, maximum: 60, default: 24 }
+      responses:
+        "200":
+          description: Synchronization summary (partial series failures are reflected in error_count)
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "no-store, private" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncIndicesReport"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
+        "502":
+          description: Upstream Banco Central do Brasil SGS API unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "503":
+          $ref: "#/components/responses/ProblemServiceUnavailable"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  # ==========================================================================
+  # Financial Intelligence & Tax Reports
+  # ==========================================================================
+  /api/v1/reports/cashflow:
+    get:
+      tags: [Financial Intelligence & Reports]
+      operationId: getCashflowReport
+      summary: Monthly historical cashflow report with zero-filled months and category expense breakdown (max 24 months)
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Start month formatted as YYYY-MM
+          schema: { type: string, pattern: "^\\d{4}-\\d{2}$", example: "2026-01" }
+        - name: to
+          in: query
+          required: true
+          description: End month formatted as YYYY-MM (max 24 months inclusive from start)
+          schema: { type: string, pattern: "^\\d{4}-\\d{2}$", example: "2026-12" }
+        - name: property_id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Monthly cashflow series and period totals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CashflowReportResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/reports/profitability:
+    get:
+      tags: [Financial Intelligence & Reports]
+      operationId: getProfitabilityReport
+      summary: Per-property and per-unit profitability, deterministic shared-expense proration, occupancy, and annualized ROI/Yield (max 24 months)
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, pattern: "^\\d{4}-\\d{2}$", example: "2026-01" }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, pattern: "^\\d{4}-\\d{2}$", example: "2026-12" }
+        - name: property_id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Property and unit profitability breakdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfitabilityReportResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/reports/delinquency:
+    get:
+      tags: [Financial Intelligence & Reports]
+      operationId: getDelinquencyReport
+      summary: Overdue receivables aging report grouped into 1-15, 16-30, 31-60, and 61+ days overdue tiers
+      parameters:
+        - name: property_id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Delinquency aging buckets and overdue invoice list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DelinquencyReportResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/reports/financial-statement:
+    get:
+      tags: [Financial Intelligence & Reports]
+      operationId: getFinancialStatementReport
+      summary: Chronological cash-basis financial statement exportable as JSON, PDF, or Excel-hardened CSV (max 24 months)
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, pattern: "^\\d{4}-\\d{2}$", example: "2026-01" }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, pattern: "^\\d{4}-\\d{2}$", example: "2026-12" }
+        - name: property_id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: format
+          in: query
+          required: false
+          schema: { type: string, enum: [json, pdf, csv], default: json }
+      responses:
+        "200":
+          description: Cash-basis financial statement in requested format
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "no-store, private" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialStatementResponse"
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/reports/tax-summary:
+    get:
+      tags: [Financial Intelligence & Reports]
+      operationId: getTaxSummaryReport
+      summary: Annual IRPF / Carnê-Leão cash-basis tax summary (BRT America/Sao_Paulo) with LGPD role-based CPF masking and audit logging
+      parameters:
+        - name: year
+          in: query
+          required: true
+          description: Target calendar year (2000 .. currentYear + 1)
+          schema: { type: integer, minimum: 2000, example: 2026 }
+        - name: format
+          in: query
+          required: false
+          schema: { type: string, enum: [json, pdf, csv], default: json }
+      responses:
+        "200":
+          description: Annual IRPF / Carnê-Leão tax report in requested format (ADMIN receives full formatted CPF; MANAGER/VIEWER receive masked CPF)
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "no-store, private" }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaxSummaryResponse"
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
 
@@ -3170,10 +3569,11 @@ components:
         city: { type: string, minLength: 2, maxLength: 120 }
         state: { type: string, minLength: 2, maxLength: 2 }
         notes: { type: string, maxLength: 2000, nullable: true }
+        estimated_value_cents: { type: integer, format: int64, minimum: 0, default: 0, description: "Optional estimated asset valuation in cents for ROI/Yield reports" }
 
     PropertyResponse:
       type: object
-      required: [id, organization_id, name, zip_code, street, number, neighborhood, city, state, created_at, updated_at]
+      required: [id, organization_id, name, zip_code, street, number, neighborhood, city, state, estimated_value_cents, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         organization_id: { type: string, format: uuid }
@@ -3186,6 +3586,7 @@ components:
         city: { type: string }
         state: { type: string }
         notes: { type: string, nullable: true }
+        estimated_value_cents: { type: integer, format: int64, minimum: 0 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
 
@@ -3208,6 +3609,7 @@ components:
         is_furnished: { type: boolean, default: false }
         base_rent_cents: { type: integer, format: int64, minimum: 1 }
         condo_fee_cents: { type: integer, format: int64, minimum: 0, default: 0 }
+        estimated_value_cents: { type: integer, format: int64, minimum: 0, default: 0, description: "Optional estimated unit valuation in cents for ROI/Yield reports" }
         water_meter_code: { type: string, maxLength: 80, nullable: true }
         electricity_meter_code: { type: string, maxLength: 80, nullable: true }
         status: { $ref: "#/components/schemas/UnitStatus" }
@@ -3220,7 +3622,7 @@ components:
 
     UnitResponse:
       type: object
-      required: [id, organization_id, property_id, identifier, area_sqm, is_furnished, base_rent_cents, condo_fee_cents, status, created_at, updated_at]
+      required: [id, organization_id, property_id, identifier, area_sqm, is_furnished, base_rent_cents, condo_fee_cents, estimated_value_cents, status, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         organization_id: { type: string, format: uuid }
@@ -3230,6 +3632,7 @@ components:
         is_furnished: { type: boolean }
         base_rent_cents: { type: integer, format: int64 }
         condo_fee_cents: { type: integer, format: int64 }
+        estimated_value_cents: { type: integer, format: int64, minimum: 0 }
         water_meter_code: { type: string, nullable: true }
         electricity_meter_code: { type: string, nullable: true }
         status: { $ref: "#/components/schemas/UnitStatus" }
@@ -4230,6 +4633,7 @@ components:
         - INVOICE_OVERDUE_TENANT
         - INVOICE_OVERDUE_OWNER
         - LEASE_READJUSTMENT_ALERT
+        - LEASE_READJUSTED
         - LEASE_EXPIRING_ALERT
         - TEST_NOTIFICATION
 
@@ -4353,3 +4757,409 @@ components:
           items: { $ref: "#/components/schemas/NotificationDeliveryResponse" }
         limit: { type: integer, format: int32 }
         offset: { type: integer, format: int32 }
+
+    # --- Economic Indices (BCB SGS) ---
+    EconomicIndexPointResponse:
+      type: object
+      required: [reference_month, rate_micros, rate_percent, source, fetched_at]
+      properties:
+        reference_month: { type: string, format: date, example: "2026-11-01" }
+        rate_micros: { type: integer, format: int64, description: "Monthly rate in micro-percent (1.00% = 10000, 0.45% = 4500, -0.12% = -1200)" }
+        rate_percent: { type: string, example: "0.45%" }
+        source: { type: string, example: "BCB_SGS" }
+        fetched_at: { type: string, format: date-time }
+
+    ListEconomicIndicesResponse:
+      type: object
+      required: [index_code, months_requested, count, accumulated_12m_micros, accumulated_12m_percent, data]
+      properties:
+        index_code: { type: string, enum: [IPCA, IGPM] }
+        months_requested: { type: integer }
+        count: { type: integer }
+        accumulated_12m_micros: { type: integer, format: int64 }
+        accumulated_12m_percent: { type: string, example: "4.8235%" }
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/EconomicIndexPointResponse" }
+
+    SyncSeriesResult:
+      type: object
+      required: [index_code, fetched, upserted]
+      properties:
+        index_code: { type: string, enum: [IPCA, IGPM] }
+        fetched: { type: integer }
+        upserted: { type: integer }
+        error: { type: string }
+
+    SyncIndicesReport:
+      type: object
+      required: [months, synced_at, total_upserted, error_count, series]
+      properties:
+        months: { type: integer }
+        synced_at: { type: string, format: date-time }
+        total_upserted: { type: integer }
+        error_count: { type: integer }
+        series:
+          type: array
+          items: { $ref: "#/components/schemas/SyncSeriesResult" }
+
+    # --- Lease Readjustments ---
+    ReadjustmentMonthlyBreakdown:
+      type: object
+      required: [reference_month, rate_micros, rate_percent]
+      properties:
+        reference_month: { type: string, format: date }
+        rate_micros: { type: integer, format: int64 }
+        rate_percent: { type: string }
+
+    ReadjustmentPreviewResponse:
+      type: object
+      required:
+        - lease_id
+        - current_rent_cents
+        - suggested_new_rent_cents
+        - rent_delta_cents
+        - index_code
+        - raw_accumulated_rate_micros
+        - raw_accumulated_rate_percent
+        - applied_rate_micros
+        - applied_rate_percent
+        - deflation_floored
+        - allow_negative
+        - effective_month
+        - already_readjusted_recently
+        - missing_index_data
+        - monthly_rates
+      properties:
+        lease_id: { type: string, format: uuid }
+        current_rent_cents: { type: integer, format: int64 }
+        suggested_new_rent_cents: { type: integer, format: int64 }
+        rent_delta_cents: { type: integer, format: int64 }
+        index_code: { type: string, enum: [IPCA, IGPM, FIXED] }
+        raw_accumulated_rate_micros: { type: integer, format: int64 }
+        raw_accumulated_rate_percent: { type: string }
+        applied_rate_micros: { type: integer, format: int64 }
+        applied_rate_percent: { type: string }
+        deflation_floored: { type: boolean }
+        allow_negative: { type: boolean }
+        period_start: { type: string, format: date, nullable: true }
+        period_end: { type: string, format: date, nullable: true }
+        effective_month: { type: string, format: date }
+        already_readjusted_recently: { type: boolean }
+        last_readjustment_month: { type: string, format: date, nullable: true }
+        missing_index_data: { type: boolean }
+        monthly_rates:
+          type: array
+          items: { $ref: "#/components/schemas/ReadjustmentMonthlyBreakdown" }
+
+    ReadjustLeaseRequest:
+      type: object
+      additionalProperties: false
+      required: [effective_month]
+      properties:
+        effective_month: { type: string, pattern: "^\\d{4}-\\d{2}(-01)?$", example: "2027-01" }
+        custom_rate_percent: { type: string, nullable: true, example: "4.50", description: "Optional decimal percentage override (-50.00 to 200.00); required for FIXED leases" }
+        allow_negative: { type: boolean, default: false }
+        force: { type: boolean, default: false, description: "Override 11-month double-readjustment guard" }
+        notify_tenant: { type: boolean, nullable: true, default: true }
+        notes: { type: string, maxLength: 1000, nullable: true }
+
+    LeaseReadjustmentResponse:
+      type: object
+      required:
+        - id
+        - organization_id
+        - lease_id
+        - previous_rent_cents
+        - new_rent_cents
+        - rent_delta_cents
+        - index_code
+        - applied_rate_micros
+        - applied_rate_percent
+        - effective_month
+        - applied_at
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        lease_id: { type: string, format: uuid }
+        previous_rent_cents: { type: integer, format: int64 }
+        new_rent_cents: { type: integer, format: int64 }
+        rent_delta_cents: { type: integer, format: int64 }
+        index_code: { type: string, enum: [IPCA, IGPM, FIXED, MANUAL] }
+        applied_rate_micros: { type: integer, format: int64 }
+        applied_rate_percent: { type: string }
+        period_start: { type: string, format: date, nullable: true }
+        period_end: { type: string, format: date, nullable: true }
+        effective_month: { type: string, format: date }
+        notes: { type: string, nullable: true }
+        applied_by: { type: string, format: uuid, nullable: true }
+        applied_at: { type: string, format: date-time }
+
+    ListLeaseReadjustmentsResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/LeaseReadjustmentResponse" }
+
+    # --- Financial Intelligence & Tax Reports ---
+    CashflowMonth:
+      type: object
+      required: [reference_month, expected_revenue_cents, received_revenue_cents, gateway_fees_cents, expenses_by_category, total_expenses_cents, net_cash_flow_cents, overdue_cents]
+      properties:
+        reference_month: { type: string, example: "2026-01" }
+        expected_revenue_cents: { type: integer, format: int64 }
+        received_revenue_cents: { type: integer, format: int64 }
+        gateway_fees_cents: { type: integer, format: int64 }
+        expenses_by_category:
+          type: object
+          additionalProperties: { type: integer, format: int64 }
+        total_expenses_cents: { type: integer, format: int64 }
+        net_cash_flow_cents: { type: integer, format: int64 }
+        overdue_cents: { type: integer, format: int64 }
+
+    CashflowTotals:
+      type: object
+      required: [expected_revenue_cents, received_revenue_cents, gateway_fees_cents, expenses_by_category, total_expenses_cents, net_cash_flow_cents, overdue_cents]
+      properties:
+        expected_revenue_cents: { type: integer, format: int64 }
+        received_revenue_cents: { type: integer, format: int64 }
+        gateway_fees_cents: { type: integer, format: int64 }
+        expenses_by_category:
+          type: object
+          additionalProperties: { type: integer, format: int64 }
+        total_expenses_cents: { type: integer, format: int64 }
+        net_cash_flow_cents: { type: integer, format: int64 }
+        overdue_cents: { type: integer, format: int64 }
+
+    CashflowReportResponse:
+      type: object
+      required: [from, to, months, totals]
+      properties:
+        from: { type: string, example: "2026-01" }
+        to: { type: string, example: "2026-12" }
+        property_id: { type: string, format: uuid, nullable: true }
+        months:
+          type: array
+          items: { $ref: "#/components/schemas/CashflowMonth" }
+        totals: { $ref: "#/components/schemas/CashflowTotals" }
+
+    UnitProfitability:
+      type: object
+      required: [unit_id, property_id, property_name, unit_identifier, unit_status, received_revenue_cents, gateway_fees_cents, direct_expenses_cents, allocated_shared_expenses_cents, total_expenses_cents, net_profit_cents, estimated_value_cents, occupancy_rate_percent]
+      properties:
+        unit_id: { type: string, format: uuid }
+        property_id: { type: string, format: uuid }
+        property_name: { type: string }
+        unit_identifier: { type: string }
+        unit_status: { $ref: "#/components/schemas/UnitStatus" }
+        received_revenue_cents: { type: integer, format: int64 }
+        gateway_fees_cents: { type: integer, format: int64 }
+        direct_expenses_cents: { type: integer, format: int64 }
+        allocated_shared_expenses_cents: { type: integer, format: int64 }
+        total_expenses_cents: { type: integer, format: int64 }
+        net_profit_cents: { type: integer, format: int64 }
+        estimated_value_cents: { type: integer, format: int64 }
+        annualized_yield_percent: { type: number, format: double, nullable: true }
+        occupancy_rate_percent: { type: number, format: double }
+
+    PropertyProfitability:
+      type: object
+      required: [property_id, property_name, active_units_count, received_revenue_cents, gateway_fees_cents, direct_expenses_cents, shared_expenses_cents, total_expenses_cents, net_profit_cents, estimated_value_cents, occupancy_rate_percent, units]
+      properties:
+        property_id: { type: string, format: uuid }
+        property_name: { type: string }
+        active_units_count: { type: integer, format: int64 }
+        received_revenue_cents: { type: integer, format: int64 }
+        gateway_fees_cents: { type: integer, format: int64 }
+        direct_expenses_cents: { type: integer, format: int64 }
+        shared_expenses_cents: { type: integer, format: int64 }
+        total_expenses_cents: { type: integer, format: int64 }
+        net_profit_cents: { type: integer, format: int64 }
+        estimated_value_cents: { type: integer, format: int64 }
+        annualized_yield_percent: { type: number, format: double, nullable: true }
+        occupancy_rate_percent: { type: number, format: double }
+        units:
+          type: array
+          items: { $ref: "#/components/schemas/UnitProfitability" }
+
+    ProfitabilityTotals:
+      type: object
+      required: [active_units_count, received_revenue_cents, gateway_fees_cents, direct_expenses_cents, shared_expenses_cents, total_expenses_cents, net_profit_cents, estimated_value_cents, occupancy_rate_percent]
+      properties:
+        active_units_count: { type: integer, format: int64 }
+        received_revenue_cents: { type: integer, format: int64 }
+        gateway_fees_cents: { type: integer, format: int64 }
+        direct_expenses_cents: { type: integer, format: int64 }
+        shared_expenses_cents: { type: integer, format: int64 }
+        total_expenses_cents: { type: integer, format: int64 }
+        net_profit_cents: { type: integer, format: int64 }
+        estimated_value_cents: { type: integer, format: int64 }
+        annualized_yield_percent: { type: number, format: double, nullable: true }
+        occupancy_rate_percent: { type: number, format: double }
+
+    ProfitabilityReportResponse:
+      type: object
+      required: [from, to, period_months, properties, totals]
+      properties:
+        from: { type: string }
+        to: { type: string }
+        period_months: { type: integer }
+        property_id: { type: string, format: uuid, nullable: true }
+        properties:
+          type: array
+          items: { $ref: "#/components/schemas/PropertyProfitability" }
+        totals: { $ref: "#/components/schemas/ProfitabilityTotals" }
+
+    DelinquencyBucket:
+      type: object
+      required: [count, principal_cents, fine_cents, interest_cents, total_due_cents]
+      properties:
+        count: { type: integer, format: int64 }
+        principal_cents: { type: integer, format: int64 }
+        fine_cents: { type: integer, format: int64 }
+        interest_cents: { type: integer, format: int64 }
+        total_due_cents: { type: integer, format: int64 }
+
+    DelinquencyBuckets:
+      type: object
+      required: [days_1_15, days_16_30, days_31_60, days_61_plus]
+      properties:
+        days_1_15: { $ref: "#/components/schemas/DelinquencyBucket" }
+        days_16_30: { $ref: "#/components/schemas/DelinquencyBucket" }
+        days_31_60: { $ref: "#/components/schemas/DelinquencyBucket" }
+        days_61_plus: { $ref: "#/components/schemas/DelinquencyBucket" }
+
+    DelinquencyInvoiceItem:
+      type: object
+      required: [invoice_id, lease_id, property_id, property_name, unit_id, unit_identifier, tenant_id, tenant_name, reference_month, due_date, days_overdue, aging_bucket, principal_cents, fine_cents, interest_cents, total_due_cents]
+      properties:
+        invoice_id: { type: string, format: uuid }
+        lease_id: { type: string, format: uuid }
+        property_id: { type: string, format: uuid }
+        property_name: { type: string }
+        unit_id: { type: string, format: uuid }
+        unit_identifier: { type: string }
+        tenant_id: { type: string, format: uuid }
+        tenant_name: { type: string }
+        reference_month: { type: string }
+        due_date: { type: string, format: date }
+        days_overdue: { type: integer }
+        aging_bucket: { type: string, enum: [days_1_15, days_16_30, days_31_60, days_61_plus] }
+        principal_cents: { type: integer, format: int64 }
+        fine_cents: { type: integer, format: int64 }
+        interest_cents: { type: integer, format: int64 }
+        total_due_cents: { type: integer, format: int64 }
+
+    DelinquencyReportResponse:
+      type: object
+      required: [as_of_date, buckets, totals, items]
+      properties:
+        as_of_date: { type: string, format: date }
+        property_id: { type: string, format: uuid, nullable: true }
+        buckets: { $ref: "#/components/schemas/DelinquencyBuckets" }
+        totals: { $ref: "#/components/schemas/DelinquencyBucket" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DelinquencyInvoiceItem" }
+
+    StatementEntry:
+      type: object
+      required: [date, type, entry_id, property_id, property_name, category, description, gross_amount_cents, fee_amount_cents, net_amount_cents]
+      properties:
+        date: { type: string, format: date }
+        type: { type: string, enum: [INFLOW, OUTFLOW] }
+        entry_id: { type: string, format: uuid }
+        property_id: { type: string, format: uuid }
+        property_name: { type: string }
+        unit_id: { type: string, format: uuid, nullable: true }
+        unit_identifier: { type: string, nullable: true }
+        category: { type: string }
+        description: { type: string }
+        gross_amount_cents: { type: integer, format: int64 }
+        fee_amount_cents: { type: integer, format: int64 }
+        net_amount_cents: { type: integer, format: int64 }
+
+    StatementTotals:
+      type: object
+      required: [total_inflows_cents, total_gateway_fees_cents, total_outflows_cents, net_result_cents, entry_count]
+      properties:
+        total_inflows_cents: { type: integer, format: int64 }
+        total_gateway_fees_cents: { type: integer, format: int64 }
+        total_outflows_cents: { type: integer, format: int64 }
+        net_result_cents: { type: integer, format: int64 }
+        entry_count: { type: integer }
+
+    FinancialStatementResponse:
+      type: object
+      required: [organization_name, organization_document, organization_document_type, from, to, entries, totals]
+      properties:
+        organization_name: { type: string }
+        organization_document: { type: string }
+        organization_document_type: { type: string }
+        from: { type: string }
+        to: { type: string }
+        property_id: { type: string, format: uuid, nullable: true }
+        property_name: { type: string, nullable: true }
+        entries:
+          type: array
+          items: { $ref: "#/components/schemas/StatementEntry" }
+        totals: { $ref: "#/components/schemas/StatementTotals" }
+
+    TaxSummaryMonth:
+      type: object
+      required: [month, month_number, receipt_count, gross_received_cents, gateway_fees_cents, net_received_cents]
+      properties:
+        month: { type: string }
+        month_number: { type: integer, minimum: 1, maximum: 12 }
+        receipt_count: { type: integer, format: int64 }
+        gross_received_cents: { type: integer, format: int64 }
+        gateway_fees_cents: { type: integer, format: int64 }
+        net_received_cents: { type: integer, format: int64 }
+
+    TaxReceiptItem:
+      type: object
+      required: [invoice_id, paid_date_brt, paid_at, reference_month, property_id, property_name, unit_id, unit_identifier, tenant_name, tenant_cpf, payment_method, gross_amount_cents, gateway_fee_cents, net_amount_cents]
+      properties:
+        invoice_id: { type: string, format: uuid }
+        paid_date_brt: { type: string, format: date }
+        paid_at: { type: string, format: date-time }
+        reference_month: { type: string }
+        property_id: { type: string, format: uuid }
+        property_name: { type: string }
+        unit_id: { type: string, format: uuid }
+        unit_identifier: { type: string }
+        tenant_name: { type: string }
+        tenant_cpf: { type: string }
+        payment_method: { type: string }
+        gross_amount_cents: { type: integer, format: int64 }
+        gateway_fee_cents: { type: integer, format: int64 }
+        net_amount_cents: { type: integer, format: int64 }
+
+    TaxSummaryTotals:
+      type: object
+      required: [receipt_count, gross_received_cents, gateway_fees_cents, net_received_cents]
+      properties:
+        receipt_count: { type: integer, format: int64 }
+        gross_received_cents: { type: integer, format: int64 }
+        gateway_fees_cents: { type: integer, format: int64 }
+        net_received_cents: { type: integer, format: int64 }
+
+    TaxSummaryResponse:
+      type: object
+      required: [year, timezone, cpf_masked, organization_name, organization_document, organization_document_type, monthly, receipts, totals]
+      properties:
+        year: { type: integer }
+        timezone: { type: string, example: "America/Sao_Paulo" }
+        cpf_masked: { type: boolean }
+        organization_name: { type: string }
+        organization_document: { type: string }
+        organization_document_type: { type: string }
+        monthly:
+          type: array
+          items: { $ref: "#/components/schemas/TaxSummaryMonth" }
+        receipts:
+          type: array
+          items: { $ref: "#/components/schemas/TaxReceiptItem" }
+        totals: { $ref: "#/components/schemas/TaxSummaryTotals" }

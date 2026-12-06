@@ -39,14 +39,26 @@ export type DashboardAlerts = ApiSchemas['DashboardAlerts'];
 export type LeaseAlert = ApiSchemas['LeaseAlert'];
 export type InvoiceAlert = ApiSchemas['InvoiceAlert'];
 
-export type PropertyRequest = ApiSchemas['PropertyRequest'];
-export type PropertyResponse = ApiSchemas['PropertyResponse'];
-export type ListPropertiesResponse = ApiSchemas['ListPropertiesResponse'];
+export type PropertyRequest = Omit<ApiSchemas['PropertyRequest'], 'estimated_value_cents'> & {
+  estimated_value_cents?: number;
+};
+export type PropertyResponse = Omit<ApiSchemas['PropertyResponse'], 'estimated_value_cents'> & {
+  estimated_value_cents?: number;
+};
+export type ListPropertiesResponse = Omit<ApiSchemas['ListPropertiesResponse'], 'data'> & {
+  data: PropertyResponse[];
+};
 
-export type CreateUnitRequest = ApiSchemas['CreateUnitRequest'];
+export type CreateUnitRequest = Omit<ApiSchemas['CreateUnitRequest'], 'estimated_value_cents'> & {
+  estimated_value_cents?: number;
+};
 export type UpdateUnitRequest = CreateUnitRequest & { status: UnitStatus };
-export type UnitResponse = ApiSchemas['UnitResponse'];
-export type ListUnitsResponse = ApiSchemas['ListUnitsResponse'];
+export type UnitResponse = Omit<ApiSchemas['UnitResponse'], 'estimated_value_cents'> & {
+  estimated_value_cents?: number;
+};
+export type ListUnitsResponse = Omit<ApiSchemas['ListUnitsResponse'], 'data'> & {
+  data: UnitResponse[];
+};
 
 export type AttachmentResponse = ApiSchemas['AttachmentResponse'];
 export type ListAttachmentsResponse = ApiSchemas['ListAttachmentsResponse'];
@@ -131,3 +143,43 @@ export type NotificationConfigResponse = ApiSchemas['NotificationConfigResponse'
 export type SendTestNotificationResponse = ApiSchemas['SendTestNotificationResponse'];
 export type NotificationDeliveryResponse = ApiSchemas['NotificationDeliveryResponse'];
 export type ListNotificationDeliveriesResponse = ApiSchemas['ListNotificationDeliveriesResponse'];
+
+// Phase 5 Part 1: Economic Indices (BCB SGS)
+export type EconomicIndexCode = ApiSchemas['ListEconomicIndicesResponse']['index_code'];
+export type EconomicIndexPointResponse = ApiSchemas['EconomicIndexPointResponse'];
+export type ListEconomicIndicesResponse = ApiSchemas['ListEconomicIndicesResponse'];
+export type SyncSeriesResult = ApiSchemas['SyncSeriesResult'];
+export type SyncIndicesReport = ApiSchemas['SyncIndicesReport'];
+
+// Phase 5 Part 1: Lease Annual Readjustment
+export type ReadjustmentMonthlyBreakdown = ApiSchemas['ReadjustmentMonthlyBreakdown'];
+export type ReadjustmentPreviewResponse = ApiSchemas['ReadjustmentPreviewResponse'];
+export type ReadjustLeaseRequest = Omit<ApiSchemas['ReadjustLeaseRequest'], 'notify_tenant'> & {
+  notify_tenant?: boolean | null;
+};
+export type LeaseReadjustmentResponse = ApiSchemas['LeaseReadjustmentResponse'];
+export type LeaseReadjustmentIndexCode = LeaseReadjustmentResponse['index_code'];
+export type ListLeaseReadjustmentsResponse = ApiSchemas['ListLeaseReadjustmentsResponse'];
+
+// Phase 5 Part 1: Financial Intelligence Reports
+export type ReportExportFormat = 'json' | 'pdf' | 'csv';
+export type CashflowMonth = ApiSchemas['CashflowMonth'];
+export type CashflowTotals = ApiSchemas['CashflowTotals'];
+export type CashflowReportResponse = ApiSchemas['CashflowReportResponse'];
+export type UnitProfitability = ApiSchemas['UnitProfitability'];
+export type PropertyProfitability = ApiSchemas['PropertyProfitability'];
+export type ProfitabilityTotals = ApiSchemas['ProfitabilityTotals'];
+export type ProfitabilityReportResponse = ApiSchemas['ProfitabilityReportResponse'];
+export type DelinquencyBucket = ApiSchemas['DelinquencyBucket'];
+export type DelinquencyBuckets = ApiSchemas['DelinquencyBuckets'];
+export type DelinquencyInvoiceItem = ApiSchemas['DelinquencyInvoiceItem'];
+export type DelinquencyAgingBucket = DelinquencyInvoiceItem['aging_bucket'];
+export type DelinquencyReportResponse = ApiSchemas['DelinquencyReportResponse'];
+export type StatementEntry = ApiSchemas['StatementEntry'];
+export type StatementEntryType = StatementEntry['type'];
+export type StatementTotals = ApiSchemas['StatementTotals'];
+export type FinancialStatementResponse = ApiSchemas['FinancialStatementResponse'];
+export type TaxSummaryMonth = ApiSchemas['TaxSummaryMonth'];
+export type TaxReceiptItem = ApiSchemas['TaxReceiptItem'];
+export type TaxSummaryTotals = ApiSchemas['TaxSummaryTotals'];
+export type TaxSummaryResponse = ApiSchemas['TaxSummaryResponse'];
