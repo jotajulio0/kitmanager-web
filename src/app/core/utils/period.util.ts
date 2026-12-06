@@ -96,11 +96,7 @@ export function countInclusiveMonths(from: string, to: string): number | null {
  * years within 2000..2100, `from <= to`, and inclusive span <= `maxMonths` (24).
  * Returns a pt-BR validation message when invalid, or `null` when valid.
  */
-export function validateReportMonthRange(
-  from: string,
-  to: string,
-  maxMonths = 24
-): string | null {
+export function validateReportMonthRange(from: string, to: string, maxMonths = 24): string | null {
   const start = parseYearMonth(from);
   const end = parseYearMonth(to);
   if (!start || !end) {
@@ -125,7 +121,7 @@ export function validateReportMonthRange(
 
 export function getTrailingMonthRange(
   months: number,
-  anchor: Date = new Date()
+  anchor: Date = new Date(),
 ): { from: string; to: string } {
   const clamped = Math.max(1, Math.min(24, Math.trunc(months)));
   const end = new Date(anchor.getFullYear(), anchor.getMonth(), 1, 12, 0, 0, 0);
@@ -179,9 +175,7 @@ const MAX_CUSTOM_RATE_MICROS = 2_000_000; // 200.0000%
  * into a backend-safe dot-decimal string (e.g. `"4.50"`, `"-2.25"`) using pure integer
  * micro-percent math (`1.00% = 10000`) to avoid IEEE-754 floating-point drift.
  */
-export function normalizeCustomRatePercent(
-  raw: string | null | undefined
-): NormalizedRateResult {
+export function normalizeCustomRatePercent(raw: string | null | undefined): NormalizedRateResult {
   if (raw === null || raw === undefined || raw.trim() === '') {
     return {
       valid: false,

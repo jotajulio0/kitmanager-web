@@ -160,11 +160,11 @@ export class ReportsShellComponent implements OnInit {
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       startWith(null),
-      map((): ReportsTabValue => resolveReportsTab(this.router.url))
+      map((): ReportsTabValue => resolveReportsTab(this.router.url)),
     ),
     {
       initialValue: resolveReportsTab(this.router.url),
-    }
+    },
   );
 
   protected readonly showPropertyFilter = computed(() => {

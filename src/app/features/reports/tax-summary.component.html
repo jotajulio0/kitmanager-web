@@ -114,9 +114,7 @@
           · {{ data.organization_document_type }}: {{ data.organization_document | cpfCnpj }}
         }
       </span>
-      <span class="km-cell-sub">
-        Ano-calendário {{ data.year }} · Fuso {{ data.timezone }}
-      </span>
+      <span class="km-cell-sub"> Ano-calendário {{ data.year }} · Fuso {{ data.timezone }} </span>
     </div>
 
     <!-- KPI Totals -->
@@ -162,7 +160,9 @@
         </ng-template>
         <ng-template #body let-row>
           <tr>
-            <td><strong>{{ formatMonthNamePtBr(row.month_number) }}</strong></td>
+            <td>
+              <strong>{{ formatMonthNamePtBr(row.month_number) }}</strong>
+            </td>
             <td class="km-col-right km-numeric">{{ row.receipt_count }}</td>
             <td class="km-col-right km-numeric">{{ row.gross_received_cents | centsToBrl }}</td>
             <td class="km-col-right km-numeric">{{ row.gateway_fees_cents | centsToBrl }}</td>
@@ -174,7 +174,9 @@
         <ng-template #footer>
           <tr>
             <td><strong>Total Anual</strong></td>
-            <td class="km-col-right km-numeric"><strong>{{ data.totals.receipt_count }}</strong></td>
+            <td class="km-col-right km-numeric">
+              <strong>{{ data.totals.receipt_count }}</strong>
+            </td>
             <td class="km-col-right km-numeric">
               <strong>{{ data.totals.gross_received_cents | centsToBrl }}</strong>
             </td>

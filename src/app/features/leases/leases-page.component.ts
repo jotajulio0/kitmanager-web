@@ -92,7 +92,7 @@ export class LeasesPageComponent implements OnInit {
   protected readonly guaranteeTypeLabel = guaranteeTypeLabel;
   protected readonly readjustmentIndexLabel = readjustmentIndexLabel;
   protected readonly canApplyReadjustment = computed(() =>
-    this.authStore.hasRole(['ADMIN', 'MANAGER'])
+    this.authStore.hasRole(['ADMIN', 'MANAGER']),
   );
 
   protected readonly statusOptions = [
@@ -152,7 +152,8 @@ export class LeasesPageComponent implements OnInit {
     const query = this.route.snapshot.queryParamMap;
     const leaseId = query.get('leaseId');
     this.highlightedLeaseId.set(leaseId);
-    const shouldOpenCreate = query.get('action') === 'new' && this.authStore.hasRole(['ADMIN', 'MANAGER']);
+    const shouldOpenCreate =
+      query.get('action') === 'new' && this.authStore.hasRole(['ADMIN', 'MANAGER']);
     const shouldOpenReadjust = query.get('action') === 'readjust' && Boolean(leaseId);
 
     this.loadAll(shouldOpenCreate, shouldOpenReadjust ? leaseId : null);

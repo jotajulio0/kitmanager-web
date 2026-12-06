@@ -81,16 +81,16 @@ export class TaxSummaryComponent implements OnInit {
   protected readonly reportPaymentMethodLabel = reportPaymentMethodLabel;
 
   protected readonly kpiReceiptsLabel = computed(() =>
-    String(this.report()?.totals.receipt_count ?? 0)
+    String(this.report()?.totals.receipt_count ?? 0),
   );
   protected readonly kpiGrossFormatted = computed(() =>
-    formatCentsToBrl(this.report()?.totals.gross_received_cents ?? 0)
+    formatCentsToBrl(this.report()?.totals.gross_received_cents ?? 0),
   );
   protected readonly kpiFeesFormatted = computed(() =>
-    formatCentsToBrl(this.report()?.totals.gateway_fees_cents ?? 0)
+    formatCentsToBrl(this.report()?.totals.gateway_fees_cents ?? 0),
   );
   protected readonly kpiNetFormatted = computed(() =>
-    formatCentsToBrl(this.report()?.totals.net_received_cents ?? 0)
+    formatCentsToBrl(this.report()?.totals.net_received_cents ?? 0),
   );
 
   ngOnInit(): void {

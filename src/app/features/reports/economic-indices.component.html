@@ -142,7 +142,9 @@
       <km-kpi-card
         label="Último mês divulgado"
         [value]="latestPoint() ? formatYearMonthPtBr(latestPoint()!.reference_month) : '—'"
-        [subtitle]="latestPoint() ? 'Taxa: ' + formatRateStringPtBr(latestPoint()!.rate_percent) : null"
+        [subtitle]="
+          latestPoint() ? 'Taxa: ' + formatRateStringPtBr(latestPoint()!.rate_percent) : null
+        "
         icon="pi pi-calendar"
         tone="neutral"
       />
@@ -200,11 +202,10 @@
           </ng-template>
           <ng-template #body let-row>
             <tr>
-              <td><strong>{{ formatYearMonthPtBr(row.reference_month) }}</strong></td>
-              <td
-                class="km-col-right km-numeric"
-                [class.km-text-negative]="row.rate_micros < 0"
-              >
+              <td>
+                <strong>{{ formatYearMonthPtBr(row.reference_month) }}</strong>
+              </td>
+              <td class="km-col-right km-numeric" [class.km-text-negative]="row.rate_micros < 0">
                 <strong>{{ formatRateStringPtBr(row.rate_percent) }}</strong>
               </td>
               <td>

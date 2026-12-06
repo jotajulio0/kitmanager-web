@@ -69,7 +69,7 @@ export class CashflowReportComponent {
   protected readonly formatYearMonthPtBr = formatYearMonthPtBr;
 
   protected readonly rangeValidationError = computed(() =>
-    validateReportMonthRange(this.fromMonth(), this.toMonth(), 24)
+    validateReportMonthRange(this.fromMonth(), this.toMonth(), 24),
   );
 
   protected readonly categoryBreakdown = computed<CategoryBreakdownRow[]>(() => {
@@ -88,28 +88,26 @@ export class CashflowReportComponent {
   });
 
   protected readonly kpiExpectedFormatted = computed(() =>
-    formatCentsToBrl(this.report()?.totals.expected_revenue_cents ?? 0)
+    formatCentsToBrl(this.report()?.totals.expected_revenue_cents ?? 0),
   );
   protected readonly kpiReceivedFormatted = computed(() =>
-    formatCentsToBrl(this.report()?.totals.received_revenue_cents ?? 0)
+    formatCentsToBrl(this.report()?.totals.received_revenue_cents ?? 0),
   );
   protected readonly kpiFeesFormatted = computed(() =>
-    formatCentsToBrl(this.report()?.totals.gateway_fees_cents ?? 0)
+    formatCentsToBrl(this.report()?.totals.gateway_fees_cents ?? 0),
   );
   protected readonly kpiExpensesFormatted = computed(() =>
-    formatCentsToBrl(this.report()?.totals.total_expenses_cents ?? 0)
+    formatCentsToBrl(this.report()?.totals.total_expenses_cents ?? 0),
   );
   protected readonly kpiNetCents = computed(() => this.report()?.totals.net_cash_flow_cents ?? 0);
   protected readonly kpiNetFormatted = computed(() => formatCentsToBrl(this.kpiNetCents()));
   protected readonly kpiOverdueFormatted = computed(() =>
-    formatCentsToBrl(this.report()?.totals.overdue_cents ?? 0)
+    formatCentsToBrl(this.report()?.totals.overdue_cents ?? 0),
   );
 
   protected readonly chartColors = computed(() => {
     const styles =
-      typeof window !== 'undefined'
-        ? window.getComputedStyle(this.document.documentElement)
-        : null;
+      typeof window !== 'undefined' ? window.getComputedStyle(this.document.documentElement) : null;
     const readVar = (name: string, fallback: string): string =>
       styles?.getPropertyValue(name).trim() || fallback;
 

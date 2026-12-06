@@ -65,7 +65,7 @@ export function notificationRecipientLabel(type: NotificationRecipientType): str
 }
 
 export function notificationDeliveryStatusMeta(
-  status: NotificationDeliveryStatus
+  status: NotificationDeliveryStatus,
 ): DeliveryStatusDescriptor {
   return NOTIFICATION_STATUS_META[status] ?? { label: status, tone: 'neutral' };
 }
@@ -107,7 +107,8 @@ export function mapTestNotificationError(error: unknown): ParsedProblemDetail {
   }
 
   if (parsed.status === 429) {
-    const isQuota = /quota|cota|limite mensal/i.test(rawDetail) || /limite mensal/i.test(parsed.detail);
+    const isQuota =
+      /quota|cota|limite mensal/i.test(rawDetail) || /limite mensal/i.test(parsed.detail);
     return {
       ...parsed,
       title: isQuota ? 'Limite mensal atingido' : 'Muitas tentativas',
@@ -128,9 +129,10 @@ export function mapTestNotificationError(error: unknown): ParsedProblemDetail {
 
   if (parsed.status === 422) {
     const isDisabled = /(disabled|not enabled|desativad)/i.test(rawDetail);
-    const isMissingPhone = /(phone|telefone|número).*(required|missing|empty|not configured|não cadastrado)/i.test(
-      rawDetail
-    );
+    const isMissingPhone =
+      /(phone|telefone|número).*(required|missing|empty|not configured|não cadastrado)/i.test(
+        rawDetail,
+      );
     if (isDisabled) {
       return {
         ...parsed,
@@ -160,7 +162,8 @@ export function mapTestNotificationError(error: unknown): ParsedProblemDetail {
     return {
       ...parsed,
       title: 'Erro ao enviar teste',
-      detail: 'Ocorreu uma falha inesperada ao enviar a mensagem de teste. Tente novamente em instantes.',
+      detail:
+        'Ocorreu uma falha inesperada ao enviar a mensagem de teste. Tente novamente em instantes.',
     };
   }
 
@@ -190,7 +193,7 @@ export class NotificationsService {
   }
 
   listDeliveries(
-    filters: NotificationDeliveryFilters = {}
+    filters: NotificationDeliveryFilters = {},
   ): Observable<ListNotificationDeliveriesResponse> {
     const params: Record<string, string | number> = {
       limit: filters.limit ?? 20,

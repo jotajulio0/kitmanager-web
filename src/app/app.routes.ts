@@ -20,7 +20,7 @@ export const routes: Routes = [
     canActivate: [portalAuthGuard],
     loadComponent: () =>
       import('./features/portal/auth/portal-change-password.component').then(
-        (m) => m.PortalChangePasswordComponent
+        (m) => m.PortalChangePasswordComponent,
       ),
     title: 'Portal do Inquilino · Alterar Senha',
   },
@@ -38,16 +38,14 @@ export const routes: Routes = [
       {
         path: 'home',
         loadComponent: () =>
-          import('./features/portal/home/portal-home.component').then(
-            (m) => m.PortalHomeComponent
-          ),
+          import('./features/portal/home/portal-home.component').then((m) => m.PortalHomeComponent),
         title: 'Portal do Inquilino · Início',
       },
       {
         path: 'invoices',
         loadComponent: () =>
           import('./features/portal/invoices/portal-invoices.component').then(
-            (m) => m.PortalInvoicesComponent
+            (m) => m.PortalInvoicesComponent,
           ),
         title: 'Portal do Inquilino · Faturas',
       },
@@ -55,7 +53,7 @@ export const routes: Routes = [
         path: 'leases',
         loadComponent: () =>
           import('./features/portal/leases/portal-leases.component').then(
-            (m) => m.PortalLeasesComponent
+            (m) => m.PortalLeasesComponent,
           ),
         title: 'Portal do Inquilino · Contrato',
       },
@@ -63,7 +61,7 @@ export const routes: Routes = [
         path: 'maintenance',
         loadComponent: () =>
           import('./features/portal/maintenance/portal-maintenance.component').then(
-            (m) => m.PortalMaintenanceComponent
+            (m) => m.PortalMaintenanceComponent,
           ),
         title: 'Portal do Inquilino · Manutenção',
       },
@@ -85,8 +83,7 @@ export const routes: Routes = [
   },
   {
     path: '',
-    loadComponent: () =>
-      import('./layout/app-shell.component').then((m) => m.AppShellComponent),
+    loadComponent: () => import('./layout/app-shell.component').then((m) => m.AppShellComponent),
     canActivate: [authGuard],
     children: [
       {
@@ -105,7 +102,7 @@ export const routes: Routes = [
         path: 'properties',
         loadComponent: () =>
           import('./features/properties/properties-page.component').then(
-            (m) => m.PropertiesPageComponent
+            (m) => m.PropertiesPageComponent,
           ),
         title: 'Imóveis',
         data: { sectionTitle: 'Imóveis' },
@@ -113,9 +110,7 @@ export const routes: Routes = [
       {
         path: 'tenants',
         loadComponent: () =>
-          import('./features/tenants/tenants-page.component').then(
-            (m) => m.TenantsPageComponent
-          ),
+          import('./features/tenants/tenants-page.component').then((m) => m.TenantsPageComponent),
         title: 'Inquilinos',
         data: { sectionTitle: 'Inquilinos' },
       },
@@ -130,7 +125,7 @@ export const routes: Routes = [
         path: 'billing/invoices',
         loadComponent: () =>
           import('./features/billing/invoices/invoices-page.component').then(
-            (m) => m.InvoicesPageComponent
+            (m) => m.InvoicesPageComponent,
           ),
         title: 'Faturas',
         data: { sectionTitle: 'Faturas' },
@@ -144,7 +139,7 @@ export const routes: Routes = [
         path: 'expenses',
         loadComponent: () =>
           import('./features/billing/expenses/expenses-page.component').then(
-            (m) => m.ExpensesPageComponent
+            (m) => m.ExpensesPageComponent,
           ),
         title: 'Despesas',
         data: { sectionTitle: 'Despesas' },
@@ -158,9 +153,7 @@ export const routes: Routes = [
         path: 'reports',
         canActivate: [roleGuard(['ADMIN', 'MANAGER', 'VIEWER'])],
         loadComponent: () =>
-          import('./features/reports/reports-shell.component').then(
-            (m) => m.ReportsShellComponent
-          ),
+          import('./features/reports/reports-shell.component').then((m) => m.ReportsShellComponent),
         data: { sectionTitle: 'Inteligência Financeira' },
         children: [
           {
@@ -172,7 +165,7 @@ export const routes: Routes = [
             path: 'cashflow',
             loadComponent: () =>
               import('./features/reports/cashflow-report.component').then(
-                (m) => m.CashflowReportComponent
+                (m) => m.CashflowReportComponent,
               ),
             title: 'Fluxo de Caixa',
             data: { sectionTitle: 'Inteligência Financeira · Fluxo de Caixa' },
@@ -181,7 +174,7 @@ export const routes: Routes = [
             path: 'profitability',
             loadComponent: () =>
               import('./features/reports/profitability-report.component').then(
-                (m) => m.ProfitabilityReportComponent
+                (m) => m.ProfitabilityReportComponent,
               ),
             title: 'Rentabilidade & ROI',
             data: { sectionTitle: 'Inteligência Financeira · Rentabilidade & ROI' },
@@ -190,7 +183,7 @@ export const routes: Routes = [
             path: 'delinquency',
             loadComponent: () =>
               import('./features/reports/delinquency-report.component').then(
-                (m) => m.DelinquencyReportComponent
+                (m) => m.DelinquencyReportComponent,
               ),
             title: 'Inadimplência',
             data: { sectionTitle: 'Inteligência Financeira · Inadimplência' },
@@ -199,7 +192,7 @@ export const routes: Routes = [
             path: 'financial-statement',
             loadComponent: () =>
               import('./features/reports/financial-statement.component').then(
-                (m) => m.FinancialStatementComponent
+                (m) => m.FinancialStatementComponent,
               ),
             title: 'Demonstrativo Financeiro',
             data: { sectionTitle: 'Inteligência Financeira · Demonstrativo Financeiro' },
@@ -207,9 +200,7 @@ export const routes: Routes = [
           {
             path: 'tax-summary',
             loadComponent: () =>
-              import('./features/reports/tax-summary.component').then(
-                (m) => m.TaxSummaryComponent
-              ),
+              import('./features/reports/tax-summary.component').then((m) => m.TaxSummaryComponent),
             title: 'IRPF / Carnê-Leão',
             data: { sectionTitle: 'Inteligência Financeira · IRPF / Carnê-Leão' },
           },
@@ -217,7 +208,7 @@ export const routes: Routes = [
             path: 'economic-indices',
             loadComponent: () =>
               import('./features/reports/economic-indices.component').then(
-                (m) => m.EconomicIndicesComponent
+                (m) => m.EconomicIndicesComponent,
               ),
             title: 'Índices Econômicos (BCB)',
             data: { sectionTitle: 'Inteligência Financeira · Índices Econômicos' },
@@ -228,7 +219,7 @@ export const routes: Routes = [
         path: 'maintenance',
         loadComponent: () =>
           import('./features/maintenance/maintenance-page.component').then(
-            (m) => m.MaintenancePageComponent
+            (m) => m.MaintenancePageComponent,
           ),
         title: 'Manutenção',
         data: { sectionTitle: 'Manutenção' },
@@ -237,7 +228,7 @@ export const routes: Routes = [
         path: 'notifications',
         loadComponent: () =>
           import('./features/notifications/notifications-history-page.component').then(
-            (m) => m.NotificationsHistoryPageComponent
+            (m) => m.NotificationsHistoryPageComponent,
           ),
         title: 'Notificações',
         data: { sectionTitle: 'Notificações' },
@@ -247,7 +238,7 @@ export const routes: Routes = [
         canActivate: [roleGuard(['ADMIN'])],
         loadComponent: () =>
           import('./features/settings/settings-shell.component').then(
-            (m) => m.SettingsShellComponent
+            (m) => m.SettingsShellComponent,
           ),
         data: { sectionTitle: 'Configurações' },
         children: [
@@ -260,7 +251,7 @@ export const routes: Routes = [
             path: 'team',
             loadComponent: () =>
               import('./features/settings/team-settings.component').then(
-                (m) => m.TeamSettingsComponent
+                (m) => m.TeamSettingsComponent,
               ),
             title: 'Equipe e Permissões',
             data: { sectionTitle: 'Configurações · Equipe' },
@@ -269,7 +260,7 @@ export const routes: Routes = [
             path: 'payments',
             loadComponent: () =>
               import('./features/settings/payment-gateway-settings.component').then(
-                (m) => m.PaymentGatewaySettingsComponent
+                (m) => m.PaymentGatewaySettingsComponent,
               ),
             title: 'Gateway de Pagamentos',
             data: { sectionTitle: 'Configurações · Gateway de Pagamentos' },
@@ -278,7 +269,7 @@ export const routes: Routes = [
             path: 'payments/mercadopago/callback',
             loadComponent: () =>
               import('./features/settings/mercadopago-callback.component').then(
-                (m) => m.MercadoPagoCallbackComponent
+                (m) => m.MercadoPagoCallbackComponent,
               ),
             title: 'Conectar Mercado Pago',
             data: { sectionTitle: 'Configurações · Gateway de Pagamentos' },
@@ -287,7 +278,7 @@ export const routes: Routes = [
             path: 'payment-gateway/mercadopago/callback',
             loadComponent: () =>
               import('./features/settings/mercadopago-callback.component').then(
-                (m) => m.MercadoPagoCallbackComponent
+                (m) => m.MercadoPagoCallbackComponent,
               ),
             title: 'Conectar Mercado Pago',
             data: { sectionTitle: 'Configurações · Gateway de Pagamentos' },
@@ -301,7 +292,7 @@ export const routes: Routes = [
             path: 'notifications',
             loadComponent: () =>
               import('./features/settings/notification-settings.component').then(
-                (m) => m.NotificationSettingsComponent
+                (m) => m.NotificationSettingsComponent,
               ),
             title: 'Notificações (WhatsApp)',
             data: { sectionTitle: 'Configurações · Notificações (WhatsApp)' },

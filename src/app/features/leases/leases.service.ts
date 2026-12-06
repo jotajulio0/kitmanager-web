@@ -46,7 +46,7 @@ export function guaranteeTypeLabel(type: GuaranteeType): string {
 }
 
 export function readjustmentIndexLabel(
-  index: LeaseReadjustmentIndexCode | ReadjustmentIndex | string
+  index: LeaseReadjustmentIndexCode | ReadjustmentIndex | string,
 ): string {
   return READJUSTMENT_INDEX_LABELS[index] ?? index;
 }
@@ -57,7 +57,7 @@ export function readjustmentIndexLabel(
 export function calculateProRataPreview(
   rentCents: number,
   condoCents: number,
-  terminationDate: Date | null | undefined
+  terminationDate: Date | null | undefined,
 ): ProRataPreview {
   if (!terminationDate || Number.isNaN(terminationDate.getTime())) {
     return { days: 0, proRataRentCents: 0, proRataCondoCents: 0, totalCents: 0 };
@@ -114,7 +114,7 @@ export class LeasesService {
 
   previewReadjustment(
     leaseId: string,
-    options?: { effectiveMonth?: string; allowNegative?: boolean }
+    options?: { effectiveMonth?: string; allowNegative?: boolean },
   ): Observable<ReadjustmentPreviewResponse> {
     const params: Record<string, string | boolean> = {};
     if (options?.effectiveMonth) {
@@ -131,7 +131,7 @@ export class LeasesService {
 
   applyReadjustment(
     leaseId: string,
-    payload: ReadjustLeaseRequest
+    payload: ReadjustLeaseRequest,
   ): Observable<LeaseReadjustmentResponse> {
     return this.api.post<LeaseReadjustmentResponse>(`/leases/${leaseId}/readjust`, payload, {
       context: new HttpContext().set(SKIP_ERROR_TOAST, true),

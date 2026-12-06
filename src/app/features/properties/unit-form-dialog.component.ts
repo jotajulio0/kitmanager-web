@@ -8,7 +8,13 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -282,7 +288,7 @@ export class UnitFormDialogComponent {
   protected readonly serverError = signal<ParsedProblemDetail | null>(null);
 
   protected readonly dialogTitle = computed(() =>
-    this.unit() ? 'Editar Unidade' : 'Nova Unidade'
+    this.unit() ? 'Editar Unidade' : 'Nova Unidade',
   );
 
   protected readonly form = this.fb.nonNullable.group({

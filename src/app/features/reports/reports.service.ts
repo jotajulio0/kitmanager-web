@@ -70,7 +70,7 @@ export class ReportsService {
   getCashflow(
     from: string,
     to: string,
-    propertyId?: string | null
+    propertyId?: string | null,
   ): Observable<CashflowReportResponse> {
     const params: Record<string, string> = { from, to };
     if (propertyId) {
@@ -85,7 +85,7 @@ export class ReportsService {
   getProfitability(
     from: string,
     to: string,
-    propertyId?: string | null
+    propertyId?: string | null,
   ): Observable<ProfitabilityReportResponse> {
     const params: Record<string, string> = { from, to };
     if (propertyId) {
@@ -111,7 +111,7 @@ export class ReportsService {
   getFinancialStatement(
     from: string,
     to: string,
-    propertyId?: string | null
+    propertyId?: string | null,
   ): Observable<FinancialStatementResponse> {
     const params: Record<string, string> = { from, to, format: 'json' };
     if (propertyId) {
@@ -127,7 +127,7 @@ export class ReportsService {
     from: string,
     to: string,
     format: 'pdf' | 'csv',
-    propertyId?: string | null
+    propertyId?: string | null,
   ): Observable<Blob> {
     const params: Record<string, string> = { from, to, format };
     if (propertyId) {

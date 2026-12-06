@@ -16,16 +16,7 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
-import {
-  EMPTY,
-  Subject,
-  distinctUntilChanged,
-  finalize,
-  map,
-  merge,
-  switchMap,
-  timer,
-} from 'rxjs';
+import { EMPTY, Subject, distinctUntilChanged, finalize, map, merge, switchMap, timer } from 'rxjs';
 import { PropertyRequest, PropertyResponse } from '../../core/api/api-types';
 import { ParsedProblemDetail, parseProblemDetail } from '../../core/api/problem-detail.util';
 import { ViaCepLookupResult, ViaCepService } from '../../core/api/viacep.service';
@@ -35,9 +26,33 @@ import { KmBrlMoneyInputDirective } from '../../shared/directives/brl-money-inpu
 import { PropertiesService } from './properties.service';
 
 const BRAZILIAN_UFS = [
-  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO',
-  'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI',
-  'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
+  'AC',
+  'AL',
+  'AP',
+  'AM',
+  'BA',
+  'CE',
+  'DF',
+  'ES',
+  'GO',
+  'MA',
+  'MT',
+  'MS',
+  'MG',
+  'PA',
+  'PB',
+  'PR',
+  'PE',
+  'PI',
+  'RJ',
+  'RN',
+  'RS',
+  'RO',
+  'RR',
+  'SC',
+  'SP',
+  'SE',
+  'TO',
 ].map((uf) => ({ label: uf, value: uf }));
 
 const BRAZILIAN_UF_SET = new Set(BRAZILIAN_UFS.map((uf) => uf.value));
@@ -179,10 +194,7 @@ function formatCepMask(value: string): string {
                 (input)="onCepInput()"
               />
               @if (cepLookupState() === 'loading') {
-                <i
-                  class="pi pi-spin pi-spinner km-cep-input-wrap__spinner"
-                  aria-hidden="true"
-                ></i>
+                <i class="pi pi-spin pi-spinner km-cep-input-wrap__spinner" aria-hidden="true"></i>
               }
             </div>
             @if (form.controls.zip_code.hasError('cepNotFound')) {
@@ -267,13 +279,7 @@ function formatCepMask(value: string): string {
 
           <div class="km-field">
             <label class="km-field__label" for="prop-city">Cidade *</label>
-            <input
-              id="prop-city"
-              pInputText
-              type="text"
-              class="km-full"
-              formControlName="city"
-            />
+            <input id="prop-city" pInputText type="text" class="km-full" formControlName="city" />
             @if (isInvalid('city')) {
               <small class="km-field__error">Informe a cidade.</small>
             }
@@ -362,7 +368,7 @@ export class PropertyFormDialogComponent {
   readonly cepLookupState = signal<CepLookupState>('idle');
 
   protected readonly dialogTitle = computed(() =>
-    this.property() ? 'Editar Imóvel' : 'Novo Imóvel'
+    this.property() ? 'Editar Imóvel' : 'Novo Imóvel',
   );
 
   protected readonly form = this.fb.nonNullable.group({
@@ -381,14 +387,14 @@ export class PropertyFormDialogComponent {
   constructor() {
     merge(
       this.form.controls.zip_code.valueChanges.pipe(
-        map((value) => ({ type: 'input' as const, digits: digitsOnly(value) }))
+        map((value) => ({ type: 'input' as const, digits: digitsOnly(value) })),
       ),
-      this.cepReset$.pipe(map(() => ({ type: 'reset' as const, digits: '' })))
+      this.cepReset$.pipe(map(() => ({ type: 'reset' as const, digits: '' }))),
     )
       .pipe(
         distinctUntilChanged(
           (prev, curr) =>
-            prev.type === 'input' && curr.type === 'input' && prev.digits === curr.digits
+            prev.type === 'input' && curr.type === 'input' && prev.digits === curr.digits,
         ),
         switchMap((event) => {
           this.clearCepNotFoundError();
@@ -402,10 +408,10 @@ export class PropertyFormDialogComponent {
             switchMap(() => {
               this.cepLookupState.set('loading');
               return this.viaCepService.lookup(event.digits);
-            })
+            }),
           );
         }),
-        takeUntilDestroyed()
+        takeUntilDestroyed(),
       )
       .subscribe((result) => this.handleViaCepResult(result));
 
@@ -434,7 +440,7 @@ export class PropertyFormDialogComponent {
                 : '',
             notes: editing.notes ?? '',
           },
-          { emitEvent: false }
+          { emitEvent: false },
         );
       } else {
         this.form.reset(
@@ -450,7 +456,7 @@ export class PropertyFormDialogComponent {
             estimated_value_brl: '',
             notes: '',
           },
-          { emitEvent: false }
+          { emitEvent: false },
         );
       }
     });

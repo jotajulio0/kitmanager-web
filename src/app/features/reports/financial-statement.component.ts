@@ -73,23 +73,23 @@ export class FinancialStatementComponent {
   protected readonly reportCategoryLabel = reportCategoryLabel;
 
   protected readonly rangeValidationError = computed(() =>
-    validateReportMonthRange(this.fromMonth(), this.toMonth(), 24)
+    validateReportMonthRange(this.fromMonth(), this.toMonth(), 24),
   );
 
   protected readonly kpiInflowsFormatted = computed(() =>
-    formatCentsToBrl(this.report()?.totals.total_inflows_cents ?? 0)
+    formatCentsToBrl(this.report()?.totals.total_inflows_cents ?? 0),
   );
   protected readonly kpiFeesFormatted = computed(() =>
-    formatCentsToBrl(this.report()?.totals.total_gateway_fees_cents ?? 0)
+    formatCentsToBrl(this.report()?.totals.total_gateway_fees_cents ?? 0),
   );
   protected readonly kpiOutflowsFormatted = computed(() =>
-    formatCentsToBrl(this.report()?.totals.total_outflows_cents ?? 0)
+    formatCentsToBrl(this.report()?.totals.total_outflows_cents ?? 0),
   );
   protected readonly kpiNetResultCents = computed(
-    () => this.report()?.totals.net_result_cents ?? 0
+    () => this.report()?.totals.net_result_cents ?? 0,
   );
   protected readonly kpiNetResultFormatted = computed(() =>
-    formatCentsToBrl(this.kpiNetResultCents())
+    formatCentsToBrl(this.kpiNetResultCents()),
   );
 
   constructor() {

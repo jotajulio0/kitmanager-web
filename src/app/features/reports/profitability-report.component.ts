@@ -64,30 +64,30 @@ export class ProfitabilityReportComponent {
   protected readonly missingValuationTooltip = 'Cadastre o valor estimado para calcular o ROI';
 
   protected readonly rangeValidationError = computed(() =>
-    validateReportMonthRange(this.fromMonth(), this.toMonth(), 24)
+    validateReportMonthRange(this.fromMonth(), this.toMonth(), 24),
   );
 
   protected readonly kpiReceivedFormatted = computed(() =>
-    formatCentsToBrl(this.report()?.totals.received_revenue_cents ?? 0)
+    formatCentsToBrl(this.report()?.totals.received_revenue_cents ?? 0),
   );
   protected readonly kpiExpensesFormatted = computed(() =>
-    formatCentsToBrl(this.report()?.totals.total_expenses_cents ?? 0)
+    formatCentsToBrl(this.report()?.totals.total_expenses_cents ?? 0),
   );
   protected readonly kpiNetProfitCents = computed(
-    () => this.report()?.totals.net_profit_cents ?? 0
+    () => this.report()?.totals.net_profit_cents ?? 0,
   );
   protected readonly kpiNetProfitFormatted = computed(() =>
-    formatCentsToBrl(this.kpiNetProfitCents())
+    formatCentsToBrl(this.kpiNetProfitCents()),
   );
   protected readonly kpiValuationFormatted = computed(() => {
     const val = this.report()?.totals.estimated_value_cents ?? 0;
     return val > 0 ? formatCentsToBrl(val) : 'Não informado';
   });
   protected readonly kpiYieldFormatted = computed(() =>
-    formatPercentPtBr(this.report()?.totals.annualized_yield_percent)
+    formatPercentPtBr(this.report()?.totals.annualized_yield_percent),
   );
   protected readonly kpiOccupancyFormatted = computed(() =>
-    formatPercentPtBr(this.report()?.totals.occupancy_rate_percent, 1)
+    formatPercentPtBr(this.report()?.totals.occupancy_rate_percent, 1),
   );
 
   constructor() {

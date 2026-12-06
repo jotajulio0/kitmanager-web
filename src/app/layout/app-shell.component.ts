@@ -1,11 +1,5 @@
 import { DatePipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
@@ -157,7 +151,7 @@ export class AppShellComponent {
     this.router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-        takeUntilDestroyed()
+        takeUntilDestroyed(),
       )
       .subscribe(() => {
         this.currentSection.set(this.resolveCurrentSection());
@@ -196,7 +190,7 @@ export class AppShellComponent {
   protected navigateToLeaseAlert(
     leaseId: string,
     popover: Popover,
-    openReadjustment = false
+    openReadjustment = false,
   ): void {
     popover.hide();
     void this.router.navigate(['/leases'], {
@@ -227,7 +221,7 @@ export class AppShellComponent {
 
   resolveCurrentSection(): string {
     const fromRouterSnapshot = this.extractSectionFromSnapshot(
-      this.router.routerState?.snapshot?.root
+      this.router.routerState?.snapshot?.root,
     );
     if (fromRouterSnapshot) {
       return fromRouterSnapshot;
@@ -242,7 +236,7 @@ export class AppShellComponent {
   }
 
   private extractSectionFromSnapshot(
-    root: ActivatedRouteSnapshot | null | undefined
+    root: ActivatedRouteSnapshot | null | undefined,
   ): string | null {
     let current: ActivatedRouteSnapshot | null | undefined = root;
     let resolved: string | null = null;
@@ -258,9 +252,7 @@ export class AppShellComponent {
     return resolved;
   }
 
-  private extractSectionFromActivatedRoute(
-    root: ActivatedRoute | null | undefined
-  ): string | null {
+  private extractSectionFromActivatedRoute(root: ActivatedRoute | null | undefined): string | null {
     let current: ActivatedRoute | null | undefined = root;
     let resolved: string | null = null;
 
@@ -298,7 +290,7 @@ export class AppShellComponent {
     }
     const cleanPath = url.split(/[?#]/)[0] ?? '';
     const match = URL_SECTION_FALLBACKS.find(
-      (entry) => cleanPath === entry.prefix || cleanPath.startsWith(`${entry.prefix}/`)
+      (entry) => cleanPath === entry.prefix || cleanPath.startsWith(`${entry.prefix}/`),
     );
     return match?.label ?? null;
   }

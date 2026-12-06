@@ -62,12 +62,13 @@
     <!-- 4 Color-Coded Aging Tier Cards -->
     <section class="km-kpi-grid" aria-label="Faixas de atraso">
       @for (tier of tierCards(); track tier.key) {
-        <article class="km-card km-aging-card" [class]="'km-card km-aging-card km-aging-card--' + tier.tone">
+        <article
+          class="km-card km-aging-card"
+          [class]="'km-card km-aging-card km-aging-card--' + tier.tone"
+        >
           <div class="km-aging-card__head">
             <km-status-pill [label]="tier.label" [tone]="tier.tone" />
-            <span class="km-aging-card__count km-numeric">
-              {{ tier.bucket.count }} fatura(s)
-            </span>
+            <span class="km-aging-card__count km-numeric"> {{ tier.bucket.count }} fatura(s) </span>
           </div>
 
           <p class="km-aging-card__total km-numeric">

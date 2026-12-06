@@ -132,7 +132,7 @@ export class NotificationsHistoryPageComponent implements OnInit {
     () =>
       this.statusFilter() !== null ||
       this.eventTypeFilter() !== null ||
-      this.recipientTypeFilter() !== null
+      this.recipientTypeFilter() !== null,
   );
 
   protected readonly hasPrevPage = computed(() => this.offset() > 0);

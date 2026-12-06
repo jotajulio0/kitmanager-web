@@ -162,7 +162,7 @@
         <ng-template #body let-row>
           <tr>
             <td class="km-numeric km-col-date">
-              <strong>{{ (row.sent_at || row.created_at) | date: 'dd/MM/yyyy HH:mm' }}</strong>
+              <strong>{{ row.sent_at || row.created_at | date: 'dd/MM/yyyy HH:mm' }}</strong>
               <span class="km-cell-sub">
                 {{ row.sent_at ? 'Enviada' : 'Criada' }}
               </span>
@@ -179,7 +179,9 @@
                   @if (chargeTemplateBadgeLabel(row.template_name); as chargeChannel) {
                     <km-status-pill
                       [label]="chargeChannel"
-                      [tone]="row.template_name === 'kitmanager_lease_readjusted' ? 'info' : 'success'"
+                      [tone]="
+                        row.template_name === 'kitmanager_lease_readjusted' ? 'info' : 'success'
+                      "
                     />
                   }
                 </div>
@@ -199,9 +201,7 @@
               </p>
             </td>
 
-            <td class="km-numeric">
-              {{ row.attempts }} / {{ row.max_attempts }}
-            </td>
+            <td class="km-numeric">{{ row.attempts }} / {{ row.max_attempts }}</td>
 
             <td>
               <div class="km-status-cell">
@@ -308,7 +308,9 @@
       <dl class="km-detail-dl">
         <div class="km-detail-dl__row">
           <dt>Evento</dt>
-          <dd><strong>{{ notificationEventLabel(item.event_type) }}</strong></dd>
+          <dd>
+            <strong>{{ notificationEventLabel(item.event_type) }}</strong>
+          </dd>
         </div>
         <div class="km-detail-dl__row">
           <dt>Destinatário (mascarado)</dt>
@@ -316,7 +318,9 @@
         </div>
         <div class="km-detail-dl__row">
           <dt>Template</dt>
-          <dd><code>{{ item.template_name }}</code></dd>
+          <dd>
+            <code>{{ item.template_name }}</code>
+          </dd>
         </div>
         <div class="km-detail-dl__row">
           <dt>Tentativas</dt>
@@ -335,7 +339,9 @@
         @if (item.provider_message_id) {
           <div class="km-detail-dl__row">
             <dt>ID do provedor</dt>
-            <dd class="km-numeric"><code>{{ item.provider_message_id }}</code></dd>
+            <dd class="km-numeric">
+              <code>{{ item.provider_message_id }}</code>
+            </dd>
           </div>
         }
       </dl>

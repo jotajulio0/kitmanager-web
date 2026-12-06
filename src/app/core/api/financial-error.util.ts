@@ -72,7 +72,7 @@ function buildError(
   kind: FinancialErrorKind,
   title: string,
   detail: string,
-  fieldErrors: ParsedFieldError[] = parsed.fieldErrors
+  fieldErrors: ParsedFieldError[] = parsed.fieldErrors,
 ): MappedFinancialError {
   return {
     ...parsed,
@@ -91,7 +91,7 @@ function buildError(
  */
 export function mapFinancialError(
   error: unknown,
-  context: FinancialErrorContext
+  context: FinancialErrorContext,
 ): MappedFinancialError {
   const parsed = parseProblemDetail(error);
   const raw = extractRawPayload(error);
@@ -103,7 +103,7 @@ export function mapFinancialError(
       parsed,
       'offline',
       'Sem conexão com o servidor',
-      'Não foi possível conectar ao servidor. Verifique sua conexão com a internet.'
+      'Não foi possível conectar ao servidor. Verifique sua conexão com a internet.',
     );
   }
 
@@ -112,7 +112,7 @@ export function mapFinancialError(
       parsed,
       'unauthorized',
       'Sessão expirada',
-      'Sua sessão expirou. Faça login novamente para continuar.'
+      'Sua sessão expirou. Faça login novamente para continuar.',
     );
   }
 
@@ -121,7 +121,7 @@ export function mapFinancialError(
       parsed,
       'forbidden',
       'Acesso negado',
-      'Você não tem permissão para realizar esta ação.'
+      'Você não tem permissão para realizar esta ação.',
     );
   }
 
@@ -130,27 +130,27 @@ export function mapFinancialError(
       parsed,
       'not_found',
       'Registro não encontrado',
-      'Registro não encontrado ou indisponível para sua organização.'
+      'Registro não encontrado ou indisponível para sua organização.',
     );
   }
 
   if (status === 409) {
     if (
       /already readjusted|recent readjustment|11\s*months|force|reajuste extraordinário/i.test(
-        combinedText
+        combinedText,
       )
     ) {
       return buildError(
         parsed,
         'recent_readjustment',
         'Reajuste recente detectado',
-        'Este contrato já foi reajustado nos últimos 11 meses. Marque a opção para confirmar um reajuste extraordinário.'
+        'Este contrato já foi reajustado nos últimos 11 meses. Marque a opção para confirmar um reajuste extraordinário.',
       );
     }
 
     if (
       /not active|already ended|already terminated|ended lease|canceled|only active/i.test(
-        combinedText
+        combinedText,
       ) ||
       context === 'readjustment'
     ) {
@@ -158,7 +158,7 @@ export function mapFinancialError(
         parsed,
         'lease_not_active',
         'Contrato não está ativo',
-        'Apenas contratos ativos podem receber reajuste.'
+        'Apenas contratos ativos podem receber reajuste.',
       );
     }
 
@@ -166,7 +166,7 @@ export function mapFinancialError(
       parsed,
       'generic',
       'Conflito de dados',
-      'A operação não pôde ser concluída devido ao estado atual do registro.'
+      'A operação não pôde ser concluída devido ao estado atual do registro.',
     );
   }
 
@@ -175,7 +175,7 @@ export function mapFinancialError(
       parsed,
       'sync_rate_limited',
       'Limite de sincronizações atingido',
-      'Muitas tentativas de sincronização com o Banco Central. Aguarde um minuto e tente novamente.'
+      'Muitas tentativas de sincronização com o Banco Central. Aguarde um minuto e tente novamente.',
     );
   }
 
@@ -188,7 +188,7 @@ export function mapFinancialError(
         parsed,
         'bcb_unavailable',
         'Serviço do Banco Central indisponível',
-        'O serviço do Banco Central está temporariamente indisponível. Tente novamente em instantes.'
+        'O serviço do Banco Central está temporariamente indisponível. Tente novamente em instantes.',
       );
     }
 
@@ -196,34 +196,34 @@ export function mapFinancialError(
       parsed,
       'bcb_unavailable',
       'Serviço temporariamente indisponível',
-      'O serviço do Banco Central está temporariamente indisponível. Tente novamente em instantes.'
+      'O serviço do Banco Central está temporariamente indisponível. Tente novamente em instantes.',
     );
   }
 
   if (status === 422 || status === 400) {
     if (
       /(range|period|interval|span|months).*(exceed|more than|max|24)|24\s*months/i.test(
-        combinedText
+        combinedText,
       )
     ) {
       return buildError(
         parsed,
         'range_too_large',
         'Período excede o limite',
-        'O período selecionado não pode ultrapassar 24 meses.'
+        'O período selecionado não pode ultrapassar 24 meses.',
       );
     }
 
     if (
       /fixed.*(custom[_ ]?rate|manual|required)|custom[_ ]?rate.*required.*fixed/i.test(
-        combinedText
+        combinedText,
       )
     ) {
       return buildError(
         parsed,
         'fixed_requires_custom_rate',
         'Percentual manual obrigatório',
-        'Contratos com índice Fixo exigem informar manualmente o percentual de reajuste.'
+        'Contratos com índice Fixo exigem informar manualmente o percentual de reajuste.',
       );
     }
 
@@ -236,26 +236,26 @@ export function mapFinancialError(
         parsed,
         'invalid_custom_rate',
         'Percentual de reajuste inválido',
-        'Percentual de reajuste inválido. Para aplicar redução (taxa negativa), marque explicitamente a opção de permitir redução.'
+        'Percentual de reajuste inválido. Para aplicar redução (taxa negativa), marque explicitamente a opção de permitir redução.',
       );
     }
 
     if (
       /(insufficient|missing|not enough|incomplete).*(index|indices|bcb|ipca|igp-?m|data|observations|months)|12\s*months.*(index|indices|data)/i.test(
-        combinedText
+        combinedText,
       )
     ) {
       return buildError(
         parsed,
         'insufficient_index_data',
         'Histórico de índices insuficiente',
-        'Ainda não há 12 meses completos do índice oficial sincronizados para este período. Sincronize os índices do Banco Central ou informe uma taxa manual.'
+        'Ainda não há 12 meses completos do índice oficial sincronizados para este período. Sincronize os índices do Banco Central ou informe uma taxa manual.',
       );
     }
 
     if (
       /effective[_ ]?month|too far ahead|before.*(lease\s*)?start|before.*last\s*readjustment/i.test(
-        combinedText
+        combinedText,
       ) ||
       raw.fieldNames.includes('effective_month')
     ) {
@@ -263,13 +263,13 @@ export function mapFinancialError(
         parsed,
         'invalid_effective_month',
         'Competência de vigência inválida',
-        'A competência de vigência informada é inválida. Selecione uma competência válida até o próximo mês de faturamento.'
+        'A competência de vigência informada é inválida. Selecione uma competência válida até o próximo mês de faturamento.',
       );
     }
 
     if (
       /year|date range|invalid.*(from|to|period|month)|from.*after.*to|2000|2100/i.test(
-        combinedText
+        combinedText,
       ) ||
       raw.fieldNames.some((f) => ['from', 'to', 'year', 'months'].includes(f))
     ) {
@@ -277,7 +277,7 @@ export function mapFinancialError(
         parsed,
         'invalid_period_or_year',
         'Período ou ano inválido',
-        'Informe um período ou ano válido (entre 2000 e 2100).'
+        'Informe um período ou ano válido (entre 2000 e 2100).',
       );
     }
 
@@ -286,7 +286,7 @@ export function mapFinancialError(
         parsed,
         'validation',
         'Erro de validação',
-        parsed.fieldErrors.map((fe) => fe.message).join(' ')
+        parsed.fieldErrors.map((fe) => fe.message).join(' '),
       );
     }
 
@@ -294,7 +294,7 @@ export function mapFinancialError(
       parsed,
       'validation',
       'Dados inválidos',
-      'Revise os parâmetros informados e tente novamente.'
+      'Revise os parâmetros informados e tente novamente.',
     );
   }
 
@@ -303,7 +303,7 @@ export function mapFinancialError(
       parsed,
       'server_error',
       'Erro interno do servidor',
-      'Ocorreu uma falha inesperada no servidor. Tente novamente em instantes.'
+      'Ocorreu uma falha inesperada no servidor. Tente novamente em instantes.',
     );
   }
 
@@ -311,7 +311,7 @@ export function mapFinancialError(
     parsed,
     'generic',
     parsed.title || 'Erro na operação',
-    'Não foi possível concluir a operação. Tente novamente em instantes.'
+    'Não foi possível concluir a operação. Tente novamente em instantes.',
   );
 }
 
@@ -321,7 +321,7 @@ export function mapFinancialError(
  */
 export async function mapFinancialErrorAsync(
   error: unknown,
-  context: FinancialErrorContext
+  context: FinancialErrorContext,
 ): Promise<MappedFinancialError> {
   const unwrapped = await unwrapBlobHttpError(error);
   return mapFinancialError(unwrapped, context);

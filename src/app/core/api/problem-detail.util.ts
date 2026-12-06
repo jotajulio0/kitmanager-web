@@ -81,18 +81,9 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
     /(tenant).*cpf.*already|cpf.*already (registered|exists|in use)/i,
     'Já existe um inquilino cadastrado com este CPF.',
   ],
-  [
-    /document.*already (registered|exists|in use)/i,
-    'Este documento já está cadastrado.',
-  ],
-  [
-    /invalid cpf or password/i,
-    'CPF ou senha inválidos.',
-  ],
-  [
-    /invalid (email or password|credentials|username or password)/i,
-    'E-mail ou senha inválidos.',
-  ],
+  [/document.*already (registered|exists|in use)/i, 'Este documento já está cadastrado.'],
+  [/invalid cpf or password/i, 'CPF ou senha inválidos.'],
+  [/invalid (email or password|credentials|username or password)/i, 'E-mail ou senha inválidos.'],
   [
     /temporary password|password change required|must change.*password/i,
     'Você precisa alterar sua senha temporária antes de acessar o portal.',
@@ -105,14 +96,8 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
     /new password.*(must be different|same as current|cannot be the same)/i,
     'A nova senha deve ser diferente da senha atual.',
   ],
-  [
-    /cannot deactivate.*(own account|yourself|self)/i,
-    'Você não pode desativar sua própria conta.',
-  ],
-  [
-    /cannot deactivate.*(last )?admin/i,
-    'Não é possível desativar este administrador.',
-  ],
+  [/cannot deactivate.*(own account|yourself|self)/i, 'Você não pode desativar sua própria conta.'],
+  [/cannot deactivate.*(last )?admin/i, 'Não é possível desativar este administrador.'],
   [
     /account.*(temporarily )?locked|too many failed (login )?attempts/i,
     'Conta temporariamente bloqueada devido a múltiplas tentativas inválidas. Tente novamente mais tarde.',
@@ -137,10 +122,7 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
     /portal (access|account).*already exists|tenant already has portal/i,
     'Este inquilino já possui acesso ao portal.',
   ],
-  [
-    /tenant.*anonymized/i,
-    'Este inquilino foi anonimizado e não pode receber esta operação.',
-  ],
+  [/tenant.*anonymized/i, 'Este inquilino foi anonimizado e não pode receber esta operação.'],
 
   // Properties & units
   [
@@ -155,10 +137,7 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
     /unit.*identifier.*already|duplicate unit|unit.*already exists/i,
     'Já existe uma unidade com este identificador neste imóvel.',
   ],
-  [
-    /unit.*(not available|occupied)/i,
-    'A unidade selecionada não está disponível para locação.',
-  ],
+  [/unit.*(not available|occupied)/i, 'A unidade selecionada não está disponível para locação.'],
   [/\bproperty not found\b/i, 'Imóvel não encontrado.'],
   [/\bunit not found\b/i, 'Unidade não encontrada.'],
 
@@ -267,18 +246,12 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
     /no active payment gateway|(payment gateway|gateway).*(not configured|inactive|disabled)|online payment.*(not enabled|disabled)/i,
     'O pagamento online não está configurado ou habilitado para esta organização.',
   ],
-  [
-    /(active )?charge.*already exists/i,
-    'Já existe uma cobrança ativa para esta fatura.',
-  ],
+  [/(active )?charge.*already exists/i, 'Já existe uma cobrança ativa para esta fatura.'],
   [
     /invoice.*(not chargeable|not payable)/i,
     'Esta fatura não pode receber cobrança no status atual (paga ou cancelada).',
   ],
-  [
-    /no active charge|charge not found/i,
-    'Nenhuma cobrança ativa encontrada para esta fatura.',
-  ],
+  [/no active charge|charge not found/i, 'Nenhuma cobrança ativa encontrada para esta fatura.'],
   [
     /idempotency/i,
     'Conflito de idempotência: esta requisição já foi enviada com dados diferentes.',
@@ -594,7 +567,11 @@ function capitalizeFirst(value: string): string {
 }
 
 function resolveFieldLabel(field: string): string | null {
-  const normalized = field.trim().toLowerCase().replace(/^body\./, '').replace(/\[\d+\]/g, '');
+  const normalized = field
+    .trim()
+    .toLowerCase()
+    .replace(/^body\./, '')
+    .replace(/\[\d+\]/g, '');
   if (!normalized) {
     return null;
   }
@@ -608,12 +585,16 @@ function resolveFieldLabel(field: string): string | null {
 function translateValidationFragment(rawMessage: string, code: string): string | null {
   const normalizedCode = code.trim().toLowerCase();
 
-  const minCharsMatch = rawMessage.match(/(?:at least|minimum(?: of)?|min(?:imum)? length(?: is| of)?)\s+(\d+)\s*char/i);
+  const minCharsMatch = rawMessage.match(
+    /(?:at least|minimum(?: of)?|min(?:imum)? length(?: is| of)?)\s+(\d+)\s*char/i,
+  );
   if (minCharsMatch) {
     return `deve ter pelo menos ${minCharsMatch[1]} caracteres.`;
   }
 
-  const maxCharsMatch = rawMessage.match(/(?:at most|maximum(?: of)?|max(?:imum)? length(?: is| of)?|cannot exceed|exceeds?)\s+(\d+)\s*char/i);
+  const maxCharsMatch = rawMessage.match(
+    /(?:at most|maximum(?: of)?|max(?:imum)? length(?: is| of)?|cannot exceed|exceeds?)\s+(\d+)\s*char/i,
+  );
   if (maxCharsMatch) {
     return `deve ter no máximo ${maxCharsMatch[1]} caracteres.`;
   }
@@ -628,7 +609,9 @@ function translateValidationFragment(rawMessage: string, code: string): string |
     return `deve ser maior que ${gtMatch[1]}.`;
   }
 
-  const gteMatch = rawMessage.match(/(?:at least|greater than or equal to|>=)\s+(\d+(?:[.,]\d+)?)/i);
+  const gteMatch = rawMessage.match(
+    /(?:at least|greater than or equal to|>=)\s+(\d+(?:[.,]\d+)?)/i,
+  );
   if (gteMatch) {
     return `deve ser no mínimo ${gteMatch[1]}.`;
   }
@@ -640,7 +623,9 @@ function translateValidationFragment(rawMessage: string, code: string): string |
 
   if (
     normalizedCode === 'required' ||
-    /\b(is required|cannot be empty|must not be empty|missing required|field is required)\b/i.test(rawMessage)
+    /\b(is required|cannot be empty|must not be empty|missing required|field is required)\b/i.test(
+      rawMessage,
+    )
   ) {
     return 'campo obrigatório.';
   }
@@ -664,7 +649,9 @@ function translateValidationFragment(rawMessage: string, code: string): string |
   if (
     normalizedCode === 'unique' ||
     normalizedCode === 'duplicate' ||
-    /\b(already exists|already registered|already in use|must be unique|duplicate)\b/i.test(rawMessage)
+    /\b(already exists|already registered|already in use|must be unique|duplicate)\b/i.test(
+      rawMessage,
+    )
   ) {
     return 'este valor já está cadastrado.';
   }
@@ -698,7 +685,9 @@ function translateValidationFragment(rawMessage: string, code: string): string |
 
   if (
     normalizedCode.includes('password') ||
-    /uppercase.*lowercase|lowercase.*uppercase|weak password|letters? and (digits?|numbers?)/i.test(rawMessage)
+    /uppercase.*lowercase|lowercase.*uppercase|weak password|letters? and (digits?|numbers?)/i.test(
+      rawMessage,
+    )
   ) {
     return 'a senha não atende aos requisitos mínimos de segurança.';
   }
@@ -707,7 +696,11 @@ function translateValidationFragment(rawMessage: string, code: string): string |
     return 'informe um telefone válido.';
   }
 
-  if (normalizedCode.includes('cep') || normalizedCode.includes('zip') || /\b(invalid zip|invalid postal|invalid cep)\b/i.test(rawMessage)) {
+  if (
+    normalizedCode.includes('cep') ||
+    normalizedCode.includes('zip') ||
+    /\b(invalid zip|invalid postal|invalid cep)\b/i.test(rawMessage)
+  ) {
     return 'informe um CEP válido.';
   }
 
@@ -798,12 +791,12 @@ export function parseProblemDetail(error: unknown): ParsedProblemDetail {
 
   const title = translateTitle(
     body && typeof body.title === 'string' ? body.title : undefined,
-    status
+    status,
   );
 
   const detail = translateDetail(
     body && typeof body.detail === 'string' ? body.detail : undefined,
-    status
+    status,
   );
 
   const type =

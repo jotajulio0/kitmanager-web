@@ -104,7 +104,8 @@
             }
             · {{ prop.neighborhood }}, {{ prop.city }}/{{ prop.state }} · CEP {{ prop.zip_code }}
             @if ((prop.estimated_value_cents ?? 0) > 0) {
-              · Valor estimado: <strong class="km-numeric">{{ prop.estimated_value_cents | centsToBrl }}</strong>
+              · Valor estimado:
+              <strong class="km-numeric">{{ prop.estimated_value_cents | centsToBrl }}</strong>
             }
           </p>
           @if (prop.notes) {
@@ -211,10 +212,16 @@
               @if (unit.water_meter_code || unit.electricity_meter_code) {
                 <div class="km-unit-card__meters">
                   @if (unit.water_meter_code) {
-                    <span><i class="pi pi-tint" aria-hidden="true"></i> {{ unit.water_meter_code }}</span>
+                    <span
+                      ><i class="pi pi-tint" aria-hidden="true"></i>
+                      {{ unit.water_meter_code }}</span
+                    >
                   }
                   @if (unit.electricity_meter_code) {
-                    <span><i class="pi pi-bolt" aria-hidden="true"></i> {{ unit.electricity_meter_code }}</span>
+                    <span
+                      ><i class="pi pi-bolt" aria-hidden="true"></i>
+                      {{ unit.electricity_meter_code }}</span
+                    >
                   }
                 </div>
               }
@@ -303,7 +310,9 @@
 
       <section class="km-attachments-section">
         <h3 class="km-section-title">Vistorias e Anexos</h3>
-        <p class="km-page-subtitle">Fotos de vistoria e documentos privados (máx. 5 MB · JPEG, PNG, WebP ou PDF).</p>
+        <p class="km-page-subtitle">
+          Fotos de vistoria e documentos privados (máx. 5 MB · JPEG, PNG, WebP ou PDF).
+        </p>
 
         <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
           <div class="km-upload-controls">
@@ -350,7 +359,8 @@
                 <div class="km-attachment-item__info">
                   <strong class="km-attachment-item__name">{{ att.file_name }}</strong>
                   <span class="km-attachment-item__meta">
-                    {{ attachmentCategoryLabel(att.category) }} · {{ formatFileSize(att.size_bytes) }} ·
+                    {{ attachmentCategoryLabel(att.category) }} ·
+                    {{ formatFileSize(att.size_bytes) }} ·
                     {{ att.created_at | date: 'dd/MM/yyyy' }}
                   </span>
                 </div>

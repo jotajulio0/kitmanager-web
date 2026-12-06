@@ -38,7 +38,7 @@ export class ReportsFilterStore {
       .listProperties(100, 0)
       .pipe(
         catchError(() => of({ data: [], limit: 100, offset: 0 })),
-        finalize(() => this._loadingProperties.set(false))
+        finalize(() => this._loadingProperties.set(false)),
       )
       .subscribe((res) => {
         this._properties.set(res.data ?? []);

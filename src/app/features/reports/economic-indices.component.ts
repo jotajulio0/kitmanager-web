@@ -87,11 +87,11 @@ export class EconomicIndicesComponent implements OnInit {
   protected readonly translateSyncSeriesError = translateSyncSeriesError;
 
   protected readonly indexDisplayName = computed(() =>
-    this.selectedIndex() === 'IGPM' ? 'IGP-M' : 'IPCA'
+    this.selectedIndex() === 'IGPM' ? 'IGP-M' : 'IPCA',
   );
 
   protected readonly accumulatedFormatted = computed(() =>
-    formatRateStringPtBr(this.response()?.accumulated_12m_percent)
+    formatRateStringPtBr(this.response()?.accumulated_12m_percent),
   );
 
   protected readonly latestPoint = computed(() => {
@@ -106,9 +106,7 @@ export class EconomicIndicesComponent implements OnInit {
 
   protected readonly chartColors = computed(() => {
     const styles =
-      typeof window !== 'undefined'
-        ? window.getComputedStyle(this.document.documentElement)
-        : null;
+      typeof window !== 'undefined' ? window.getComputedStyle(this.document.documentElement) : null;
     const readVar = (name: string, fallback: string): string =>
       styles?.getPropertyValue(name).trim() || fallback;
 
@@ -131,7 +129,7 @@ export class EconomicIndicesComponent implements OnInit {
           label: `${this.indexDisplayName()} mensal (%)`,
           data: points.map((p) => p.rate_micros / 10_000),
           backgroundColor: points.map((p) =>
-            p.rate_micros < 0 ? colors.negative : colors.positive
+            p.rate_micros < 0 ? colors.negative : colors.positive,
           ),
           borderRadius: 5,
           maxBarThickness: 32,

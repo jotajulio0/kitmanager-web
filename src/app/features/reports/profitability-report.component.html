@@ -177,7 +177,10 @@
               <div class="km-prop-roi-card__right">
                 <div class="km-prop-roi-pill-wrap">
                   <span class="km-cell-sub">Yield Anualizado</span>
-                  @if (prop.annualized_yield_percent !== null && prop.annualized_yield_percent !== undefined) {
+                  @if (
+                    prop.annualized_yield_percent !== null &&
+                    prop.annualized_yield_percent !== undefined
+                  ) {
                     <km-status-pill
                       [label]="formatPercentPtBr(prop.annualized_yield_percent)"
                       tone="info"
@@ -202,9 +205,7 @@
                   [outlined]="true"
                   size="small"
                   [icon]="
-                    isPropertyExpanded(prop.property_id)
-                      ? 'pi pi-chevron-up'
-                      : 'pi pi-chevron-down'
+                    isPropertyExpanded(prop.property_id) ? 'pi pi-chevron-up' : 'pi pi-chevron-down'
                   "
                   [label]="
                     isPropertyExpanded(prop.property_id)
@@ -246,7 +247,9 @@
               <div class="km-prop-metric">
                 <span class="km-cell-sub">Valor Estimado</span>
                 <strong class="km-numeric">
-                  {{ prop.estimated_value_cents > 0 ? (prop.estimated_value_cents | centsToBrl) : '—' }}
+                  {{
+                    prop.estimated_value_cents > 0 ? (prop.estimated_value_cents | centsToBrl) : '—'
+                  }}
                 </strong>
               </div>
             </div>
@@ -277,7 +280,9 @@
                     </ng-template>
                     <ng-template #body let-unit>
                       <tr>
-                        <td><strong>{{ unit.unit_identifier }}</strong></td>
+                        <td>
+                          <strong>{{ unit.unit_identifier }}</strong>
+                        </td>
                         <td><km-status-pill [status]="unit.unit_status" /></td>
                         <td class="km-col-right km-numeric">
                           {{ unit.received_revenue_cents | centsToBrl }}
@@ -302,7 +307,11 @@
                           {{ formatPercentPtBr(unit.occupancy_rate_percent, 1) }}
                         </td>
                         <td class="km-col-right km-numeric">
-                          {{ unit.estimated_value_cents > 0 ? (unit.estimated_value_cents | centsToBrl) : '—' }}
+                          {{
+                            unit.estimated_value_cents > 0
+                              ? (unit.estimated_value_cents | centsToBrl)
+                              : '—'
+                          }}
                         </td>
                         <td class="km-col-right km-numeric">
                           @if (

@@ -117,17 +117,17 @@ export class LeaseReadjustmentDrawerComponent {
     return idx === 'FIXED';
   });
   protected readonly canApply = computed(
-    () => this.isActiveLease() && this.authStore.hasRole(['ADMIN', 'MANAGER'])
+    () => this.isActiveLease() && this.authStore.hasRole(['ADMIN', 'MANAGER']),
   );
   protected readonly isAdmin = computed(() => this.authStore.hasRole('ADMIN'));
   protected readonly isViewer = computed(() => this.authStore.hasRole('VIEWER'));
 
   protected readonly effectiveManualMode = computed(
-    () => this.isFixedIndex() || this.useManualRate()
+    () => this.isFixedIndex() || this.useManualRate(),
   );
 
   protected readonly parsedCustomRate = computed(() =>
-    normalizeCustomRatePercent(this.customRateInput())
+    normalizeCustomRatePercent(this.customRateInput()),
   );
 
   protected readonly negativeCustomRateBlocked = computed(() => {
@@ -139,11 +139,11 @@ export class LeaseReadjustmentDrawerComponent {
   });
 
   protected readonly requiresForceConfirmation = computed(
-    () => Boolean(this.preview()?.already_readjusted_recently) || this.forceRequiredByServer()
+    () => Boolean(this.preview()?.already_readjusted_recently) || this.forceRequiredByServer(),
   );
 
   protected readonly displayedCurrentRentCents = computed(
-    () => this.preview()?.current_rent_cents ?? this.lease()?.rent_amount_cents ?? 0
+    () => this.preview()?.current_rent_cents ?? this.lease()?.rent_amount_cents ?? 0,
   );
 
   protected readonly displayedNewRentCents = computed(() => {
@@ -159,7 +159,7 @@ export class LeaseReadjustmentDrawerComponent {
   });
 
   protected readonly displayedDeltaCents = computed(
-    () => this.displayedNewRentCents() - this.displayedCurrentRentCents()
+    () => this.displayedNewRentCents() - this.displayedCurrentRentCents(),
   );
 
   protected readonly validationIssue = computed<string | null>(() => {
@@ -197,7 +197,7 @@ export class LeaseReadjustmentDrawerComponent {
       this.canApply() &&
       !this.submitting() &&
       !this.loadingPreview() &&
-      this.validationIssue() === null
+      this.validationIssue() === null,
   );
 
   private lastOpenedKey: string | null = null;
@@ -343,8 +343,7 @@ export class LeaseReadjustmentDrawerComponent {
       .pipe(finalize(() => this.downloadingId.set(null)))
       .subscribe({
         next: (blob) => {
-          const unitSlug =
-            sanitizeFilenameSegment(this.unitLabel()) || currentLease.id.slice(0, 8);
+          const unitSlug = sanitizeFilenameSegment(this.unitLabel()) || currentLease.id.slice(0, 8);
           const monthSlug = sanitizeFilenameSegment(item.effective_month.slice(0, 7)) || 'reajuste';
           triggerBlobDownload(blob, `termo-aditivo-${unitSlug}-${monthSlug}.pdf`);
         },
