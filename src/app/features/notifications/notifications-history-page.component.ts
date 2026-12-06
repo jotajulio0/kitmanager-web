@@ -111,6 +111,7 @@ export class NotificationsHistoryPageComponent implements OnInit {
     { label: 'Atraso (Inquilino)', value: 'INVOICE_OVERDUE_TENANT' },
     { label: 'Atraso (Proprietário)', value: 'INVOICE_OVERDUE_OWNER' },
     { label: 'Alerta de reajuste', value: 'LEASE_READJUSTMENT_ALERT' },
+    { label: 'Reajuste de aluguel', value: 'LEASE_READJUSTED' },
     { label: 'Contrato vencendo', value: 'LEASE_EXPIRING_ALERT' },
     { label: 'Mensagem de teste', value: 'TEST_NOTIFICATION' },
   ];

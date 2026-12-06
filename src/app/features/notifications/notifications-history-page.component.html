@@ -177,7 +177,10 @@
                     [tone]="row.recipient_type === 'ADMIN' ? 'neutral' : 'info'"
                   />
                   @if (chargeTemplateBadgeLabel(row.template_name); as chargeChannel) {
-                    <km-status-pill [label]="chargeChannel" tone="success" />
+                    <km-status-pill
+                      [label]="chargeChannel"
+                      [tone]="row.template_name === 'kitmanager_lease_readjusted' ? 'info' : 'success'"
+                    />
                   }
                 </div>
               </div>
@@ -295,7 +298,10 @@
         />
         <km-status-pill [label]="entityTypeLabel(item.entity_type)" tone="neutral" />
         @if (chargeTemplateBadgeLabel(item.template_name); as chargeChannel) {
-          <km-status-pill [label]="chargeChannel" tone="success" />
+          <km-status-pill
+            [label]="chargeChannel"
+            [tone]="item.template_name === 'kitmanager_lease_readjusted' ? 'info' : 'success'"
+          />
         }
       </div>
 

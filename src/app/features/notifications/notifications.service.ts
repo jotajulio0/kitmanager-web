@@ -36,6 +36,7 @@ export const NOTIFICATION_EVENT_LABELS: Readonly<Record<NotificationEventType, s
   INVOICE_OVERDUE_TENANT: 'Atraso (Inquilino)',
   INVOICE_OVERDUE_OWNER: 'Atraso (Proprietário)',
   LEASE_READJUSTMENT_ALERT: 'Alerta de reajuste',
+  LEASE_READJUSTED: 'Reajuste de aluguel',
   LEASE_EXPIRING_ALERT: 'Contrato vencendo',
   TEST_NOTIFICATION: 'Mensagem de teste',
 };
@@ -75,6 +76,9 @@ export function chargeTemplateBadgeLabel(templateName: string | null | undefined
   }
   if (templateName === 'kitmanager_charge_issued_boleto') {
     return 'Boleto';
+  }
+  if (templateName === 'kitmanager_lease_readjusted') {
+    return 'Reajuste';
   }
   return null;
 }
