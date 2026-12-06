@@ -504,7 +504,14 @@ paths:
     post:
       tags: [Tenant Portal]
       operationId: issuePortalInvoiceCharge
-      summary: Issue or retrieve idempotent 2ª via Pix/Boleto charge for a PENDING/OVERDUE invoice owned by the authenticated tenant
+      summary: Issue, retrieve, or smartly reissue 2ª via Pix/Boleto charge for a PENDING/OVERDUE invoice owned by the authenticated tenant
+      description: >
+        Returns the active charge idempotently (200) if still valid and matching the invoice amount,
+        active gateway provider, and requested billing type. Automatically executes Cancel & Reissue (201)
+        when the prior Pix/Boleto expired, overdue penalties/items changed the invoice total, the billing
+        type changed (PIX <-> BOLETO), or the landlord switched payment providers. Returns 422 when the
+        landlord's active provider is MERCADO_PAGO and the tenant does not have a valid email registered
+        or requests UNDEFINED billing type.
       security:
         - TenantBearerAuth: []
       parameters:
@@ -1953,7 +1960,14 @@ paths:
     post:
       tags: [Payment Gateway]
       operationId: createInvoiceCharge
-      summary: Issue an external payment gateway charge (Pix/Boleto) for an invoice (ADMIN, MANAGER)
+      summary: Issue or smartly reissue an external payment gateway charge (Pix/Boleto) for an invoice (ADMIN, MANAGER)
+      description: >
+        Issues a new Pix/Boleto charge (201) or returns the existing active charge idempotently (200).
+        Supports intelligent 2ª via (Cancel & Reissue) when the existing charge expired, overdue fines/interest
+        or items updated the invoice amount, billing_type changed (PIX <-> BOLETO), or the organization switched
+        payment providers. Newly issued charges automatically enqueue a WhatsApp CHARGE_ISSUED delivery with
+        direct Pix Copia e Cola or Boleto Linha Digitável (when enabled). Returns 422 when active provider is
+        MERCADO_PAGO and the tenant has no valid email address or billing_type is UNDEFINED.
       parameters:
         - $ref: "#/components/parameters/IDPathParam"
       requestBody:
@@ -2046,7 +2060,7 @@ paths:
     post:
       tags: [Payment Gateway]
       operationId: syncInvoiceCharge
-      summary: Synchronize an active external charge with Asaas (ADMIN, MANAGER)
+      summary: Synchronize an active external charge with the active payment gateway (Asaas or Mercado Pago) (ADMIN, MANAGER)
       parameters:
         - $ref: "#/components/parameters/IDPathParam"
       responses:
@@ -2460,7 +2474,7 @@ paths:
     put:
       tags: [Payment Gateway]
       operationId: upsertPaymentGatewayConfig
-      summary: Configure or update the organization's Asaas payment gateway integration (ADMIN only)
+      summary: Configure or update the organization's payment gateway integration (Asaas or connected Mercado Pago settings, ADMIN only)
       requestBody:
         required: true
         content:
@@ -2469,7 +2483,149 @@ paths:
               $ref: "#/components/schemas/UpsertPaymentGatewayConfigRequest"
       responses:
         "200":
-          description: Saved payment gateway configuration (webhook_secret returned once on creation)
+          description: Saved payment gateway configuration (webhook_secret returned once on Asaas creation; auto-provisions Asaas webhook when HTTPS base URL is configured)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentGatewayConfigResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "413":
+          $ref: "#/components/responses/ProblemPayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+        "503":
+          $ref: "#/components/responses/ProblemServiceUnavailable"
+    get:
+      tags: [Payment Gateway]
+      operationId: getPaymentGatewayConfig
+      summary: Retrieve the organization's active (or specified) masked payment gateway configuration (ADMIN only)
+      parameters:
+        - name: provider
+          in: query
+          required: false
+          description: Optional provider filter (defaults to the organization's single active provider)
+          schema:
+            $ref: "#/components/schemas/PaymentProvider"
+      responses:
+        "200":
+          description: Masked payment gateway configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentGatewayConfigResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+    delete:
+      tags: [Payment Gateway]
+      operationId: deactivatePaymentGatewayConfig
+      summary: Deactivate the organization's active (or specified) payment gateway configuration while preserving history (ADMIN only)
+      parameters:
+        - name: provider
+          in: query
+          required: false
+          description: Optional provider filter (defaults to the organization's active provider)
+          schema:
+            $ref: "#/components/schemas/PaymentProvider"
+      responses:
+        "204":
+          description: Payment gateway configuration deactivated
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/settings/payment-gateway/rotate-webhook-secret:
+    post:
+      tags: [Payment Gateway]
+      operationId: rotatePaymentGatewayWebhookSecret
+      summary: Rotate the organization's Asaas webhook secret and auto-sync with Asaas when provisioned (returned once, ADMIN only)
+      responses:
+        "200":
+          description: New webhook secret generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RotateWebhookSecretResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/settings/payment-gateway/mercadopago/authorize:
+    get:
+      tags: [Payment Gateway]
+      operationId: startMercadoPagoOAuth
+      summary: Start 1-click Mercado Pago OAuth 2.0 + PKCE (S256) authorization flow (ADMIN only, rate-limited)
+      description: >
+        Generates a cryptographically random anti-CSRF state (persisted strictly as SHA-256 hash) and
+        AES-256-GCM encrypted PKCE code_verifier bound to the authenticated organization and ADMIN user
+        with a 10-minute TTL. Returns the Mercado Pago authorization URL with Cache-Control: no-store.
+      responses:
+        "200":
+          description: Mercado Pago OAuth authorization URL and expiration timestamp
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MercadoPagoAuthorizeResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+        "503":
+          $ref: "#/components/responses/ProblemServiceUnavailable"
+
+  /api/v1/settings/payment-gateway/mercadopago/callback:
+    post:
+      tags: [Payment Gateway]
+      operationId: completeMercadoPagoOAuth
+      summary: Complete Mercado Pago OAuth 2.0 + PKCE callback, encrypt tokens, and activate Mercado Pago (ADMIN only, rate-limited)
+      description: >
+        Verifies and atomically consumes the single-use PKCE state bound to the caller's organization_id
+        and user_id, exchanges the authorization code outside any open DB transaction, encrypts access and
+        refresh tokens with AES-256-GCM, atomically deactivates any other active provider, and activates
+        MERCADO_PAGO.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MercadoPagoCallbackRequest"
+      responses:
+        "200":
+          description: Connected and active Mercado Pago gateway configuration (masked tokens only)
           content:
             application/json:
               schema:
@@ -2490,61 +2646,6 @@ paths:
           $ref: "#/components/responses/ProblemInternalServerError"
         "503":
           $ref: "#/components/responses/ProblemServiceUnavailable"
-    get:
-      tags: [Payment Gateway]
-      operationId: getPaymentGatewayConfig
-      summary: Retrieve the organization's masked payment gateway configuration (ADMIN only)
-      responses:
-        "200":
-          description: Masked payment gateway configuration
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PaymentGatewayConfigResponse"
-        "401":
-          $ref: "#/components/responses/ProblemUnauthorized"
-        "403":
-          $ref: "#/components/responses/ProblemForbidden"
-        "404":
-          $ref: "#/components/responses/ProblemNotFound"
-        "500":
-          $ref: "#/components/responses/ProblemInternalServerError"
-    delete:
-      tags: [Payment Gateway]
-      operationId: deactivatePaymentGatewayConfig
-      summary: Deactivate the organization's payment gateway configuration while preserving history (ADMIN only)
-      responses:
-        "204":
-          description: Payment gateway configuration deactivated
-        "401":
-          $ref: "#/components/responses/ProblemUnauthorized"
-        "403":
-          $ref: "#/components/responses/ProblemForbidden"
-        "404":
-          $ref: "#/components/responses/ProblemNotFound"
-        "500":
-          $ref: "#/components/responses/ProblemInternalServerError"
-
-  /api/v1/settings/payment-gateway/rotate-webhook-secret:
-    post:
-      tags: [Payment Gateway]
-      operationId: rotatePaymentGatewayWebhookSecret
-      summary: Rotate the organization's Asaas webhook secret (returned once, ADMIN only)
-      responses:
-        "200":
-          description: New webhook secret generated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RotateWebhookSecretResponse"
-        "401":
-          $ref: "#/components/responses/ProblemUnauthorized"
-        "403":
-          $ref: "#/components/responses/ProblemForbidden"
-        "404":
-          $ref: "#/components/responses/ProblemNotFound"
-        "500":
-          $ref: "#/components/responses/ProblemInternalServerError"
 
   # ==========================================================================
   # Notifications Settings & Delivery History
@@ -2696,6 +2797,56 @@ paths:
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
 
+  /api/v1/webhooks/mercadopago:
+    post:
+      tags: [Payment Gateway]
+      operationId: receiveMercadoPagoWebhook
+      summary: Public Mercado Pago webhook receiver verified via HMAC-SHA256 x-signature, timestamp anti-replay, and cross-tenant collector_id verification
+      security:
+        - MercadoPagoWebhookAuth: []
+      parameters:
+        - name: x-signature
+          in: header
+          required: true
+          description: "Mercado Pago HMAC-SHA256 signature header formatted as ts=<unix_seconds>,v1=<hex_hmac>"
+          schema:
+            type: string
+        - name: x-request-id
+          in: header
+          required: false
+          description: Request identifier included in Mercado Pago's canonical signing manifest
+          schema:
+            type: string
+        - name: data.id
+          in: query
+          required: false
+          description: Optional payment resource ID query parameter (must match payload data.id when supplied)
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MercadoPagoWebhookPayload"
+      responses:
+        "200":
+          description: Webhook acknowledged (processed, ignored, or deduplicated)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookAckResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "413":
+          $ref: "#/components/responses/ProblemPayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
 components:
   securitySchemes:
     BearerAuth:
@@ -2723,6 +2874,11 @@ components:
       in: header
       name: asaas-access-token
       description: Per-organization shared secret verified via SHA-256 and constant-time comparison.
+    MercadoPagoWebhookAuth:
+      type: apiKey
+      in: header
+      name: x-signature
+      description: Mercado Pago HMAC-SHA256 signature header (`ts=<unix>,v1=<hex>`) verified with constant-time comparison and ±5 minute anti-replay window.
 
   parameters:
     IDPathParam:
@@ -3564,7 +3720,7 @@ components:
 
     PaymentProvider:
       type: string
-      enum: [ASAAS]
+      enum: [ASAAS, MERCADO_PAGO]
 
     PaymentEnvironment:
       type: string
@@ -3584,7 +3740,7 @@ components:
       properties:
         provider: { $ref: "#/components/schemas/PaymentProvider" }
         environment: { $ref: "#/components/schemas/PaymentEnvironment" }
-        api_key: { type: string, minLength: 10, maxLength: 512, description: "Required on creation; optional on update to keep existing encrypted key" }
+        api_key: { type: string, minLength: 10, maxLength: 512, description: "Required on Asaas creation; optional on update to keep existing encrypted key; ignored for Mercado Pago OAuth configs" }
         default_billing_type: { $ref: "#/components/schemas/PaymentBillingType" }
         auto_issue_on_invoice_generation: { type: boolean }
         asaas_notifications_enabled: { type: boolean }
@@ -3592,15 +3748,19 @@ components:
 
     PaymentGatewayConfigResponse:
       type: object
-      required: [id, organization_id, provider, environment, api_key_masked, webhook_url, default_billing_type, auto_issue_on_invoice_generation, asaas_notifications_enabled, is_active, created_at, updated_at]
+      required: [id, organization_id, provider, environment, api_key_masked, oauth_connected, webhook_url, webhook_auto_configured, default_billing_type, auto_issue_on_invoice_generation, asaas_notifications_enabled, is_active, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         organization_id: { type: string, format: uuid }
         provider: { $ref: "#/components/schemas/PaymentProvider" }
         environment: { $ref: "#/components/schemas/PaymentEnvironment" }
         api_key_masked: { type: string, example: "$aact_****1234" }
+        external_account_id: { type: string, nullable: true, description: "Connected Mercado Pago collector/user ID" }
+        token_expires_at: { type: string, format: date-time, nullable: true, description: "OAuth access token expiration timestamp (proactively refreshed)" }
+        oauth_connected: { type: boolean, description: "True when an active Mercado Pago OAuth connection is established" }
         webhook_url: { type: string, format: uri }
-        webhook_secret: { type: string, description: "Returned once only on initial creation; never returned on subsequent GET/PUT calls" }
+        webhook_secret: { type: string, description: "Returned once only on initial Asaas creation; never returned on subsequent GET/PUT calls" }
+        webhook_auto_configured: { type: boolean, description: "True when the gateway webhook was provisioned automatically" }
         default_billing_type: { $ref: "#/components/schemas/PaymentBillingType" }
         auto_issue_on_invoice_generation: { type: boolean }
         asaas_notifications_enabled: { type: boolean }
@@ -3610,11 +3770,56 @@ components:
 
     RotateWebhookSecretResponse:
       type: object
-      required: [webhook_url, webhook_secret, updated_at]
+      required: [webhook_url, webhook_secret, webhook_auto_configured, updated_at]
       properties:
         webhook_url: { type: string, format: uri }
         webhook_secret: { type: string }
+        webhook_auto_configured: { type: boolean }
         updated_at: { type: string, format: date-time }
+
+    MercadoPagoAuthorizeResponse:
+      type: object
+      required: [authorize_url, expires_at]
+      properties:
+        authorize_url: { type: string, format: uri, description: "Mercado Pago OAuth 2.0 + PKCE (S256) authorization URL" }
+        expires_at: { type: string, format: date-time, description: "Single-use OAuth state expiration timestamp (10 minutes)" }
+
+    MercadoPagoCallbackRequest:
+      type: object
+      additionalProperties: false
+      required: [code, state]
+      properties:
+        code: { type: string, minLength: 4, maxLength: 512 }
+        state: { type: string, minLength: 16, maxLength: 512 }
+        default_billing_type: { type: string, enum: [PIX, BOLETO], default: PIX }
+        auto_issue_on_invoice_generation: { type: boolean, default: false }
+
+    MercadoPagoWebhookPayload:
+      type: object
+      required: [data]
+      additionalProperties: true
+      properties:
+        id:
+          oneOf:
+            - type: string
+            - type: integer
+        live_mode: { type: boolean }
+        type: { type: string, example: "payment" }
+        action: { type: string, example: "payment.updated" }
+        api_version: { type: string, example: "v1" }
+        date_created: { type: string }
+        user_id:
+          oneOf:
+            - type: string
+            - type: integer
+        data:
+          type: object
+          required: [id]
+          properties:
+            id:
+              oneOf:
+                - type: string
+                - type: integer
 
     CreateInvoiceChargeRequest:
       type: object
@@ -4019,6 +4224,7 @@ components:
       type: string
       enum:
         - INVOICE_ISSUED
+        - CHARGE_ISSUED
         - INVOICE_DUE_REMINDER
         - INVOICE_PAYMENT_CONFIRMED
         - INVOICE_OVERDUE_TENANT

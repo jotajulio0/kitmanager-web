@@ -19,8 +19,11 @@ export type ExpenseCategory = ApiSchemas['ExpenseCategory'];
 export type TicketPriority = ApiSchemas['TicketPriority'];
 export type TicketStatus = ApiSchemas['TicketStatus'];
 export type PaymentProvider = ApiSchemas['PaymentProvider'];
+export type PaymentGatewayProvider = PaymentProvider;
 export type PaymentEnvironment = ApiSchemas['PaymentEnvironment'];
+export type PaymentGatewayEnvironment = PaymentEnvironment;
 export type PaymentBillingType = ApiSchemas['PaymentBillingType'];
+export type BillingType = PaymentBillingType;
 export type ChargeStatus = ApiSchemas['ChargeStatus'];
 
 export type LoginRequest = ApiSchemas['LoginRequest'];
@@ -91,6 +94,8 @@ export type ListUsersResponse = ApiSchemas['ListUsersResponse'];
 export type UpsertPaymentGatewayConfigRequest = ApiSchemas['UpsertPaymentGatewayConfigRequest'];
 export type PaymentGatewayConfigResponse = ApiSchemas['PaymentGatewayConfigResponse'];
 export type RotateWebhookSecretResponse = ApiSchemas['RotateWebhookSecretResponse'];
+export type MercadoPagoAuthorizeResponse = ApiSchemas['MercadoPagoAuthorizeResponse'];
+export type MercadoPagoCallbackRequest = ApiSchemas['MercadoPagoCallbackRequest'];
 
 export type CreatePortalAccessRequest = ApiSchemas['CreatePortalAccessRequest'];
 export type UpdatePortalAccessRequest = ApiSchemas['UpdatePortalAccessRequest'];

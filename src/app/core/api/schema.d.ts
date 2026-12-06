@@ -285,7 +285,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Issue or retrieve idempotent 2ª via Pix/Boleto charge for a PENDING/OVERDUE invoice owned by the authenticated tenant */
+        /**
+         * Issue, retrieve, or smartly reissue 2ª via Pix/Boleto charge for a PENDING/OVERDUE invoice owned by the authenticated tenant
+         * @description Returns the active charge idempotently (200) if still valid and matching the invoice amount, active gateway provider, and requested billing type. Automatically executes Cancel & Reissue (201) when the prior Pix/Boleto expired, overdue penalties/items changed the invoice total, the billing type changed (PIX <-> BOLETO), or the landlord switched payment providers. Returns 422 when the landlord's active provider is MERCADO_PAGO and the tenant does not have a valid email registered or requests UNDEFINED billing type.
+         */
         post: operations["issuePortalInvoiceCharge"];
         delete?: never;
         options?: never;
@@ -826,7 +829,10 @@ export interface paths {
         /** Get active or latest external payment charge for an invoice */
         get: operations["getInvoiceCharge"];
         put?: never;
-        /** Issue an external payment gateway charge (Pix/Boleto) for an invoice (ADMIN, MANAGER) */
+        /**
+         * Issue or smartly reissue an external payment gateway charge (Pix/Boleto) for an invoice (ADMIN, MANAGER)
+         * @description Issues a new Pix/Boleto charge (201) or returns the existing active charge idempotently (200). Supports intelligent 2ª via (Cancel & Reissue) when the existing charge expired, overdue fines/interest or items updated the invoice amount, billing_type changed (PIX <-> BOLETO), or the organization switched payment providers. Newly issued charges automatically enqueue a WhatsApp CHARGE_ISSUED delivery with direct Pix Copia e Cola or Boleto Linha Digitável (when enabled). Returns 422 when active provider is MERCADO_PAGO and the tenant has no valid email address or billing_type is UNDEFINED.
+         */
         post: operations["createInvoiceCharge"];
         /** Cancel the active external payment charge for an invoice (ADMIN, MANAGER) */
         delete: operations["cancelInvoiceCharge"];
@@ -844,7 +850,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Synchronize an active external charge with Asaas (ADMIN, MANAGER) */
+        /** Synchronize an active external charge with the active payment gateway (Asaas or Mercado Pago) (ADMIN, MANAGER) */
         post: operations["syncInvoiceCharge"];
         delete?: never;
         options?: never;
@@ -988,12 +994,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Retrieve the organization's masked payment gateway configuration (ADMIN only) */
+        /** Retrieve the organization's active (or specified) masked payment gateway configuration (ADMIN only) */
         get: operations["getPaymentGatewayConfig"];
-        /** Configure or update the organization's Asaas payment gateway integration (ADMIN only) */
+        /** Configure or update the organization's payment gateway integration (Asaas or connected Mercado Pago settings, ADMIN only) */
         put: operations["upsertPaymentGatewayConfig"];
         post?: never;
-        /** Deactivate the organization's payment gateway configuration while preserving history (ADMIN only) */
+        /** Deactivate the organization's active (or specified) payment gateway configuration while preserving history (ADMIN only) */
         delete: operations["deactivatePaymentGatewayConfig"];
         options?: never;
         head?: never;
@@ -1009,8 +1015,48 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rotate the organization's Asaas webhook secret (returned once, ADMIN only) */
+        /** Rotate the organization's Asaas webhook secret and auto-sync with Asaas when provisioned (returned once, ADMIN only) */
         post: operations["rotatePaymentGatewayWebhookSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/payment-gateway/mercadopago/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start 1-click Mercado Pago OAuth 2.0 + PKCE (S256) authorization flow (ADMIN only, rate-limited)
+         * @description Generates a cryptographically random anti-CSRF state (persisted strictly as SHA-256 hash) and AES-256-GCM encrypted PKCE code_verifier bound to the authenticated organization and ADMIN user with a 10-minute TTL. Returns the Mercado Pago authorization URL with Cache-Control: no-store.
+         */
+        get: operations["startMercadoPagoOAuth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/payment-gateway/mercadopago/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Mercado Pago OAuth 2.0 + PKCE callback, encrypt tokens, and activate Mercado Pago (ADMIN only, rate-limited)
+         * @description Verifies and atomically consumes the single-use PKCE state bound to the caller's organization_id and user_id, exchanges the authorization code outside any open DB transaction, encrypts access and refresh tokens with AES-256-GCM, atomically deactivates any other active provider, and activates MERCADO_PAGO.
+         */
+        post: operations["completeMercadoPagoOAuth"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1080,6 +1126,23 @@ export interface paths {
         put?: never;
         /** Public Asaas API v3 webhook receiver authenticated via per-org URL token and asaas-access-token header */
         post: operations["receiveAsaasWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/mercadopago": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public Mercado Pago webhook receiver verified via HMAC-SHA256 x-signature, timestamp anti-replay, and cross-tenant collector_id verification */
+        post: operations["receiveMercadoPagoWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1794,7 +1857,7 @@ export interface components {
             total_amount_cents: number;
         };
         /** @enum {string} */
-        PaymentProvider: "ASAAS";
+        PaymentProvider: "ASAAS" | "MERCADO_PAGO";
         /** @enum {string} */
         PaymentEnvironment: "SANDBOX" | "PRODUCTION";
         /** @enum {string} */
@@ -1804,7 +1867,7 @@ export interface components {
         UpsertPaymentGatewayConfigRequest: {
             provider: components["schemas"]["PaymentProvider"];
             environment: components["schemas"]["PaymentEnvironment"];
-            /** @description Required on creation; optional on update to keep existing encrypted key */
+            /** @description Required on Asaas creation; optional on update to keep existing encrypted key; ignored for Mercado Pago OAuth configs */
             api_key?: string;
             default_billing_type?: components["schemas"]["PaymentBillingType"];
             auto_issue_on_invoice_generation?: boolean;
@@ -1820,10 +1883,21 @@ export interface components {
             environment: components["schemas"]["PaymentEnvironment"];
             /** @example $aact_****1234 */
             api_key_masked: string;
+            /** @description Connected Mercado Pago collector/user ID */
+            external_account_id?: string | null;
+            /**
+             * Format: date-time
+             * @description OAuth access token expiration timestamp (proactively refreshed)
+             */
+            token_expires_at?: string | null;
+            /** @description True when an active Mercado Pago OAuth connection is established */
+            oauth_connected: boolean;
             /** Format: uri */
             webhook_url: string;
-            /** @description Returned once only on initial creation; never returned on subsequent GET/PUT calls */
+            /** @description Returned once only on initial Asaas creation; never returned on subsequent GET/PUT calls */
             webhook_secret?: string;
+            /** @description True when the gateway webhook was provisioned automatically */
+            webhook_auto_configured: boolean;
             default_billing_type: components["schemas"]["PaymentBillingType"];
             auto_issue_on_invoice_generation: boolean;
             asaas_notifications_enabled: boolean;
@@ -1837,8 +1911,49 @@ export interface components {
             /** Format: uri */
             webhook_url: string;
             webhook_secret: string;
+            webhook_auto_configured: boolean;
             /** Format: date-time */
             updated_at: string;
+        };
+        MercadoPagoAuthorizeResponse: {
+            /**
+             * Format: uri
+             * @description Mercado Pago OAuth 2.0 + PKCE (S256) authorization URL
+             */
+            authorize_url: string;
+            /**
+             * Format: date-time
+             * @description Single-use OAuth state expiration timestamp (10 minutes)
+             */
+            expires_at: string;
+        };
+        MercadoPagoCallbackRequest: {
+            code: string;
+            state: string;
+            /**
+             * @default PIX
+             * @enum {string}
+             */
+            default_billing_type: "PIX" | "BOLETO";
+            /** @default false */
+            auto_issue_on_invoice_generation: boolean;
+        };
+        MercadoPagoWebhookPayload: {
+            id?: string | number;
+            live_mode?: boolean;
+            /** @example payment */
+            type?: string;
+            /** @example payment.updated */
+            action?: string;
+            /** @example v1 */
+            api_version?: string;
+            date_created?: string;
+            user_id?: string | number;
+            data: {
+                id: string | number;
+            };
+        } & {
+            [key: string]: unknown;
         };
         CreateInvoiceChargeRequest: {
             billing_type?: components["schemas"]["PaymentBillingType"];
@@ -2190,7 +2305,7 @@ export interface components {
         /** @enum {string} */
         NotificationChannel: "WHATSAPP" | "EMAIL";
         /** @enum {string} */
-        NotificationEventType: "INVOICE_ISSUED" | "INVOICE_DUE_REMINDER" | "INVOICE_PAYMENT_CONFIRMED" | "INVOICE_OVERDUE_TENANT" | "INVOICE_OVERDUE_OWNER" | "LEASE_READJUSTMENT_ALERT" | "LEASE_EXPIRING_ALERT" | "TEST_NOTIFICATION";
+        NotificationEventType: "INVOICE_ISSUED" | "CHARGE_ISSUED" | "INVOICE_DUE_REMINDER" | "INVOICE_PAYMENT_CONFIRMED" | "INVOICE_OVERDUE_TENANT" | "INVOICE_OVERDUE_OWNER" | "LEASE_READJUSTMENT_ALERT" | "LEASE_EXPIRING_ALERT" | "TEST_NOTIFICATION";
         /** @enum {string} */
         NotificationRecipientType: "TENANT" | "ADMIN";
         /** @enum {string} */
@@ -4790,7 +4905,10 @@ export interface operations {
     };
     getPaymentGatewayConfig: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional provider filter (defaults to the organization's single active provider) */
+                provider?: components["schemas"]["PaymentProvider"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4809,6 +4927,7 @@ export interface operations {
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
+            422: components["responses"]["ProblemValidation"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -4825,7 +4944,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Saved payment gateway configuration (webhook_secret returned once on creation) */
+            /** @description Saved payment gateway configuration (webhook_secret returned once on Asaas creation; auto-provisions Asaas webhook when HTTPS base URL is configured) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4837,6 +4956,7 @@ export interface operations {
             400: components["responses"]["ProblemBadRequest"];
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
             413: components["responses"]["ProblemPayloadTooLarge"];
             422: components["responses"]["ProblemValidation"];
             429: components["responses"]["ProblemTooManyRequests"];
@@ -4846,7 +4966,10 @@ export interface operations {
     };
     deactivatePaymentGatewayConfig: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Optional provider filter (defaults to the organization's active provider) */
+                provider?: components["schemas"]["PaymentProvider"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4863,6 +4986,7 @@ export interface operations {
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
+            422: components["responses"]["ProblemValidation"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -4888,6 +5012,63 @@ export interface operations {
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
             500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    startMercadoPagoOAuth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mercado Pago OAuth authorization URL and expiration timestamp */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MercadoPagoAuthorizeResponse"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+            503: components["responses"]["ProblemServiceUnavailable"];
+        };
+    };
+    completeMercadoPagoOAuth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MercadoPagoCallbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Connected and active Mercado Pago gateway configuration (masked tokens only) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentGatewayConfigResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+            503: components["responses"]["ProblemServiceUnavailable"];
         };
     };
     getNotificationSettings: {
@@ -5011,6 +5192,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AsaasWebhookPayload"];
+            };
+        };
+        responses: {
+            /** @description Webhook acknowledged (processed, ignored, or deduplicated) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAckResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    receiveMercadoPagoWebhook: {
+        parameters: {
+            query?: {
+                /** @description Optional payment resource ID query parameter (must match payload data.id when supplied) */
+                "data.id"?: string;
+            };
+            header: {
+                /** @description Mercado Pago HMAC-SHA256 signature header formatted as ts=<unix_seconds>,v1=<hex_hmac> */
+                "x-signature": string;
+                /** @description Request identifier included in Mercado Pago's canonical signing manifest */
+                "x-request-id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MercadoPagoWebhookPayload"];
             };
         };
         responses: {
