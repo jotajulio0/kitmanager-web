@@ -1,0 +1,32 @@
+<section class="km-card km-oauth-callback-card" aria-live="polite">
+  @if (processing()) {
+    <div class="km-oauth-callback__loading">
+      <p-progressspinner
+        ariaLabel="Finalizando conexão com o Mercado Pago"
+        strokeWidth="4"
+        [style]="{ width: '2.5rem', height: '2.5rem' }"
+      />
+      <h2 class="km-section-title">Conectando sua conta do Mercado Pago...</h2>
+      <p class="km-page-subtitle">
+        Aguarde enquanto validamos a autorização segura (OAuth 2.0 + PKCE) e ativamos sua
+        integração.
+      </p>
+    </div>
+  } @else if (callbackError(); as error) {
+    <div class="km-oauth-callback__error" role="alert">
+      <div class="km-oauth-callback__icon" aria-hidden="true">
+        <i class="pi pi-exclamation-circle"></i>
+      </div>
+      <h2 class="km-section-title">{{ error.title }}</h2>
+      <p class="km-page-subtitle">{{ error.detail }}</p>
+      <div class="km-oauth-callback__actions">
+        <p-button
+          type="button"
+          icon="pi pi-arrow-left"
+          label="Voltar para Configurações de Pagamento"
+          (onClick)="goBackToSettings()"
+        />
+      </div>
+    </div>
+  }
+</section>

@@ -201,8 +201,31 @@ export const routes: Routes = [
               import('./features/settings/payment-gateway-settings.component').then(
                 (m) => m.PaymentGatewaySettingsComponent
               ),
-            title: 'Gateway Asaas',
-            data: { sectionTitle: 'Configurações · Pagamentos (Asaas)' },
+            title: 'Gateway de Pagamentos',
+            data: { sectionTitle: 'Configurações · Gateway de Pagamentos' },
+          },
+          {
+            path: 'payments/mercadopago/callback',
+            loadComponent: () =>
+              import('./features/settings/mercadopago-callback.component').then(
+                (m) => m.MercadoPagoCallbackComponent
+              ),
+            title: 'Conectar Mercado Pago',
+            data: { sectionTitle: 'Configurações · Gateway de Pagamentos' },
+          },
+          {
+            path: 'payment-gateway/mercadopago/callback',
+            loadComponent: () =>
+              import('./features/settings/mercadopago-callback.component').then(
+                (m) => m.MercadoPagoCallbackComponent
+              ),
+            title: 'Conectar Mercado Pago',
+            data: { sectionTitle: 'Configurações · Gateway de Pagamentos' },
+          },
+          {
+            path: 'payment-gateway',
+            pathMatch: 'full',
+            redirectTo: 'payments',
           },
           {
             path: 'notifications',

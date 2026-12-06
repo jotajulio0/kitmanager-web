@@ -1,0 +1,28 @@
+.km-oauth-callback-card {
+  max-width: 560px;
+}
+
+.km-oauth-callback__loading,
+.km-oauth-callback__error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.km-oauth-callback__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--km-radius-md);
+  border: 1px solid var(--km-status-danger-border);
+  background: var(--km-status-danger-bg);
+  color: var(--km-status-danger-text);
+  font-size: 1.125rem;
+}
+
+.km-oauth-callback__actions {
+  margin-top: 0.25rem;
+}
