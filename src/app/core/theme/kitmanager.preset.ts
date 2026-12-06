@@ -545,7 +545,7 @@ export const KitManagerPreset = definePreset(Aura, {
             checkedColor: '#ffffff',
           },
           content: {
-            checkedBackground: '{zinc.800}',
+            checkedBackground: '{zinc.700}',
           },
           icon: {
             color: '{zinc.400}',
