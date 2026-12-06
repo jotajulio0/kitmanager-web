@@ -85,9 +85,11 @@ describe('NotificationsService & pt-BR mappers', () => {
   it('maps event types, recipient types, and delivery statuses to pt-BR', () => {
     expect(notificationEventLabel('INVOICE_ISSUED')).toBe('Fatura emitida');
     expect(notificationEventLabel('CHARGE_ISSUED')).toBe('Cobrança enviada (Pix/Boleto)');
+    expect(notificationEventLabel('LEASE_READJUSTED')).toBe('Reajuste de aluguel');
     expect(notificationEventLabel('TEST_NOTIFICATION')).toBe('Mensagem de teste');
     expect(chargeTemplateBadgeLabel('kitmanager_charge_issued_pix')).toBe('Pix');
     expect(chargeTemplateBadgeLabel('kitmanager_charge_issued_boleto')).toBe('Boleto');
+    expect(chargeTemplateBadgeLabel('kitmanager_lease_readjusted')).toBe('Reajuste');
     expect(chargeTemplateBadgeLabel('km_invoice_due_reminder')).toBeNull();
     expect(notificationRecipientLabel('TENANT')).toBe('Inquilino');
     expect(notificationRecipientLabel('ADMIN')).toBe('Administrador');
@@ -100,7 +102,7 @@ describe('NotificationsService & pt-BR mappers', () => {
       new HttpErrorResponse({
         status: 429,
         error: { detail: 'Monthly WhatsApp quota reached' },
-      })
+      }),
     );
     expect(quota.detail).toBe('O limite mensal de envios de WhatsApp da organização foi atingido.');
 
@@ -108,35 +110,35 @@ describe('NotificationsService & pt-BR mappers', () => {
       new HttpErrorResponse({
         status: 429,
         error: { detail: 'Too many requests' },
-      })
+      }),
     );
     expect(rateLimit.detail).toBe(
-      'Muitas tentativas em pouco tempo. Aguarde alguns instantes e tente novamente.'
+      'Muitas tentativas em pouco tempo. Aguarde alguns instantes e tente novamente.',
     );
 
     const providerDown = mapTestNotificationError(
       new HttpErrorResponse({
         status: 503,
         error: { detail: 'Meta API unavailable' },
-      })
+      }),
     );
     expect(providerDown.detail).toBe(
-      'O serviço de envio do WhatsApp está temporariamente indisponível. Tente novamente em alguns minutos.'
+      'O serviço de envio do WhatsApp está temporariamente indisponível. Tente novamente em alguns minutos.',
     );
 
     const rejected = mapTestNotificationError(
       new HttpErrorResponse({
         status: 422,
         error: { detail: 'Provider rejected WhatsApp recipient' },
-      })
+      }),
     );
     expect(rejected.detail).toBe(
-      'O provedor do WhatsApp recusou a mensagem de teste. Verifique se o número cadastrado possui conta ativa no WhatsApp.'
+      'O provedor do WhatsApp recusou a mensagem de teste. Verifique se o número cadastrado possui conta ativa no WhatsApp.',
     );
 
     const offline = mapTestNotificationError(new HttpErrorResponse({ status: 0 }));
     expect(offline.detail).toBe(
-      'Não foi possível comunicar com a API. Verifique sua conexão e tente novamente.'
+      'Não foi possível comunicar com a API. Verifique sua conexão e tente novamente.',
     );
   });
 });
