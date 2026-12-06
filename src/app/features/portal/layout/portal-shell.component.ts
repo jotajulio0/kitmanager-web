@@ -5,6 +5,8 @@ import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
 import { MenuModule } from 'primeng/menu';
 import { PortalAuthStore } from '../../../core/portal-auth/portal-auth.store';
+import { ThemeStore } from '../../../core/theme/theme.store';
+import { KmThemeToggleComponent } from '../../../shared/components/theme-toggle/km-theme-toggle.component';
 
 interface PortalNavItem {
   label: string;
@@ -21,6 +23,7 @@ interface PortalNavItem {
     ButtonModule,
     DrawerModule,
     MenuModule,
+    KmThemeToggleComponent,
   ],
   templateUrl: './portal-shell.component.html',
   styleUrl: './portal-shell.component.scss',
@@ -28,6 +31,7 @@ interface PortalNavItem {
 })
 export class PortalShellComponent implements OnInit {
   protected readonly portalAuthStore = inject(PortalAuthStore);
+  protected readonly themeStore = inject(ThemeStore);
   private readonly router = inject(Router);
 
   protected readonly mobileDrawerVisible = signal(false);
@@ -51,30 +55,39 @@ export class PortalShellComponent implements OnInit {
     return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
   });
 
-  protected readonly userMenuItems = computed<MenuItem[]>(() => [
-    {
-      label: this.portalAuthStore.tenantProfile()?.email ?? 'Minha conta',
-      disabled: true,
-    },
-    { separator: true },
-    {
-      label: 'Notificações WhatsApp',
-      icon: 'pi pi-whatsapp',
-      command: () => this.goToNotificationsPreferences(),
-    },
-    {
-      label: 'Alterar senha',
-      icon: 'pi pi-key',
-      command: () => {
-        void this.router.navigateByUrl('/portal/change-password');
+  protected readonly userMenuItems = computed<MenuItem[]>(() => {
+    const isDark = this.themeStore.isDark();
+    return [
+      {
+        label: this.portalAuthStore.tenantProfile()?.email ?? 'Minha conta',
+        disabled: true,
       },
-    },
-    {
-      label: 'Sair',
-      icon: 'pi pi-sign-out',
-      command: () => this.logout(),
-    },
-  ]);
+      { separator: true },
+      {
+        label: 'Notificações WhatsApp',
+        icon: 'pi pi-whatsapp',
+        command: () => this.goToNotificationsPreferences(),
+      },
+      {
+        label: 'Alterar senha',
+        icon: 'pi pi-key',
+        command: () => {
+          void this.router.navigateByUrl('/portal/change-password');
+        },
+      },
+      {
+        label: isDark ? 'Modo claro' : 'Modo escuro',
+        icon: isDark ? 'pi pi-sun' : 'pi pi-moon',
+        styleClass: 'km-menu-mobile-only-sm',
+        command: () => this.themeStore.toggle(),
+      },
+      {
+        label: 'Sair',
+        icon: 'pi pi-sign-out',
+        command: () => this.logout(),
+      },
+    ];
+  });
 
   ngOnInit(): void {
     const profile = this.portalAuthStore.tenantProfile();

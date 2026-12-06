@@ -19,6 +19,7 @@ import {
   evaluatePasswordStrength,
   strongPortalPasswordValidator,
 } from '../../../core/utils/password-policy.util';
+import { KmThemeToggleComponent } from '../../../shared/components/theme-toggle/km-theme-toggle.component';
 
 function passwordsMatchValidator(group: AbstractControl): ValidationErrors | null {
   const next = group.get('newPassword')?.value as string | undefined;
@@ -31,7 +32,7 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
 
 @Component({
   selector: 'km-portal-change-password',
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, PasswordModule],
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, PasswordModule, KmThemeToggleComponent],
   templateUrl: './portal-change-password.component.html',
   styleUrl: './portal-change-password.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

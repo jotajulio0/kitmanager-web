@@ -296,7 +296,8 @@
 
 @media (max-width: 767px) {
   .km-portal-nav,
-  .km-portal-user-btn__name {
+  .km-portal-user-btn__name,
+  .km-portal-desktop-only {
     display: none;
   }
 

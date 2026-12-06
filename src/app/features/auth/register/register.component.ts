@@ -16,6 +16,7 @@ import {
   digitsOnly,
   formatCpfCnpj,
 } from '../../../core/utils/document.util';
+import { KmThemeToggleComponent } from '../../../shared/components/theme-toggle/km-theme-toggle.component';
 
 interface DocumentTypeOption {
   label: string;
@@ -41,6 +42,7 @@ function strongPasswordValidator(control: AbstractControl): ValidationErrors | n
     InputTextModule,
     PasswordModule,
     SelectButtonModule,
+    KmThemeToggleComponent,
   ],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',

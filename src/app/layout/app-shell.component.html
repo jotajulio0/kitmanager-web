@@ -130,6 +130,18 @@
             <span class="km-org-badge__text">{{ authStore.user()?.organizationName }}</span>
           </span>
         }
+
+        <km-theme-toggle class="km-desktop-only" />
+
+        <button
+          type="button"
+          class="km-topbar-user-btn km-mobile-only"
+          aria-label="Menu da conta"
+          (click)="userMenu.toggle($event)"
+        >
+          <span class="km-topbar-user-btn__avatar" aria-hidden="true">{{ userInitials() }}</span>
+          <i class="pi pi-chevron-down km-topbar-user-btn__caret" aria-hidden="true"></i>
+        </button>
       </div>
     </header>
 

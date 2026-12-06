@@ -22,7 +22,9 @@ import { filter } from 'rxjs';
 import { AuthStore } from '../core/auth/auth.store';
 import { DashboardAlertsStore } from '../core/state/dashboard-alerts.store';
 import { ShellAlertsStore } from '../core/state/shell-alerts.store';
+import { ThemeStore } from '../core/theme/theme.store';
 import { KmStatusPillComponent } from '../shared/components/status-pill/km-status-pill.component';
+import { KmThemeToggleComponent } from '../shared/components/theme-toggle/km-theme-toggle.component';
 import { HasRoleDirective } from '../shared/directives/has-role.directive';
 import { CentsToBrlPipe } from '../shared/pipes/cents-to-brl.pipe';
 
@@ -89,6 +91,7 @@ const URL_SECTION_FALLBACKS: readonly { prefix: string; label: string }[] = [
     TooltipModule,
     HasRoleDirective,
     KmStatusPillComponent,
+    KmThemeToggleComponent,
     CentsToBrlPipe,
   ],
   templateUrl: './app-shell.component.html',
@@ -101,6 +104,7 @@ export class AppShellComponent {
   protected readonly authStore = inject(AuthStore);
   protected readonly shellAlerts = inject(ShellAlertsStore);
   protected readonly dashboardAlerts = inject(DashboardAlertsStore);
+  protected readonly themeStore = inject(ThemeStore);
 
   protected readonly navItems = PRIMARY_NAV_ITEMS;
   protected readonly sidebarCollapsed = signal(false);
@@ -121,6 +125,7 @@ export class AppShellComponent {
 
   protected readonly userMenuItems = computed<MenuItem[]>(() => {
     const currentUser = this.authStore.user();
+    const isDark = this.themeStore.isDark();
     const items: MenuItem[] = [
       {
         label: currentUser?.email ?? 'Conta',
@@ -134,6 +139,12 @@ export class AppShellComponent {
                 },
               ]
             : []),
+          {
+            label: isDark ? 'Modo claro' : 'Modo escuro',
+            icon: isDark ? 'pi pi-sun' : 'pi pi-moon',
+            styleClass: 'km-menu-mobile-only',
+            command: () => this.themeStore.toggle(),
+          },
           {
             label: 'Sair',
             icon: 'pi pi-sign-out',

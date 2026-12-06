@@ -7,10 +7,18 @@ import { PasswordModule } from 'primeng/password';
 import { finalize } from 'rxjs';
 import { ParsedProblemDetail, parseProblemDetail } from '../../../core/api/problem-detail.util';
 import { PortalAuthStore } from '../../../core/portal-auth/portal-auth.store';
+import { KmThemeToggleComponent } from '../../../shared/components/theme-toggle/km-theme-toggle.component';
 
 @Component({
   selector: 'km-portal-login',
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, PasswordModule],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ButtonModule,
+    InputTextModule,
+    PasswordModule,
+    KmThemeToggleComponent,
+  ],
   templateUrl: './portal-login.component.html',
   styleUrl: './portal-login.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

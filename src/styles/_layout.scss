@@ -59,6 +59,23 @@
   gap: 0.625rem;
 }
 
+.km-menu-mobile-only,
+.km-menu-mobile-only-sm {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .km-menu-mobile-only {
+    display: list-item;
+  }
+}
+
+@media (max-width: 767px) {
+  .km-menu-mobile-only-sm {
+    display: list-item;
+  }
+}
+
 @media (max-width: 1199px) {
   .km-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
