@@ -336,16 +336,20 @@
             </div>
 
             <!-- WhatsApp Toggle & Notes -->
-            <div class="km-switch-row">
+            <label class="km-toggle-row km-toggle-row--standalone" for="readj-notify-tenant">
+              <div class="km-toggle-row__copy">
+                <strong>Notificar inquilino via WhatsApp</strong>
+                <span class="km-toggle-row__hint">
+                  Envia aviso automático do reajuste aplicado ao inquilino (quando o WhatsApp
+                  estiver ativo).
+                </span>
+              </div>
               <p-toggleswitch
                 inputId="readj-notify-tenant"
                 [ngModel]="notifyTenant()"
                 (ngModelChange)="notifyTenant.set($event)"
               />
-              <label class="km-field__label" for="readj-notify-tenant">
-                Notificar inquilino via WhatsApp
-              </label>
-            </div>
+            </label>
 
             <div class="km-field">
               <div class="km-field__label-row">

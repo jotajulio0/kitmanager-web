@@ -86,27 +86,6 @@ import { TenantsService } from './tenants.service';
     .km-full {
       width: 100%;
     }
-    .km-toggle-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      padding: 0.75rem 0.875rem;
-      border-radius: var(--km-radius-md);
-      border: 1px solid var(--km-border-subtle);
-      background: var(--km-bg-canvas);
-      cursor: pointer;
-    }
-    .km-toggle-box__copy {
-      display: flex;
-      flex-direction: column;
-      gap: 0.2rem;
-      font-size: 0.8125rem;
-    }
-    .km-toggle-box__hint {
-      font-size: 0.75rem;
-      color: var(--km-text-muted);
-    }
   `,
   template: `
     <p-dialog
@@ -275,15 +254,15 @@ import { TenantsService } from './tenants.service';
         </div>
 
         @if (!tenant()?.anonymized_at) {
-          <label class="km-toggle-box" for="tenant-whatsapp-optin">
-            <div class="km-toggle-box__copy">
+          <label class="km-toggle-row km-toggle-row--standalone" for="tenant-whatsapp-optin">
+            <div class="km-toggle-row__copy">
               <strong>Receber notificações automáticas por WhatsApp</strong>
-              <span class="km-toggle-box__hint">
+              <span class="km-toggle-row__hint">
                 Envia cobranças Pix/Boleto, lembretes de vencimento, confirmações de pagamento e
                 avisos de atraso automaticamente (mensagens sem resposta).
               </span>
               @if (tenant()?.whatsapp_opt_in_at; as optInAt) {
-                <span class="km-toggle-box__hint km-numeric">
+                <span class="km-toggle-row__meta km-numeric">
                   Consentimento registrado em {{ optInAt | date: 'dd/MM/yyyy HH:mm' }}
                 </span>
               }

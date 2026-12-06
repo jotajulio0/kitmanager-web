@@ -48,43 +48,6 @@ import { PortalService } from '../portal.service';
       font-size: 1rem;
     }
 
-    .km-pref-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      padding: 0.875rem 1rem;
-      border-radius: var(--km-radius-md);
-      border: 1px solid var(--km-border-subtle);
-      background: var(--km-bg-canvas);
-      cursor: pointer;
-    }
-
-    .km-pref-row--disabled {
-      opacity: 0.7;
-      cursor: not-allowed;
-    }
-
-    .km-pref-row__copy {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      font-size: 0.875rem;
-      color: var(--km-text-primary);
-    }
-
-    .km-pref-row__desc {
-      margin: 0;
-      font-size: 0.8125rem;
-      line-height: 1.45;
-      color: var(--km-text-secondary);
-    }
-
-    .km-pref-row__meta {
-      font-size: 0.75rem;
-      color: var(--km-text-muted);
-    }
-
     .km-pref-error {
       display: flex;
       align-items: center;
@@ -121,19 +84,19 @@ import { PortalService } from '../portal.service';
         <p-skeleton width="100%" height="4.25rem" borderRadius="8px" />
       } @else {
         <label
-          class="km-pref-row"
-          [class.km-pref-row--disabled]="saving()"
+          class="km-toggle-row km-toggle-row--standalone"
+          [class.km-toggle-row--disabled]="saving() || portalAuthStore.mustChangePassword()"
           for="portal-whatsapp-toggle"
         >
-          <div class="km-pref-row__copy">
+          <div class="km-toggle-row__copy">
             <strong>Receber avisos automáticos por WhatsApp</strong>
-            <p class="km-pref-row__desc">
+            <p class="km-toggle-row__hint">
               As mensagens são enviadas automaticamente pelo KitnetManager em modo somente envio
               (sem resposta) para lembretes de vencimento, confirmações de pagamento e avisos de
               atraso. Você pode desativar a qualquer momento.
             </p>
             @if (optInAt(); as timestamp) {
-              <span class="km-pref-row__meta km-numeric">
+              <span class="km-toggle-row__meta km-numeric">
                 Último consentimento registrado em {{ timestamp | date: 'dd/MM/yyyy HH:mm' }}
               </span>
             }

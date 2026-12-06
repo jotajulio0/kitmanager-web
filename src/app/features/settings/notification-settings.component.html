@@ -153,7 +153,7 @@
 
         <div class="km-toggle-list">
           <label class="km-toggle-row" for="notif-master-enabled">
-            <div>
+            <div class="km-toggle-row__copy">
               <strong>Ativar notificações automáticas por WhatsApp</strong>
               <span class="km-toggle-row__hint">
                 Chave geral para todos os disparos automáticos a inquilinos e administradores.
@@ -167,7 +167,7 @@
             [class.km-toggle-row--muted]="!form.controls.whatsapp_enabled.value"
             for="notif-admin-enabled"
           >
-            <div>
+            <div class="km-toggle-row__copy">
               <strong>Ativar alertas administrativos para o proprietário</strong>
               <span class="km-toggle-row__hint">
                 Receba avisos de pagamentos confirmados, inadimplência, reajustes e vencimentos de
@@ -228,7 +228,7 @@
 
         <div class="km-toggle-list">
           <label class="km-toggle-row" for="notif-invoice-issued">
-            <div>
+            <div class="km-toggle-row__copy">
               <strong>Fatura emitida</strong>
               <span class="km-toggle-row__hint">
                 Notifica o inquilino quando uma nova fatura mensal é gerada com valor e vencimento.
@@ -242,7 +242,7 @@
 
           <div class="km-toggle-group">
             <label class="km-toggle-row" for="notif-due-reminder">
-              <div>
+              <div class="km-toggle-row__copy">
                 <strong>Lembretes de vencimento (até 2 marcos)</strong>
                 <span class="km-toggle-row__hint">
                   Lembra o inquilino antes da data de vencimento da fatura em aberto.
@@ -255,7 +255,8 @@
             </label>
 
             @if (form.controls.notify_invoice_due_reminder.value) {
-              <div class="km-milestone-panel">
+              <div class="km-toggle-group__detail">
+                <div class="km-milestone-panel">
                 <div class="km-milestone-grid">
                   <div class="km-field">
                     <label class="km-field__label" for="notif-first-days">
@@ -322,12 +323,13 @@
                     }
                   </div>
                 </div>
+                </div>
               </div>
             }
           </div>
 
           <label class="km-toggle-row" for="notif-paid-tenant">
-            <div>
+            <div class="km-toggle-row__copy">
               <strong>Confirmação de pagamento</strong>
               <span class="km-toggle-row__hint">
                 Envia confirmação imediata ao inquilino quando a fatura é marcada como paga.
@@ -340,7 +342,7 @@
           </label>
 
           <label class="km-toggle-row" for="notif-overdue-tenant">
-            <div>
+            <div class="km-toggle-row__copy">
               <strong>Aviso de fatura em atraso</strong>
               <span class="km-toggle-row__hint">
                 Comunica o inquilino quando uma fatura passa da data de vencimento sem pagamento.
@@ -373,7 +375,7 @@
 
         <div class="km-toggle-list">
           <label class="km-toggle-row" for="notif-paid-owner">
-            <div>
+            <div class="km-toggle-row__copy">
               <strong>Pagamento confirmado</strong>
               <span class="km-toggle-row__hint">
                 Avisa o administrador sempre que um pagamento de fatura for confirmado.
@@ -386,7 +388,7 @@
           </label>
 
           <label class="km-toggle-row" for="notif-overdue-owner">
-            <div>
+            <div class="km-toggle-row__copy">
               <strong>Inadimplência / fatura em atraso</strong>
               <span class="km-toggle-row__hint">
                 Alerta o administrador quando uma fatura entra em atraso.
@@ -400,7 +402,7 @@
 
           <div class="km-toggle-group">
             <label class="km-toggle-row" for="notif-readjustment-owner">
-              <div>
+              <div class="km-toggle-row__copy">
                 <strong>Alerta de reajuste de contrato</strong>
                 <span class="km-toggle-row__hint">
                   Avisa com antecedência quando um contrato se aproxima da data-base de reajuste.
@@ -413,35 +415,37 @@
             </label>
 
             @if (form.controls.notify_lease_readjustment_owner.value) {
-              <div class="km-days-inline">
-                <label class="km-field__label" for="notif-readjustment-days">
-                  Antecedência (1 a 90 dias):
-                </label>
-                <p-inputnumber
-                  inputId="notif-readjustment-days"
-                  formControlName="lease_readjustment_days_before"
-                  [min]="1"
-                  [max]="90"
-                  [useGrouping]="false"
-                  [showButtons]="true"
-                  suffix=" dias"
-                />
-                @if (
-                  form.controls.lease_readjustment_days_before.invalid &&
-                  (form.controls.lease_readjustment_days_before.touched ||
-                    form.controls.lease_readjustment_days_before.dirty)
-                ) {
-                  <small class="km-field__error">Informe entre 1 e 90 dias.</small>
-                } @else if (getServerFieldError('lease_readjustment_days_before'); as errMsg) {
-                  <small class="km-field__error">{{ errMsg }}</small>
-                }
+              <div class="km-toggle-group__detail">
+                <div class="km-days-inline">
+                  <label class="km-field__label" for="notif-readjustment-days">
+                    Antecedência (1 a 90 dias):
+                  </label>
+                  <p-inputnumber
+                    inputId="notif-readjustment-days"
+                    formControlName="lease_readjustment_days_before"
+                    [min]="1"
+                    [max]="90"
+                    [useGrouping]="false"
+                    [showButtons]="true"
+                    suffix=" dias"
+                  />
+                  @if (
+                    form.controls.lease_readjustment_days_before.invalid &&
+                    (form.controls.lease_readjustment_days_before.touched ||
+                      form.controls.lease_readjustment_days_before.dirty)
+                  ) {
+                    <small class="km-field__error">Informe entre 1 e 90 dias.</small>
+                  } @else if (getServerFieldError('lease_readjustment_days_before'); as errMsg) {
+                    <small class="km-field__error">{{ errMsg }}</small>
+                  }
+                </div>
               </div>
             }
           </div>
 
           <div class="km-toggle-group">
             <label class="km-toggle-row" for="notif-expiring-owner">
-              <div>
+              <div class="km-toggle-row__copy">
                 <strong>Alerta de contrato próximo do vencimento</strong>
                 <span class="km-toggle-row__hint">
                   Notifica o administrador antes do término da vigência de um contrato ativo.
@@ -454,28 +458,30 @@
             </label>
 
             @if (form.controls.notify_lease_expiring_owner.value) {
-              <div class="km-days-inline">
-                <label class="km-field__label" for="notif-expiring-days">
-                  Antecedência (1 a 90 dias):
-                </label>
-                <p-inputnumber
-                  inputId="notif-expiring-days"
-                  formControlName="lease_expiring_days_before"
-                  [min]="1"
-                  [max]="90"
-                  [useGrouping]="false"
-                  [showButtons]="true"
-                  suffix=" dias"
-                />
-                @if (
-                  form.controls.lease_expiring_days_before.invalid &&
-                  (form.controls.lease_expiring_days_before.touched ||
-                    form.controls.lease_expiring_days_before.dirty)
-                ) {
-                  <small class="km-field__error">Informe entre 1 e 90 dias.</small>
-                } @else if (getServerFieldError('lease_expiring_days_before'); as errMsg) {
-                  <small class="km-field__error">{{ errMsg }}</small>
-                }
+              <div class="km-toggle-group__detail">
+                <div class="km-days-inline">
+                  <label class="km-field__label" for="notif-expiring-days">
+                    Antecedência (1 a 90 dias):
+                  </label>
+                  <p-inputnumber
+                    inputId="notif-expiring-days"
+                    formControlName="lease_expiring_days_before"
+                    [min]="1"
+                    [max]="90"
+                    [useGrouping]="false"
+                    [showButtons]="true"
+                    suffix=" dias"
+                  />
+                  @if (
+                    form.controls.lease_expiring_days_before.invalid &&
+                    (form.controls.lease_expiring_days_before.touched ||
+                      form.controls.lease_expiring_days_before.dirty)
+                  ) {
+                    <small class="km-field__error">Informe entre 1 e 90 dias.</small>
+                  } @else if (getServerFieldError('lease_expiring_days_before'); as errMsg) {
+                    <small class="km-field__error">{{ errMsg }}</small>
+                  }
+                </div>
               </div>
             }
           </div>
