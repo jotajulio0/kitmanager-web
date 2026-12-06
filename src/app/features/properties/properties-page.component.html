@@ -103,6 +103,9 @@
               — {{ prop.complement }}
             }
             · {{ prop.neighborhood }}, {{ prop.city }}/{{ prop.state }} · CEP {{ prop.zip_code }}
+            @if ((prop.estimated_value_cents ?? 0) > 0) {
+              · Valor estimado: <strong class="km-numeric">{{ prop.estimated_value_cents | centsToBrl }}</strong>
+            }
           </p>
           @if (prop.notes) {
             <p class="km-property-notes">{{ prop.notes }}</p>
@@ -265,6 +268,12 @@
           <span class="km-spec-item__label">Medidor de energia</span>
           <span>{{ unit.electricity_meter_code || 'Não informado' }}</span>
         </div>
+        @if ((unit.estimated_value_cents ?? 0) > 0) {
+          <div class="km-spec-item">
+            <span class="km-spec-item__label">Valor estimado (ROI)</span>
+            <strong class="km-numeric">{{ unit.estimated_value_cents | centsToBrl }}</strong>
+          </div>
+        }
       </div>
 
       <ng-container *kmHasRole="['ADMIN', 'MANAGER']">

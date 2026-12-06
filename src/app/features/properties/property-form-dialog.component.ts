@@ -30,6 +30,8 @@ import { PropertyRequest, PropertyResponse } from '../../core/api/api-types';
 import { ParsedProblemDetail, parseProblemDetail } from '../../core/api/problem-detail.util';
 import { ViaCepLookupResult, ViaCepService } from '../../core/api/viacep.service';
 import { digitsOnly } from '../../core/utils/document.util';
+import { formatCentsToBrl, parseBrlInputToCents } from '../../core/utils/money.util';
+import { KmBrlMoneyInputDirective } from '../../shared/directives/brl-money-input.directive';
 import { PropertiesService } from './properties.service';
 
 const BRAZILIAN_UFS = [
@@ -59,6 +61,7 @@ function formatCepMask(value: string): string {
     InputTextModule,
     SelectModule,
     TextareaModule,
+    KmBrlMoneyInputDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -277,16 +280,37 @@ function formatCepMask(value: string): string {
           </div>
         </div>
 
-        <div class="km-field">
-          <label class="km-field__label" for="prop-complement">Complemento</label>
-          <input
-            id="prop-complement"
-            pInputText
-            type="text"
-            class="km-full"
-            placeholder="Opcional"
-            formControlName="complement"
-          />
+        <div class="km-form-grid">
+          <div class="km-field">
+            <label class="km-field__label" for="prop-complement">Complemento</label>
+            <input
+              id="prop-complement"
+              pInputText
+              type="text"
+              class="km-full"
+              placeholder="Opcional"
+              formControlName="complement"
+            />
+          </div>
+
+          <div class="km-field">
+            <label class="km-field__label" for="prop-estimated-value">
+              Valor estimado do imóvel (opcional — para ROI/Yield)
+            </label>
+            <input
+              id="prop-estimated-value"
+              pInputText
+              type="text"
+              inputmode="numeric"
+              class="km-full km-numeric"
+              placeholder="R$ 0,00"
+              formControlName="estimated_value_brl"
+              kmBrlMoneyInput
+            />
+            <small class="km-field__hint">
+              Usado para calcular o Yield/ROI anualizado nos relatórios de rentabilidade.
+            </small>
+          </div>
         </div>
 
         <div class="km-field">
@@ -350,6 +374,7 @@ export class PropertyFormDialogComponent {
     neighborhood: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
     city: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
     state: ['SP', [Validators.required, Validators.minLength(2), Validators.maxLength(2)]],
+    estimated_value_brl: [''],
     notes: ['', [Validators.maxLength(2000)]],
   });
 
@@ -403,6 +428,10 @@ export class PropertyFormDialogComponent {
             neighborhood: editing.neighborhood,
             city: editing.city,
             state: editing.state,
+            estimated_value_brl:
+              (editing.estimated_value_cents ?? 0) > 0
+                ? formatCentsToBrl(editing.estimated_value_cents)
+                : '',
             notes: editing.notes ?? '',
           },
           { emitEvent: false }
@@ -418,6 +447,7 @@ export class PropertyFormDialogComponent {
             neighborhood: '',
             city: '',
             state: 'SP',
+            estimated_value_brl: '',
             notes: '',
           },
           { emitEvent: false }
@@ -463,6 +493,7 @@ export class PropertyFormDialogComponent {
       neighborhood: raw.neighborhood.trim(),
       city: raw.city.trim(),
       state: raw.state.trim().toUpperCase(),
+      estimated_value_cents: Math.max(0, parseBrlInputToCents(raw.estimated_value_brl)),
       notes: raw.notes.trim() || null,
     };
 

@@ -81,6 +81,11 @@ function positiveCentsValidator(control: AbstractControl): ValidationErrors | nu
       font-size: 0.75rem;
       color: var(--km-status-danger-text);
     }
+    .km-field__hint {
+      font-size: 0.75rem;
+      color: var(--km-text-muted);
+      line-height: 1.3;
+    }
     .km-inline-error {
       padding: 0.75rem 0.875rem;
       border-radius: var(--km-radius-md);
@@ -177,6 +182,25 @@ function positiveCentsValidator(control: AbstractControl): ValidationErrors | nu
           </div>
         </div>
 
+        <div class="km-field">
+          <label class="km-field__label" for="unit-estimated-value">
+            Valor estimado da unidade (opcional)
+          </label>
+          <input
+            id="unit-estimated-value"
+            pInputText
+            type="text"
+            inputmode="numeric"
+            class="km-full km-numeric"
+            placeholder="R$ 0,00"
+            formControlName="estimated_value_brl"
+            kmBrlMoneyInput
+          />
+          <small class="km-field__hint">
+            Opcional. Utilizado para calcular o ROI/Yield individual desta unidade.
+          </small>
+        </div>
+
         <div class="km-form-grid">
           <div class="km-field">
             <label class="km-field__label" for="unit-water">Medidor de água</label>
@@ -267,6 +291,7 @@ export class UnitFormDialogComponent {
     is_furnished: [false],
     base_rent_brl: ['R$ 0,00', [Validators.required, positiveCentsValidator]],
     condo_fee_brl: ['R$ 0,00'],
+    estimated_value_brl: [''],
     water_meter_code: ['', [Validators.maxLength(80)]],
     electricity_meter_code: ['', [Validators.maxLength(80)]],
     status: ['AVAILABLE' as UnitStatus, [Validators.required]],
@@ -286,6 +311,10 @@ export class UnitFormDialogComponent {
           is_furnished: editing.is_furnished,
           base_rent_brl: formatCentsToBrl(editing.base_rent_cents),
           condo_fee_brl: formatCentsToBrl(editing.condo_fee_cents),
+          estimated_value_brl:
+            (editing.estimated_value_cents ?? 0) > 0
+              ? formatCentsToBrl(editing.estimated_value_cents)
+              : '',
           water_meter_code: editing.water_meter_code ?? '',
           electricity_meter_code: editing.electricity_meter_code ?? '',
           status: editing.status,
@@ -297,6 +326,7 @@ export class UnitFormDialogComponent {
           is_furnished: false,
           base_rent_brl: '',
           condo_fee_brl: 'R$ 0,00',
+          estimated_value_brl: '',
           water_meter_code: '',
           electricity_meter_code: '',
           status: 'AVAILABLE',
@@ -324,6 +354,7 @@ export class UnitFormDialogComponent {
     const raw = this.form.getRawValue();
     const baseRentCents = parseBrlInputToCents(raw.base_rent_brl);
     const condoFeeCents = Math.max(0, parseBrlInputToCents(raw.condo_fee_brl));
+    const estimatedValueCents = Math.max(0, parseBrlInputToCents(raw.estimated_value_brl));
 
     const editing = this.unit();
     const targetPropertyId = this.propertyId();
@@ -342,6 +373,7 @@ export class UnitFormDialogComponent {
           is_furnished: raw.is_furnished,
           base_rent_cents: baseRentCents,
           condo_fee_cents: condoFeeCents,
+          estimated_value_cents: estimatedValueCents,
           water_meter_code: raw.water_meter_code.trim() || null,
           electricity_meter_code: raw.electricity_meter_code.trim() || null,
           status: raw.status,
@@ -352,6 +384,7 @@ export class UnitFormDialogComponent {
           is_furnished: raw.is_furnished,
           base_rent_cents: baseRentCents,
           condo_fee_cents: condoFeeCents,
+          estimated_value_cents: estimatedValueCents,
           water_meter_code: raw.water_meter_code.trim() || null,
           electricity_meter_code: raw.electricity_meter_code.trim() || null,
           status: raw.status,
