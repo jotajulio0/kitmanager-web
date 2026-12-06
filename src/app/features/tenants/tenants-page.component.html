@@ -56,6 +56,8 @@
                 <strong class="km-tenant-item__name">{{ tenant.full_name }}</strong>
                 @if (tenant.anonymized_at) {
                   <km-status-pill label="Anonimizado" tone="neutral" />
+                } @else if (!tenant.email) {
+                  <km-status-pill label="Sem e-mail" tone="warning" />
                 }
               </div>
               <span class="km-tenant-item__meta km-numeric">
@@ -146,6 +148,33 @@
           </ng-container>
         </div>
       </header>
+
+      <!-- Legacy Missing-Email Warning Banner -->
+      @if (!tenant.anonymized_at && !tenant.email) {
+        <section class="km-missing-email-banner" role="alert">
+          <div class="km-missing-email-banner__copy">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            <div>
+              <strong>E-mail do inquilino não cadastrado</strong>
+              <p>
+                Cadastre um e-mail válido para emitir cobranças Pix/Boleto via Mercado Pago e
+                liberar o acesso ao Portal do Inquilino.
+              </p>
+            </div>
+          </div>
+          <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-envelope"
+              label="Cadastrar e-mail"
+              (onClick)="openEditTenantDialog(tenant)"
+            />
+          </ng-container>
+        </section>
+      }
 
       <!-- Punctuality Summary Strip -->
       <section class="km-punctuality-strip" aria-label="Resumo de pontualidade">

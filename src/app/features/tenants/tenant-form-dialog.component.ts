@@ -56,9 +56,24 @@ import { TenantsService } from './tenants.service';
       font-weight: 500;
       color: var(--km-text-primary);
     }
+    .km-field__hint {
+      font-size: 0.75rem;
+      color: var(--km-text-muted);
+      line-height: 1.4;
+    }
     .km-field__error {
       font-size: 0.75rem;
       color: var(--km-status-danger-text);
+    }
+    .km-warning-callout {
+      padding: 0.75rem 0.875rem;
+      border-radius: var(--km-radius-md);
+      border: 1px solid var(--km-status-warning-border);
+      background: var(--km-status-warning-bg);
+      color: var(--km-status-warning-text);
+      font-size: 0.8125rem;
+      line-height: 1.45;
+      margin-bottom: 0.75rem;
     }
     .km-inline-error {
       padding: 0.75rem 0.875rem;
@@ -106,6 +121,14 @@ import { TenantsService } from './tenants.service';
       @if (serverError(); as error) {
         <div class="km-inline-error" role="alert">
           <strong>{{ error.title }}</strong> — {{ error.detail }}
+        </div>
+      }
+
+      @if (isLegacyMissingEmail()) {
+        <div class="km-warning-callout" role="status">
+          <strong>E-mail obrigatório pendente:</strong> este inquilino ainda não possui um e-mail
+          cadastrado. Informe um e-mail válido para permitir cobranças Pix/Boleto via Mercado Pago e
+          acesso ao Portal do Inquilino.
         </div>
       }
 
@@ -175,17 +198,23 @@ import { TenantsService } from './tenants.service';
           </div>
 
           <div class="km-field">
-            <label class="km-field__label" for="tenant-email">E-mail</label>
+            <label class="km-field__label" for="tenant-email">E-mail *</label>
             <input
               id="tenant-email"
               pInputText
               type="email"
               class="km-full"
-              placeholder="opcional@email.com"
+              placeholder="inquilino@email.com"
               formControlName="email"
             />
+            <small class="km-field__hint">
+              Obrigatório para emitir cobranças Pix/Boleto via Mercado Pago e liberar o Portal do
+              Inquilino.
+            </small>
             @if (isInvalid('email')) {
-              <small class="km-field__error">Informe um e-mail válido.</small>
+              <small class="km-field__error" role="alert">
+                {{ emailErrorMessage() }}
+              </small>
             }
           </div>
         </div>
@@ -250,8 +279,8 @@ import { TenantsService } from './tenants.service';
             <div class="km-toggle-box__copy">
               <strong>Receber notificações automáticas por WhatsApp</strong>
               <span class="km-toggle-box__hint">
-                Envia lembretes de vencimento, confirmações de pagamento e avisos de atraso (mensagens
-                automáticas sem resposta).
+                Envia cobranças Pix/Boleto, lembretes de vencimento, confirmações de pagamento e
+                avisos de atraso automaticamente (mensagens sem resposta).
               </span>
               @if (tenant()?.whatsapp_opt_in_at; as optInAt) {
                 <span class="km-toggle-box__hint km-numeric">
@@ -302,12 +331,17 @@ export class TenantFormDialogComponent {
     this.tenant() ? 'Editar Inquilino' : 'Novo Inquilino'
   );
 
+  protected readonly isLegacyMissingEmail = computed(() => {
+    const editing = this.tenant();
+    return Boolean(editing && !editing.anonymized_at && !editing.email?.trim());
+  });
+
   protected readonly form = this.fb.nonNullable.group({
     full_name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(150)]],
     cpf: ['', [Validators.required, cpfValidator]],
     rg: ['', [Validators.maxLength(30)]],
     phone: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(30)]],
-    email: ['', [Validators.email, Validators.maxLength(255)]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
     profession: ['', [Validators.maxLength(120)]],
     monthly_income_brl: ['R$ 0,00'],
     emergency_contact_name: ['', [Validators.maxLength(150)]],
@@ -378,7 +412,20 @@ export class TenantFormDialogComponent {
     return ctrl.invalid && (ctrl.touched || ctrl.dirty);
   }
 
+  protected emailErrorMessage(): string {
+    const ctrl = this.form.controls.email;
+    if (ctrl.hasError('required')) {
+      return 'O e-mail do inquilino é obrigatório.';
+    }
+    return 'Informe um e-mail válido.';
+  }
+
   protected onSubmit(): void {
+    const trimmedEmail = this.form.controls.email.value.trim();
+    if (trimmedEmail !== this.form.controls.email.value) {
+      this.form.controls.email.setValue(trimmedEmail);
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -390,7 +437,7 @@ export class TenantFormDialogComponent {
       cpf: digitsOnly(raw.cpf),
       rg: raw.rg.trim() || null,
       phone: digitsOnly(raw.phone),
-      email: raw.email.trim() || null,
+      email: raw.email.trim(),
       profession: raw.profession.trim() || null,
       monthly_income_cents: Math.max(0, parseBrlInputToCents(raw.monthly_income_brl)),
       emergency_contact_name: raw.emergency_contact_name.trim() || null,

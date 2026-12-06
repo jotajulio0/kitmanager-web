@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
@@ -78,6 +78,7 @@ interface DocCategoryOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TenantsPageComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   private readonly tenantsService = inject(TenantsService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
@@ -134,7 +135,8 @@ export class TenantsPageComponent implements OnInit {
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe((term) => this.loadTenants(term));
 
-    this.loadTenants('');
+    const focusTenantId = this.route.snapshot.queryParamMap.get('tenantId');
+    this.loadTenants('', focusTenantId);
   }
 
   protected loadTenants(search: string, preserveTenantId?: string | null): void {
