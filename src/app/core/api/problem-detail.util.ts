@@ -199,12 +199,44 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
     'O recibo está disponível apenas para faturas pagas.',
   ],
   [
-    /(payment gateway|gateway).*(not configured|inactive|disabled)|online payment.*(not enabled|disabled)/i,
+    /invalid,?\s*expired,?\s*(or\s*already\s*used\s*)?oauth\s*state|oauth\s*state.*(invalid|expired|used|mismatch|not found)|pkce.*(invalid|expired|mismatch)/i,
+    'A sessão de conexão com o Mercado Pago expirou ou já foi utilizada. Tente conectar novamente.',
+  ],
+  [
+    /mercado\s*pago.*oauth.*(not configured|disabled|unavailable)|oauth.*not configured/i,
+    'A integração com o gateway de pagamento está temporariamente indisponível. Tente novamente em alguns minutos.',
+  ],
+  [
+    /tenant.*email.*(required|missing|empty)|missing.*tenant.*email|valid email.*(mercado\s*pago|charge)/i,
+    'É obrigatório cadastrar um e-mail válido para o inquilino antes de emitir cobranças via Mercado Pago.',
+  ],
+  [
+    /unsupported billing[_ ]?type|billing[_ ]?type.*(not supported|unsupported|not allowed)|undefined.*(not supported|mercado\s*pago)/i,
+    'Este meio de pagamento não é suportado pelo gateway ativo. Selecione Pix ou Boleto.',
+  ],
+  [
+    /invalid payment gateway credentials|(invalid|unauthorized|rejected).*asaas.*(api[_ ]?key|key|token)|asaas.*invalid.*(api[_ ]?key|credentials)/i,
+    'Credenciais inválidas. Verifique a chave de API e o ambiente selecionado.',
+  ],
+  [
+    /api[_ ]?key\s*(is\s*)?required/i,
+    'Informe a chave de API do Asaas para concluir a configuração.',
+  ],
+  [
+    /amount.*(must be )?greater than zero|amount_cents.*positive/i,
+    'O valor da fatura precisa ser maior que zero para gerar uma cobrança.',
+  ],
+  [
+    /no active payment gateway|(payment gateway|gateway).*(not configured|inactive|disabled)|online payment.*(not enabled|disabled)/i,
     'O pagamento online não está configurado ou habilitado para esta organização.',
   ],
   [
     /(active )?charge.*already exists/i,
     'Já existe uma cobrança ativa para esta fatura.',
+  ],
+  [
+    /invoice.*(not chargeable|not payable)/i,
+    'Esta fatura não pode receber cobrança no status atual (paga ou cancelada).',
   ],
   [
     /no active charge|charge not found/i,
@@ -215,7 +247,7 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
     'Conflito de idempotência: esta requisição já foi enviada com dados diferentes.',
   ],
   [
-    /asaas|payment (gateway|provider)/i,
+    /asaas|mercado\s*pago|payment (gateway|provider)/i,
     'Falha na comunicação com o gateway de pagamento. Verifique as credenciais e tente novamente.',
   ],
 
@@ -341,8 +373,13 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   city: 'Cidade',
   state: 'UF',
   api_key: 'Chave de API',
+  provider: 'Provedor de pagamento',
   environment: 'Ambiente',
   billing_type: 'Forma de cobrança',
+  default_billing_type: 'Forma de cobrança padrão',
+  auto_issue_on_invoice_generation: 'Emissão automática de cobrança',
+  asaas_notifications_enabled: 'Notificações nativas do Asaas',
+  code: 'Código de autorização',
   payment_method: 'Forma de pagamento',
   priority: 'Prioridade',
   status: 'Status',
