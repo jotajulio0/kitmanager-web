@@ -53,7 +53,8 @@ const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
 
 const URL_SECTION_FALLBACKS: readonly { prefix: string; label: string }[] = [
   { prefix: '/settings/notifications', label: 'Configurações · Notificações (WhatsApp)' },
-  { prefix: '/settings/payments', label: 'Configurações · Pagamentos (Asaas)' },
+  { prefix: '/settings/payment-gateway', label: 'Configurações · Gateway de Pagamentos' },
+  { prefix: '/settings/payments', label: 'Configurações · Gateway de Pagamentos' },
   { prefix: '/settings/team', label: 'Configurações · Equipe' },
   { prefix: '/settings', label: 'Configurações' },
   { prefix: '/notifications', label: 'Notificações' },

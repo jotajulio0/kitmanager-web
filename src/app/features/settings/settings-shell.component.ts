@@ -11,7 +11,7 @@ function resolveSettingsTab(url: string): SettingsTabValue {
   if (url.includes('/settings/notifications')) {
     return 'notifications';
   }
-  if (url.includes('/settings/payments')) {
+  if (url.includes('/settings/payments') || url.includes('/settings/payment-gateway')) {
     return 'payments';
   }
   return 'team';
@@ -35,7 +35,7 @@ function resolveSettingsTab(url: string): SettingsTabValue {
     <div class="km-page">
       <km-page-header
         title="Configurações"
-        subtitle="Gerencie membros da equipe, permissões de acesso, gateway de pagamentos Asaas e notificações automáticas por WhatsApp."
+        subtitle="Gerencie membros da equipe, permissões de acesso, gateways de pagamento (Mercado Pago e Asaas) e notificações automáticas por WhatsApp."
       />
 
       <p-tabs
@@ -53,7 +53,7 @@ function resolveSettingsTab(url: string): SettingsTabValue {
           <p-tab value="payments">
             <span class="km-tab-label">
               <i class="pi pi-credit-card" aria-hidden="true"></i>
-              Gateway de Pagamentos (Asaas)
+              Gateway de Pagamentos
             </span>
           </p-tab>
           <p-tab value="notifications">

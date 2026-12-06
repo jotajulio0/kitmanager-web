@@ -1,241 +1,558 @@
 @if (loading()) {
   <div class="km-card km-gateway-skeleton">
-    <p-skeleton width="40%" height="1.25rem" />
-    <p-skeleton width="100%" height="2.5rem" />
-    <p-skeleton width="100%" height="2.5rem" />
-  </div>
-} @else if (!config() && !showOnboardingForm()) {
-  <section class="km-card km-onboarding-card">
-    <div class="km-onboarding-icon" aria-hidden="true">
-      <i class="pi pi-qrcode"></i>
+    <p-skeleton width="42%" height="1.25rem" />
+    <div class="km-provider-cards">
+      <p-skeleton width="100%" height="7rem" borderRadius="12px" />
+      <p-skeleton width="100%" height="7rem" borderRadius="12px" />
     </div>
-    <h2 class="km-section-title">Conecte sua conta Asaas (Pix e Boleto)</h2>
-    <p class="km-page-subtitle">
-      Emita cobranças Pix com QR Code e boletos registrados diretamente pelo KitnetManager, com baixa
-      automática via webhook autenticado. Comece no ambiente Sandbox ou conecte sua conta de Produção.
-    </p>
+    <p-skeleton width="100%" height="12rem" borderRadius="12px" />
+  </div>
+} @else if (loadError(); as error) {
+  <section class="km-card km-gateway-card" role="alert">
+    <h2 class="km-section-title">{{ error.title }}</h2>
+    <p class="km-page-subtitle">{{ error.detail }}</p>
     <div>
       <p-button
         type="button"
-        icon="pi pi-bolt"
-        label="Configurar integração Asaas"
-        (onClick)="startOnboarding()"
+        severity="secondary"
+        [outlined]="true"
+        icon="pi pi-refresh"
+        label="Tentar novamente"
+        (onClick)="loadConfigs()"
       />
     </div>
   </section>
 } @else {
   <div class="km-gateway-grid">
-    <!-- One-Time Secret Reveal Warning Banner -->
-    @if (revealedWebhookSecret(); as secret) {
-      <section class="km-secret-banner" role="alert">
-        <div class="km-secret-banner__head">
+    <!-- Active Provider Summary Strip -->
+    <section class="km-status-banner" aria-label="Gateway de pagamento ativo">
+      <div class="km-status-banner__copy">
+        @if (activeConfig(); as active) {
           <strong>
-            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-            Segredo do Webhook gerado (exibição única)
+            Gateway ativo: {{ paymentProviderLabel(active.provider) }}
           </strong>
-          <p-button
-            type="button"
-            severity="secondary"
-            [text]="true"
-            size="small"
-            icon="pi pi-times"
-            ariaLabel="Fechar aviso"
-            (onClick)="dismissRevealedSecret()"
-          />
-        </div>
-        <p class="km-secret-banner__notice">
-          Este segredo (asaas-access-token) é exibido apenas uma vez. Guarde-o e cole no painel do
-          Asaas agora.
-        </p>
-        <div class="km-copy-field">
-          <code class="km-code-value">{{ secret }}</code>
-          <p-button
-            type="button"
-            size="small"
-            icon="pi pi-copy"
-            label="Copiar segredo"
-            (onClick)="copyValue(secret, 'Segredo do webhook')"
-          />
-        </div>
-      </section>
-    }
-
-    <!-- Configuration Form Card -->
-    <section class="km-card km-gateway-card">
-      <header class="km-gateway-card__head">
-        <div>
-          <h2 class="km-section-title">Credenciais Asaas API v3</h2>
-          <p class="km-page-subtitle">
-            Sua chave de API é criptografada com AES-256-GCM antes de ser armazenada.
-          </p>
-        </div>
-        @if (config(); as cfg) {
-          <km-status-pill
-            [label]="cfg.environment === 'PRODUCTION' ? 'Produção' : 'Sandbox'"
-            [tone]="cfg.environment === 'PRODUCTION' ? 'success' : 'warning'"
-          />
+          <span>
+            Apenas um provedor pode ficar ativo por vez na organização. Cobranças de outros
+            provedores já emitidas continuam sendo acompanhadas normalmente.
+          </span>
+        } @else {
+          <strong>Nenhum gateway de pagamento ativo</strong>
+          <span>
+            Conecte o Mercado Pago em 1 clique (recomendado) ou configure sua chave de API do Asaas
+            para emitir cobranças Pix e Boleto com baixa automática.
+          </span>
         }
-      </header>
-
-      @if (serverError(); as error) {
-        <div class="km-inline-error" role="alert">
-          <strong>{{ error.title }}</strong> — {{ error.detail }}
-        </div>
+      </div>
+      @if (activeConfig(); as active) {
+        <km-status-pill
+          [label]="active.environment === 'PRODUCTION' ? 'Produção' : 'Sandbox'"
+          [tone]="active.environment === 'PRODUCTION' ? 'success' : 'warning'"
+        />
+      } @else {
+        <km-status-pill label="Inativo" tone="neutral" />
       }
-
-      <form class="km-gateway-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
-        <div class="km-field">
-          <span class="km-field__label">Ambiente</span>
-          <p-selectbutton
-            formControlName="environment"
-            [options]="environmentOptions"
-            optionLabel="label"
-            optionValue="value"
-            [allowEmpty]="false"
-          />
-        </div>
-
-        <div class="km-field">
-          <label class="km-field__label" for="asaas-api-key">
-            Chave de API Asaas
-            @if (config()?.api_key_masked; as masked) {
-              <span class="km-masked-badge km-numeric">Atual: {{ masked }}</span>
-            }
-          </label>
-          <p-password
-            inputId="asaas-api-key"
-            formControlName="api_key"
-            [feedback]="false"
-            [toggleMask]="true"
-            [fluid]="true"
-            [placeholder]="
-              config()
-                ? 'Deixe em branco para manter a chave atual'
-                : 'Cole sua chave $aact_... do Asaas'
-            "
-          />
-        </div>
-
-        <div class="km-field">
-          <label class="km-field__label" for="asaas-billing-type">Tipo de cobrança padrão</label>
-          <p-select
-            inputId="asaas-billing-type"
-            formControlName="default_billing_type"
-            [options]="billingTypeOptions"
-            optionLabel="label"
-            optionValue="value"
-            [fluid]="true"
-            appendTo="body"
-          />
-        </div>
-
-        <div class="km-toggle-list">
-          <label class="km-toggle-row" for="toggle-auto-issue">
-            <div>
-              <strong>Emitir cobrança automaticamente ao gerar faturas mensais</strong>
-              <span class="km-toggle-row__hint">
-                Cada nova fatura mensal já nasce com cobrança Pix/Boleto no Asaas.
-              </span>
-            </div>
-            <p-toggleswitch
-              inputId="toggle-auto-issue"
-              formControlName="auto_issue_on_invoice_generation"
-            />
-          </label>
-
-          <label class="km-toggle-row" for="toggle-asaas-notif">
-            <div>
-              <strong>Permitir notificações nativas do Asaas ao inquilino</strong>
-              <span class="km-toggle-row__hint">
-                Desative caso prefira enviar os links manualmente via WhatsApp pelo KitnetManager.
-              </span>
-            </div>
-            <p-toggleswitch
-              inputId="toggle-asaas-notif"
-              formControlName="asaas_notifications_enabled"
-            />
-          </label>
-        </div>
-
-        <div class="km-actions-row">
-          @if (config()) {
-            <p-button
-              type="button"
-              severity="danger"
-              [outlined]="true"
-              icon="pi pi-power-off"
-              label="Desativar integração"
-              [loading]="disabling()"
-              (onClick)="confirmDeactivate()"
-            />
-          }
-          <p-button
-            type="submit"
-            icon="pi pi-check"
-            label="Salvar configuração"
-            [loading]="saving()"
-            [disabled]="saving()"
-          />
-        </div>
-      </form>
     </section>
 
-    <!-- Webhook Setup Card -->
-    @if (config(); as cfg) {
+    <!-- Provider Selector Cards -->
+    <section class="km-provider-cards" aria-label="Selecionar provedor de pagamento">
+      <button
+        type="button"
+        class="km-provider-card"
+        [class.km-provider-card--selected]="selectedProvider() === 'MERCADO_PAGO'"
+        [attr.aria-pressed]="selectedProvider() === 'MERCADO_PAGO'"
+        (click)="selectProvider('MERCADO_PAGO')"
+      >
+        <div class="km-provider-card__head">
+          <div class="km-provider-card__title-group">
+            <strong>Mercado Pago</strong>
+            <km-status-pill label="Recomendado" tone="info" />
+          </div>
+          @if (mercadoPagoConfig()?.is_active) {
+            <km-status-pill label="Ativo" tone="success" />
+          } @else if (isMercadoPagoConnected()) {
+            <km-status-pill label="Conectado (Inativo)" tone="neutral" />
+          } @else {
+            <km-status-pill label="Conexão em 1 clique" tone="neutral" />
+          }
+        </div>
+        <p class="km-provider-card__desc">
+          Conexão segura via OAuth 2.0 sem copiar chaves de API. Baixa automática de Pix e Boleto.
+        </p>
+      </button>
+
+      <button
+        type="button"
+        class="km-provider-card"
+        [class.km-provider-card--selected]="selectedProvider() === 'ASAAS'"
+        [attr.aria-pressed]="selectedProvider() === 'ASAAS'"
+        (click)="selectProvider('ASAAS')"
+      >
+        <div class="km-provider-card__head">
+          <div class="km-provider-card__title-group">
+            <strong>Asaas</strong>
+            <km-status-pill label="API Key" tone="neutral" />
+          </div>
+          @if (asaasConfig()?.is_active) {
+            <km-status-pill label="Ativo" tone="success" />
+          } @else if (asaasConfig()) {
+            <km-status-pill label="Configurado (Inativo)" tone="neutral" />
+          } @else {
+            <km-status-pill label="Não configurado" tone="neutral" />
+          }
+        </div>
+        <p class="km-provider-card__desc">
+          Integração via chave de API v3 com provisionamento automático de webhook para Pix e Boleto.
+        </p>
+      </button>
+    </section>
+
+    <!-- MERCADO PAGO PANEL -->
+    @if (selectedProvider() === 'MERCADO_PAGO') {
       <section class="km-card km-gateway-card">
         <header class="km-gateway-card__head">
           <div>
-            <h2 class="km-section-title">Configuração do Webhook no Asaas</h2>
+            <h2 class="km-section-title">Mercado Pago — Conexão em 1 clique</h2>
             <p class="km-page-subtitle">
-              Necessário para baixar faturas automaticamente quando o inquilino pagar via Pix ou
-              Boleto.
+              Conecte sua conta do Mercado Pago com 1 clique. O dinheiro dos aluguéis cai direto na
+              sua conta, com taxa zero do KitManager (apenas a tarifa do Mercado Pago) e baixa
+              automática.
             </p>
           </div>
-          <km-status-pill label="Baixa automática" tone="info" />
+          <div class="km-pill-row">
+            @if (mercadoPagoConfig(); as mp) {
+              @if (mp.oauth_connected) {
+                <km-status-pill label="Conectado" tone="success" icon="pi pi-check-circle" />
+              }
+              <km-status-pill
+                [label]="mp.environment === 'PRODUCTION' ? 'Produção' : 'Sandbox'"
+                [tone]="mp.environment === 'PRODUCTION' ? 'success' : 'warning'"
+              />
+              @if (mp.webhook_auto_configured) {
+                <km-status-pill label="Webhook configurado automaticamente" tone="info" />
+              }
+            }
+          </div>
         </header>
 
-        <div class="km-field">
-          <span class="km-field__label">URL do Webhook (somente leitura)</span>
-          <div class="km-copy-field">
-            <code class="km-code-value">{{ cfg.webhook_url }}</code>
+        @if (mpError(); as error) {
+          <div class="km-inline-error" role="alert">
+            <strong>{{ error.title }}</strong> — {{ error.detail }}
+          </div>
+        }
+
+        @if (mercadoPagoConfig(); as mp) {
+          @if (mp.oauth_connected) {
+            <!-- Connected Account Metadata -->
+            <dl class="km-meta-grid">
+              <div class="km-meta-item">
+                <dt>Conta Mercado Pago (ID)</dt>
+                <dd class="km-numeric">{{ mp.external_account_id || 'Vinculada' }}</dd>
+              </div>
+              <div class="km-meta-item">
+                <dt>Credencial OAuth</dt>
+                <dd class="km-numeric">{{ mp.api_key_masked || 'OAuth protegido' }}</dd>
+              </div>
+              @if (mp.token_expires_at) {
+                <div class="km-meta-item">
+                  <dt>Renovação automática do token</dt>
+                  <dd class="km-numeric">
+                    Válido até {{ mp.token_expires_at | date: 'dd/MM/yyyy HH:mm' }}
+                  </dd>
+                </div>
+              }
+            </dl>
+          }
+        }
+
+        <div class="km-info-callout">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <span>
+            Para emitir cobranças Pix ou Boleto pelo Mercado Pago, cada inquilino precisa ter um
+            <strong>e-mail válido</strong> cadastrado.
+          </span>
+        </div>
+
+        <form
+          class="km-gateway-form"
+          [formGroup]="mpForm"
+          (ngSubmit)="isMercadoPagoConnected() ? saveMercadoPagoPreferences() : startMercadoPagoConnect()"
+          novalidate
+        >
+          <div class="km-field">
+            <label class="km-field__label" for="mp-billing-type">
+              Meio de pagamento padrão (Mercado Pago)
+            </label>
+            <p-select
+              inputId="mp-billing-type"
+              formControlName="default_billing_type"
+              [options]="mercadoPagoBillingOptions"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+              appendTo="body"
+            />
+            <small class="km-field__hint">
+              O Mercado Pago suporta cobranças individuais por Pix ou Boleto Bancário.
+            </small>
+          </div>
+
+          <div class="km-toggle-list">
+            <label class="km-toggle-row" for="mp-auto-issue">
+              <div>
+                <strong>Emitir cobrança automaticamente ao gerar faturas mensais</strong>
+                <span class="km-toggle-row__hint">
+                  Cada nova fatura mensal já nasce com cobrança Pix ou Boleto no Mercado Pago e
+                  envio automático pelo WhatsApp (quando ativo).
+                </span>
+              </div>
+              <p-toggleswitch
+                inputId="mp-auto-issue"
+                formControlName="auto_issue_on_invoice_generation"
+              />
+            </label>
+          </div>
+
+          @if (isMercadoPagoConnected() && mercadoPagoConfig(); as mp) {
+            <div class="km-actions-row">
+              @if (mp.is_active) {
+                <p-button
+                  type="button"
+                  severity="danger"
+                  [outlined]="true"
+                  icon="pi pi-power-off"
+                  label="Desativar"
+                  [loading]="disablingProvider() === 'MERCADO_PAGO'"
+                  [disabled]="disablingProvider() !== null"
+                  (onClick)="confirmDeactivate('MERCADO_PAGO')"
+                />
+              } @else {
+                <p-button
+                  type="button"
+                  severity="success"
+                  icon="pi pi-bolt"
+                  label="Ativar Mercado Pago"
+                  [loading]="savingMercadoPago()"
+                  [disabled]="savingMercadoPago()"
+                  (onClick)="saveMercadoPagoPreferences(true)"
+                />
+              }
+
+              <p-button
+                type="button"
+                severity="secondary"
+                [outlined]="true"
+                icon="pi pi-refresh"
+                label="Reconectar conta"
+                [loading]="connectingMercadoPago()"
+                [disabled]="connectingMercadoPago()"
+                (onClick)="startMercadoPagoConnect()"
+              />
+
+              <p-button
+                type="submit"
+                icon="pi pi-check"
+                label="Salvar preferências"
+                [loading]="savingMercadoPago()"
+                [disabled]="savingMercadoPago()"
+              />
+            </div>
+          } @else {
+            <div class="km-actions-row">
+              <p-button
+                type="submit"
+                icon="pi pi-link"
+                label="Conectar com Mercado Pago"
+                [loading]="connectingMercadoPago()"
+                [disabled]="connectingMercadoPago()"
+              />
+            </div>
+          }
+        </form>
+      </section>
+    }
+
+    <!-- ASAAS PANEL -->
+    @if (selectedProvider() === 'ASAAS') {
+      <!-- One-Time Secret Reveal Warning Banner (Only when auto-webhook failed) -->
+      @if (revealedWebhookSecret(); as secret) {
+        <section class="km-secret-banner" role="alert">
+          <div class="km-secret-banner__head">
+            <strong>
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+              Segredo do Webhook gerado (exibição única)
+            </strong>
             <p-button
               type="button"
               severity="secondary"
-              [outlined]="true"
+              [text]="true"
               size="small"
-              icon="pi pi-copy"
-              label="Copiar URL"
-              (onClick)="copyValue(cfg.webhook_url, 'URL do webhook')"
+              icon="pi pi-times"
+              ariaLabel="Fechar aviso"
+              (onClick)="dismissRevealedSecret()"
             />
           </div>
-        </div>
+          <p class="km-secret-banner__notice">
+            Este segredo é exibido apenas uma vez — copie e salve agora para configurar o campo
+            <strong>asaas-access-token</strong> no painel do Asaas.
+          </p>
+          <div class="km-copy-field">
+            <code class="km-code-value">{{ secret }}</code>
+            <p-button
+              type="button"
+              size="small"
+              icon="pi pi-copy"
+              label="Copiar segredo"
+              (onClick)="copyValue(secret, 'Segredo do webhook')"
+            />
+          </div>
+        </section>
+      }
 
-        <ol class="km-webhook-steps">
-          <li>Acesse o painel do Asaas e abra <strong>Integrações → Webhooks</strong>.</li>
-          <li>Clique em <strong>Novo Webhook</strong> e cole a URL acima.</li>
-          <li>
-            No campo <strong>Token de autenticação (asaas-access-token)</strong>, cole o segredo
-            exibido na criação ou gere um novo abaixo.
-          </li>
-          <li>
-            Ative os eventos de pagamento (<code>PAYMENT_RECEIVED</code>,
-            <code>PAYMENT_CONFIRMED</code>, <code>PAYMENT_OVERDUE</code> e
-            <code>PAYMENT_REFUNDED</code>).
-          </li>
-        </ol>
+      <section class="km-card km-gateway-card">
+        <header class="km-gateway-card__head">
+          <div>
+            <h2 class="km-section-title">Asaas — Credenciais API v3</h2>
+            <p class="km-page-subtitle">
+              Sua chave de API é criptografada com AES-256-GCM e o webhook de baixa automática é
+              provisionado automaticamente ao salvar.
+            </p>
+          </div>
+          @if (asaasConfig(); as cfg) {
+            <div class="km-pill-row">
+              <km-status-pill
+                [label]="cfg.is_active ? 'Ativo' : 'Inativo'"
+                [tone]="cfg.is_active ? 'success' : 'neutral'"
+              />
+              <km-status-pill
+                [label]="cfg.environment === 'PRODUCTION' ? 'Produção' : 'Sandbox'"
+                [tone]="cfg.environment === 'PRODUCTION' ? 'success' : 'warning'"
+              />
+            </div>
+          }
+        </header>
 
-        <div class="km-actions-row">
-          <p-button
-            type="button"
-            severity="secondary"
-            [outlined]="true"
-            icon="pi pi-key"
-            label="Rotacionar Segredo do Webhook"
-            [loading]="rotating()"
-            (onClick)="confirmRotateSecret()"
-          />
-        </div>
+        @if (asaasError(); as error) {
+          <div class="km-inline-error" role="alert">
+            <strong>{{ error.title }}</strong> — {{ error.detail }}
+          </div>
+        }
+
+        <form
+          class="km-gateway-form"
+          [formGroup]="asaasForm"
+          (ngSubmit)="onSubmitAsaas()"
+          novalidate
+        >
+          <div class="km-field">
+            <span class="km-field__label">Ambiente</span>
+            <p-selectbutton
+              formControlName="environment"
+              [options]="environmentOptions"
+              optionLabel="label"
+              optionValue="value"
+              [allowEmpty]="false"
+            />
+          </div>
+
+          <div class="km-field">
+            <label class="km-field__label" for="asaas-api-key">
+              Chave de API Asaas
+              @if (asaasConfig()?.api_key_masked; as masked) {
+                <span class="km-masked-badge km-numeric">Atual: {{ masked }}</span>
+              }
+            </label>
+            <p-password
+              inputId="asaas-api-key"
+              formControlName="api_key"
+              [feedback]="false"
+              [toggleMask]="true"
+              [fluid]="true"
+              [placeholder]="
+                asaasConfig()
+                  ? 'Deixe em branco para manter a chave atual'
+                  : 'Cole sua chave $aact_... do Asaas'
+              "
+            />
+          </div>
+
+          <div class="km-field">
+            <label class="km-field__label" for="asaas-billing-type">Tipo de cobrança padrão</label>
+            <p-select
+              inputId="asaas-billing-type"
+              formControlName="default_billing_type"
+              [options]="asaasBillingOptions"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+              appendTo="body"
+            />
+          </div>
+
+          <div class="km-toggle-list">
+            <label class="km-toggle-row" for="toggle-auto-issue">
+              <div>
+                <strong>Emitir cobrança automaticamente ao gerar faturas mensais</strong>
+                <span class="km-toggle-row__hint">
+                  Cada nova fatura mensal já nasce com cobrança Pix/Boleto no Asaas.
+                </span>
+              </div>
+              <p-toggleswitch
+                inputId="toggle-auto-issue"
+                formControlName="auto_issue_on_invoice_generation"
+              />
+            </label>
+
+            <label class="km-toggle-row" for="toggle-asaas-notif">
+              <div>
+                <strong>Permitir notificações nativas do Asaas ao inquilino</strong>
+                <span class="km-toggle-row__hint">
+                  Desative caso utilize as notificações automáticas por WhatsApp do KitnetManager.
+                </span>
+              </div>
+              <p-toggleswitch
+                inputId="toggle-asaas-notif"
+                formControlName="asaas_notifications_enabled"
+              />
+            </label>
+          </div>
+
+          <div class="km-actions-row">
+            @if (asaasConfig()?.is_active) {
+              <p-button
+                type="button"
+                severity="danger"
+                [outlined]="true"
+                icon="pi pi-power-off"
+                label="Desativar"
+                [loading]="disablingProvider() === 'ASAAS'"
+                [disabled]="disablingProvider() !== null"
+                (onClick)="confirmDeactivate('ASAAS')"
+              />
+            }
+            <p-button
+              type="submit"
+              icon="pi pi-check"
+              [label]="
+                asaasConfig() && !asaasConfig()!.is_active
+                  ? 'Salvar e ativar Asaas'
+                  : 'Salvar configuração'
+              "
+              [loading]="savingAsaas()"
+              [disabled]="savingAsaas()"
+            />
+          </div>
+        </form>
       </section>
+
+      <!-- Asaas Webhook Status / Fallback Card -->
+      @if (asaasConfig(); as cfg) {
+        <section class="km-card km-gateway-card">
+          <header class="km-gateway-card__head">
+            <div>
+              <h2 class="km-section-title">Webhook de Baixa Automática (Asaas)</h2>
+              <p class="km-page-subtitle">
+                Permite baixar faturas automaticamente quando o inquilino paga via Pix ou Boleto.
+              </p>
+            </div>
+            @if (cfg.webhook_auto_configured) {
+              <km-status-pill
+                label="Webhook configurado automaticamente no Asaas"
+                tone="success"
+                icon="pi pi-check-circle"
+              />
+            } @else {
+              <km-status-pill
+                label="Configuração manual pendente"
+                tone="warning"
+                icon="pi pi-exclamation-triangle"
+              />
+            }
+          </header>
+
+          @if (cfg.webhook_auto_configured) {
+            <details class="km-advanced-details">
+              <summary>Opções avançadas do webhook (URL e rotação de segredo)</summary>
+              <div class="km-advanced-details__body">
+                <div class="km-field">
+                  <span class="km-field__label">URL do Webhook (somente leitura)</span>
+                  <div class="km-copy-field">
+                    <code class="km-code-value">{{ cfg.webhook_url }}</code>
+                    <p-button
+                      type="button"
+                      severity="secondary"
+                      [outlined]="true"
+                      size="small"
+                      icon="pi pi-copy"
+                      label="Copiar URL"
+                      (onClick)="copyValue(cfg.webhook_url, 'URL do webhook')"
+                    />
+                  </div>
+                </div>
+
+                <div class="km-actions-row">
+                  <p-button
+                    type="button"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    icon="pi pi-key"
+                    label="Rotacionar Segredo do Webhook"
+                    [loading]="rotatingAsaasSecret()"
+                    [disabled]="rotatingAsaasSecret()"
+                    (onClick)="confirmRotateAsaasSecret(false)"
+                  />
+                </div>
+              </div>
+            </details>
+          } @else {
+            <div class="km-warning-callout" role="status">
+              <strong>A configuração automática do webhook não pôde ser concluída.</strong>
+              Você pode tentar novamente automaticamente ou cadastrar a URL e o segredo manualmente
+              no painel do Asaas.
+            </div>
+
+            <div class="km-field">
+              <span class="km-field__label">URL do Webhook (somente leitura)</span>
+              <div class="km-copy-field">
+                <code class="km-code-value">{{ cfg.webhook_url }}</code>
+                <p-button
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  icon="pi pi-copy"
+                  label="Copiar URL"
+                  (onClick)="copyValue(cfg.webhook_url, 'URL do webhook')"
+                />
+              </div>
+            </div>
+
+            <ol class="km-webhook-steps">
+              <li>Acesse o painel do Asaas e abra <strong>Integrações → Webhooks</strong>.</li>
+              <li>Clique em <strong>Novo Webhook</strong> e cole a URL acima.</li>
+              <li>
+                No campo <strong>Token de autenticação (asaas-access-token)</strong>, cole o segredo
+                exibido acima (ou gere um novo abaixo).
+              </li>
+              <li>
+                Ative os eventos <code>PAYMENT_RECEIVED</code>, <code>PAYMENT_CONFIRMED</code>,
+                <code>PAYMENT_OVERDUE</code> e <code>PAYMENT_REFUNDED</code>.
+              </li>
+            </ol>
+
+            <div class="km-actions-row">
+              <p-button
+                type="button"
+                icon="pi pi-sync"
+                label="Tentar configurar webhook automaticamente"
+                [loading]="rotatingAsaasSecret()"
+                [disabled]="rotatingAsaasSecret()"
+                (onClick)="confirmRotateAsaasSecret(true)"
+              />
+            </div>
+          }
+        </section>
+      }
     }
   </div>
 }
