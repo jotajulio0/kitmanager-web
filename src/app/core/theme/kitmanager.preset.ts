@@ -498,6 +498,96 @@ export const KitManagerPreset = definePreset(Aura, {
       `,
     },
 
+    toggleswitch: {
+      root: {
+        width: '2.75rem',
+        height: '1.5rem',
+        borderRadius: '9999px',
+        gap: '0.1875rem',
+        borderWidth: '1px',
+        borderColor: 'transparent',
+        hoverBorderColor: 'transparent',
+        checkedBorderColor: 'transparent',
+        checkedHoverBorderColor: 'transparent',
+        shadow: 'none',
+        transitionDuration: '150ms',
+        slideDuration: '180ms',
+        focusRing: {
+          width: '2px',
+          style: 'solid',
+          color: 'rgba(24, 24, 27, 0.18)',
+          offset: '2px',
+          shadow: 'none',
+        },
+      },
+      handle: {
+        size: '1.125rem',
+        borderRadius: '9999px',
+      },
+      colorScheme: {
+        light: {
+          root: {
+            background: '{surface.300}',
+            hoverBackground: '{surface.400}',
+            checkedBackground: '{zinc.900}',
+            checkedHoverBackground: '{zinc.800}',
+            disabledBackground: '{surface.200}',
+          },
+          handle: {
+            background: '#ffffff',
+            hoverBackground: '#ffffff',
+            checkedBackground: '#ffffff',
+            checkedHoverBackground: '#ffffff',
+            disabledBackground: '{surface.50}',
+          },
+        },
+        dark: {
+          root: {
+            background: '{zinc.700}',
+            hoverBackground: '{zinc.600}',
+            checkedBackground: '{zinc.100}',
+            checkedHoverBackground: '#ffffff',
+            disabledBackground: '{zinc.800}',
+          },
+          handle: {
+            background: '{zinc.200}',
+            hoverBackground: '#ffffff',
+            checkedBackground: '{zinc.950}',
+            checkedHoverBackground: '{zinc.950}',
+            disabledBackground: '{zinc.600}',
+          },
+        },
+      },
+      css: `
+        .p-toggleswitch {
+          position: relative;
+          display: inline-flex;
+          align-items: center;
+          flex-shrink: 0;
+          min-width: var(--p-toggleswitch-width, 2.75rem);
+          min-height: var(--p-toggleswitch-height, 1.5rem);
+          vertical-align: middle;
+        }
+        .p-toggleswitch-slider {
+          display: block;
+          width: 100%;
+          height: 100%;
+          box-sizing: border-box;
+        }
+        .p-toggleswitch-handle {
+          box-shadow: 0 1px 2px rgba(15, 23, 42, 0.22);
+        }
+        .p-toggleswitch.p-disabled {
+          opacity: 0.55;
+          cursor: not-allowed;
+        }
+        .p-toggleswitch.p-disabled .p-toggleswitch-input,
+        .p-toggleswitch.p-disabled .p-toggleswitch-slider {
+          cursor: not-allowed;
+        }
+      `,
+    },
+
     card: {
       root: {
         background: '{content.background}',
