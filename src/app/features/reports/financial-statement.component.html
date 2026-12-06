@@ -1,0 +1,228 @@
+<div class="km-report-view">
+  <!-- Filters & Export Buttons -->
+  <section class="km-card km-report-toolbar" aria-label="Filtros do demonstrativo financeiro">
+    <div class="km-report-controls">
+      <div class="km-report-field">
+        <label class="km-report-field__label" for="fs-from">De</label>
+        <input
+          id="fs-from"
+          pInputText
+          type="month"
+          class="km-numeric"
+          [ngModel]="fromMonth()"
+          (ngModelChange)="fromMonth.set($event)"
+        />
+      </div>
+
+      <div class="km-report-field">
+        <label class="km-report-field__label" for="fs-to">Até</label>
+        <input
+          id="fs-to"
+          pInputText
+          type="month"
+          class="km-numeric"
+          [ngModel]="toMonth()"
+          (ngModelChange)="toMonth.set($event)"
+        />
+      </div>
+
+      <div class="km-report-presets">
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          label="Últimos 6 meses"
+          (onClick)="applyPreset('6m')"
+        />
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          label="Últimos 12 meses"
+          (onClick)="applyPreset('12m')"
+        />
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          label="Ano atual"
+          (onClick)="applyPreset('ytd')"
+        />
+      </div>
+    </div>
+
+    <div class="km-report-actions">
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-file-pdf"
+        label="Exportar PDF"
+        [loading]="exportingFormat() === 'pdf'"
+        [disabled]="rangeValidationError() !== null || exportingFormat() !== null"
+        (onClick)="exportReport('pdf')"
+      />
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-file-excel"
+        label="Exportar CSV"
+        [loading]="exportingFormat() === 'csv'"
+        [disabled]="rangeValidationError() !== null || exportingFormat() !== null"
+        (onClick)="exportReport('csv')"
+      />
+    </div>
+  </section>
+
+  @if (rangeValidationError(); as validationMsg) {
+    <div class="km-report-banner km-report-banner--warning" role="alert">
+      <div>
+        <strong>Período inválido</strong>
+        <p>{{ validationMsg }}</p>
+      </div>
+    </div>
+  }
+
+  @if (error(); as err) {
+    <div class="km-report-banner km-report-banner--danger" role="alert">
+      <div>
+        <strong>{{ err.title }}</strong>
+        <p>{{ err.detail }}</p>
+      </div>
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-refresh"
+        label="Tentar novamente"
+        (onClick)="reload()"
+      />
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="km-kpi-grid">
+      @for (s of [1, 2, 3, 4]; track s) {
+        <p-skeleton width="100%" height="6rem" borderRadius="12px" />
+      }
+    </div>
+    <p-skeleton width="100%" height="16rem" borderRadius="12px" />
+  } @else if (report(); as data) {
+    <!-- Organization Scope Strip -->
+    <div class="km-scope-strip">
+      <span>
+        <strong>{{ data.organization_name }}</strong>
+        @if (data.organization_document) {
+          · {{ data.organization_document_type }}: {{ data.organization_document | cpfCnpj }}
+        }
+      </span>
+      <span class="km-cell-sub">
+        Escopo: {{ data.property_name || 'Todos os imóveis' }} ·
+        {{ formatYearMonthPtBr(data.from) }} a {{ formatYearMonthPtBr(data.to) }} ·
+        {{ data.totals.entry_count }} lançamento(s)
+      </span>
+    </div>
+
+    <!-- Totals KPI Bar -->
+    <section class="km-kpi-grid" aria-label="Totais do demonstrativo financeiro">
+      <km-kpi-card
+        label="Total de Entradas"
+        [value]="kpiInflowsFormatted()"
+        icon="pi pi-arrow-down-left"
+        tone="success"
+      />
+      <km-kpi-card
+        label="Taxas de Gateway"
+        [value]="kpiFeesFormatted()"
+        icon="pi pi-credit-card"
+        tone="neutral"
+      />
+      <km-kpi-card
+        label="Total de Saídas"
+        [value]="kpiOutflowsFormatted()"
+        icon="pi pi-arrow-up-right"
+        tone="warning"
+      />
+      <km-kpi-card
+        label="Resultado Líquido"
+        [value]="kpiNetResultFormatted()"
+        icon="pi pi-chart-line"
+        [tone]="kpiNetResultCents() >= 0 ? 'success' : 'danger'"
+      />
+    </section>
+
+    <!-- Ledger Table -->
+    <section class="km-card">
+      <h3 class="km-section-heading">Lançamentos (Regime de Caixa)</h3>
+
+      @if (data.entries.length === 0) {
+        <km-empty-state
+          icon="pi pi-book"
+          title="Nenhum lançamento no período"
+          description="Não foram encontradas entradas ou saídas liquidadas para o intervalo selecionado."
+        />
+      } @else {
+        <p-table
+          [value]="data.entries"
+          [paginator]="true"
+          [rows]="15"
+          [rowsPerPageOptions]="[15, 30, 50]"
+          [rowHover]="true"
+          [tableStyle]="{ 'min-width': '60rem' }"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Data</th>
+              <th>Tipo</th>
+              <th>Imóvel / Unidade</th>
+              <th>Categoria</th>
+              <th>Descrição</th>
+              <th class="km-col-right">Valor Bruto</th>
+              <th class="km-col-right">Taxa</th>
+              <th class="km-col-right">Valor Líquido</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td class="km-numeric">{{ row.date | date: 'dd/MM/yyyy' }}</td>
+              <td>
+                <km-status-pill
+                  [label]="row.type === 'INFLOW' ? 'Entrada' : 'Saída'"
+                  [tone]="row.type === 'INFLOW' ? 'success' : 'danger'"
+                />
+              </td>
+              <td>
+                <div class="km-cell-stack">
+                  <strong>{{ row.property_name }}</strong>
+                  @if (row.unit_identifier) {
+                    <span class="km-cell-sub">{{ row.unit_identifier }}</span>
+                  }
+                </div>
+              </td>
+              <td>{{ reportCategoryLabel(row.category) }}</td>
+              <td>{{ row.description }}</td>
+              <td class="km-col-right km-numeric">{{ row.gross_amount_cents | centsToBrl }}</td>
+              <td class="km-col-right km-numeric">{{ row.fee_amount_cents | centsToBrl }}</td>
+              <td
+                class="km-col-right km-numeric"
+                [class.km-text-positive]="row.type === 'INFLOW'"
+                [class.km-text-negative]="row.type === 'OUTFLOW'"
+              >
+                <strong>
+                  {{ row.type === 'OUTFLOW' ? '-' : '' }}{{ row.net_amount_cents | centsToBrl }}
+                </strong>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      }
+    </section>
+  }
+</div>

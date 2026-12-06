@@ -1,0 +1,168 @@
+<div class="km-report-view">
+  <section class="km-card km-report-toolbar" aria-label="Cabeçalho da inadimplência">
+    <div class="km-report-controls">
+      @if (report(); as data) {
+        <div class="km-delinq-meta">
+          <km-status-pill
+            [label]="'Data-base: ' + (data.as_of_date | date: 'dd/MM/yyyy')"
+            tone="neutral"
+            icon="pi pi-calendar"
+          />
+          <span class="km-cell-sub">
+            Total em aberto:
+            <strong class="km-numeric">{{ data.totals.total_due_cents | centsToBrl }}</strong>
+            ({{ data.totals.count }} fatura(s))
+          </span>
+        </div>
+      } @else {
+        <span class="km-cell-sub">Análise de atrasos por faixa de vencimento (Aging).</span>
+      }
+    </div>
+
+    <div class="km-report-actions">
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-refresh"
+        label="Atualizar"
+        [loading]="loading()"
+        (onClick)="reload()"
+      />
+    </div>
+  </section>
+
+  @if (error(); as err) {
+    <div class="km-report-banner km-report-banner--danger" role="alert">
+      <div>
+        <strong>{{ err.title }}</strong>
+        <p>{{ err.detail }}</p>
+      </div>
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-refresh"
+        label="Tentar novamente"
+        (onClick)="reload()"
+      />
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="km-kpi-grid">
+      @for (s of [1, 2, 3, 4]; track s) {
+        <p-skeleton width="100%" height="9.5rem" borderRadius="12px" />
+      }
+    </div>
+    <p-skeleton width="100%" height="16rem" borderRadius="12px" />
+  } @else if (report(); as data) {
+    <!-- 4 Color-Coded Aging Tier Cards -->
+    <section class="km-kpi-grid" aria-label="Faixas de atraso">
+      @for (tier of tierCards(); track tier.key) {
+        <article class="km-card km-aging-card" [class]="'km-card km-aging-card km-aging-card--' + tier.tone">
+          <div class="km-aging-card__head">
+            <km-status-pill [label]="tier.label" [tone]="tier.tone" />
+            <span class="km-aging-card__count km-numeric">
+              {{ tier.bucket.count }} fatura(s)
+            </span>
+          </div>
+
+          <p class="km-aging-card__total km-numeric">
+            {{ tier.bucket.total_due_cents | centsToBrl }}
+          </p>
+
+          <dl class="km-aging-card__breakdown km-numeric">
+            <div>
+              <dt>Principal</dt>
+              <dd>{{ tier.bucket.principal_cents | centsToBrl }}</dd>
+            </div>
+            <div>
+              <dt>Multa</dt>
+              <dd>{{ tier.bucket.fine_cents | centsToBrl }}</dd>
+            </div>
+            <div>
+              <dt>Juros</dt>
+              <dd>{{ tier.bucket.interest_cents | centsToBrl }}</dd>
+            </div>
+          </dl>
+        </article>
+      }
+    </section>
+
+    <!-- Prioritized Overdue Invoices Table -->
+    <section class="km-card">
+      <h3 class="km-section-heading">Faturas em Atraso (mais antigas primeiro)</h3>
+
+      @if (data.items.length === 0) {
+        <km-empty-state
+          icon="pi pi-check-circle"
+          title="Nenhuma fatura em atraso"
+          description="Excelente! Todas as faturas do escopo selecionado estão em dia."
+        />
+      } @else {
+        <p-table
+          [value]="data.items"
+          [paginator]="true"
+          [rows]="10"
+          [rowsPerPageOptions]="[10, 25, 50]"
+          [rowHover]="true"
+          [tableStyle]="{ 'min-width': '62rem' }"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Unidade / Imóvel</th>
+              <th>Inquilino</th>
+              <th>Competência</th>
+              <th>Vencimento</th>
+              <th>Atraso</th>
+              <th class="km-col-right">Principal</th>
+              <th class="km-col-right">Multa</th>
+              <th class="km-col-right">Juros</th>
+              <th class="km-col-right">Total Devido</th>
+              <th class="km-col-right">Ações</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td>
+                <div class="km-cell-stack">
+                  <strong>{{ row.unit_identifier }}</strong>
+                  <span class="km-cell-sub">{{ row.property_name }}</span>
+                </div>
+              </td>
+              <td>{{ row.tenant_name }}</td>
+              <td>{{ formatYearMonthPtBr(row.reference_month) }}</td>
+              <td class="km-numeric">{{ row.due_date | date: 'dd/MM/yyyy' }}</td>
+              <td>
+                <km-status-pill
+                  [label]="row.days_overdue + 'd'"
+                  [tone]="bucketMeta(row.aging_bucket).tone"
+                />
+              </td>
+              <td class="km-col-right km-numeric">{{ row.principal_cents | centsToBrl }}</td>
+              <td class="km-col-right km-numeric">{{ row.fine_cents | centsToBrl }}</td>
+              <td class="km-col-right km-numeric">{{ row.interest_cents | centsToBrl }}</td>
+              <td class="km-col-right km-numeric km-text-negative">
+                <strong>{{ row.total_due_cents | centsToBrl }}</strong>
+              </td>
+              <td class="km-col-right">
+                <p-button
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  icon="pi pi-external-link"
+                  label="Fatura"
+                  (onClick)="openInvoice(row.invoice_id)"
+                />
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      }
+    </section>
+  }
+</div>
