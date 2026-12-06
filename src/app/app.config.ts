@@ -20,6 +20,7 @@ import { PortalAuthStore } from './core/portal-auth/portal-auth.store';
 import { KitManagerTitleStrategy } from './core/routing/kitmanager-title.strategy';
 import { KitManagerPreset } from './core/theme/kitmanager.preset';
 import { PRIMENG_PT_BR } from './core/theme/primeng-pt-br';
+import { ThemeStore } from './core/theme/theme.store';
 
 registerLocaleData(localePt, 'pt-BR');
 
@@ -41,6 +42,7 @@ export const appConfig: ApplicationConfig = {
     MessageService,
     ConfirmationService,
     provideAppInitializer(() => {
+      inject(ThemeStore).initialize();
       if (isPortalPathname()) {
         return inject(PortalAuthStore).refreshSession();
       }
