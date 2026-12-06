@@ -50,7 +50,9 @@
   border: 1px solid var(--km-border-subtle);
   border-radius: var(--km-radius-lg);
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 
   &:hover {
     border-color: var(--km-border-strong);

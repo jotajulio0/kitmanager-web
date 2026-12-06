@@ -97,7 +97,7 @@ export class InvoicesService {
   payInvoice(
     id: string,
     payload: PayInvoiceRequest,
-    idempotencyKey: string
+    idempotencyKey: string,
   ): Observable<InvoiceResponse> {
     return this.api.post<InvoiceResponse>(`/invoices/${id}/pay`, payload, {
       idempotencyKey,
@@ -117,7 +117,7 @@ export class InvoicesService {
 
   createInvoiceCharge(
     id: string,
-    payload: CreateInvoiceChargeRequest
+    payload: CreateInvoiceChargeRequest,
   ): Observable<InvoiceChargeIssueResult> {
     return this.http
       .post<InvoiceChargeResponse>(`/api/v1/invoices/${id}/charge`, payload, {
@@ -128,7 +128,7 @@ export class InvoicesService {
         map((response) => ({
           charge: response.body as InvoiceChargeResponse,
           created: response.status === 201,
-        }))
+        })),
       );
   }
 

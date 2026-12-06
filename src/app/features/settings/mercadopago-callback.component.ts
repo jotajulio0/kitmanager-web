@@ -56,7 +56,8 @@ export class MercadoPagoCallbackComponent implements OnInit {
 
     // Immediately strip sensitive OAuth query params from the browser URL and history
     // before issuing any network request so `code`/`state` never linger or leak via Referer.
-    const cleanPath = this.router.url.split(/[?#]/)[0] || '/settings/payment-gateway/mercadopago/callback';
+    const cleanPath =
+      this.router.url.split(/[?#]/)[0] || '/settings/payment-gateway/mercadopago/callback';
     this.location.replaceState(cleanPath);
 
     const preferences = consumePendingMercadoPagoPreferences();

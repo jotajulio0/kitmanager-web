@@ -28,9 +28,7 @@
     <section class="km-status-banner" aria-label="Gateway de pagamento ativo">
       <div class="km-status-banner__copy">
         @if (activeConfig(); as active) {
-          <strong>
-            Gateway ativo: {{ paymentProviderLabel(active.provider) }}
-          </strong>
+          <strong> Gateway ativo: {{ paymentProviderLabel(active.provider) }} </strong>
           <span>
             Apenas um provedor pode ficar ativo por vez na organização. Cobranças de outros
             provedores já emitidas continuam sendo acompanhadas normalmente.
@@ -101,7 +99,8 @@
           }
         </div>
         <p class="km-provider-card__desc">
-          Integração via chave de API v3 com provisionamento automático de webhook para Pix e Boleto.
+          Integração via chave de API v3 com provisionamento automático de webhook para Pix e
+          Boleto.
         </p>
       </button>
     </section>
@@ -175,7 +174,9 @@
         <form
           class="km-gateway-form"
           [formGroup]="mpForm"
-          (ngSubmit)="isMercadoPagoConnected() ? saveMercadoPagoPreferences() : startMercadoPagoConnect()"
+          (ngSubmit)="
+            isMercadoPagoConnected() ? saveMercadoPagoPreferences() : startMercadoPagoConnect()
+          "
           novalidate
         >
           <div class="km-field">

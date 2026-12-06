@@ -49,7 +49,9 @@
               </div>
               <strong
                 class="km-numeric"
-                [class.km-breakdown-discount]="item.item_type === 'DISCOUNT' || item.amount_cents < 0"
+                [class.km-breakdown-discount]="
+                  item.item_type === 'DISCOUNT' || item.amount_cents < 0
+                "
               >
                 {{ item.amount_cents | centsToBrl }}
               </strong>
@@ -217,9 +219,12 @@
 
               <div class="km-charge-meta km-numeric">
                 <span>
-                  Vencimento da cobrança: <strong>{{ charge.due_date | date: 'dd/MM/yyyy' }}</strong>
+                  Vencimento da cobrança:
+                  <strong>{{ charge.due_date | date: 'dd/MM/yyyy' }}</strong>
                 </span>
-                <span>Valor: <strong>{{ charge.amount_cents | centsToBrl }}</strong></span>
+                <span
+                  >Valor: <strong>{{ charge.amount_cents | centsToBrl }}</strong></span
+                >
               </div>
 
               @if (safeInvoiceUrl() || safeBankSlipUrl()) {
@@ -333,7 +338,9 @@
             </div>
             <div>
               <dt>Valor pago</dt>
-              <dd class="km-numeric"><strong>{{ inv.paid_amount_cents | centsToBrl }}</strong></dd>
+              <dd class="km-numeric">
+                <strong>{{ inv.paid_amount_cents | centsToBrl }}</strong>
+              </dd>
             </div>
           </dl>
 

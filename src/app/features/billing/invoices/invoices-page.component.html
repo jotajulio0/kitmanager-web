@@ -144,9 +144,7 @@
       <div class="km-drawer-head">
         <div>
           <strong>Fatura {{ inv.reference_month | date: 'MM/yyyy' }}</strong>
-          <span class="km-cell-sub">
-            · Venc. {{ inv.due_date | date: 'dd/MM/yyyy' }}
-          </span>
+          <span class="km-cell-sub"> · Venc. {{ inv.due_date | date: 'dd/MM/yyyy' }} </span>
         </div>
         <km-status-pill [status]="inv.status" />
       </div>
@@ -331,23 +329,13 @@
             @if (safeInvoiceUrl() || safeBankSlipUrl()) {
               <div class="km-charge-links">
                 @if (safeBankSlipUrl(); as slipUrl) {
-                  <a
-                    class="km-ext-link"
-                    [href]="slipUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
+                  <a class="km-ext-link" [href]="slipUrl" target="_blank" rel="noopener noreferrer">
                     <i class="pi pi-file-pdf" aria-hidden="true"></i>
                     Abrir Boleto (PDF)
                   </a>
                 }
                 @if (safeInvoiceUrl(); as invUrl) {
-                  <a
-                    class="km-ext-link"
-                    [href]="invUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
+                  <a class="km-ext-link" [href]="invUrl" target="_blank" rel="noopener noreferrer">
                     <i class="pi pi-external-link" aria-hidden="true"></i>
                     Abrir Fatura ({{ paymentProviderLabel(charge.provider) }})
                   </a>
@@ -378,12 +366,7 @@
             </p>
 
             @if (selectedWhatsAppUrl(); as waUrl) {
-              <a
-                class="km-whatsapp-cta"
-                [href]="waUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <a class="km-whatsapp-cta" [href]="waUrl" target="_blank" rel="noopener noreferrer">
                 <i class="pi pi-whatsapp" aria-hidden="true"></i>
                 Reenviar cobrança manualmente no WhatsApp
               </a>

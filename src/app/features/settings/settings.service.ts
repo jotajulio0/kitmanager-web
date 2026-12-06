@@ -82,10 +82,7 @@ export function consumePendingMercadoPagoPreferences(): MercadoPagoInitialPrefer
     }
 
     const parsed = JSON.parse(raw) as Partial<StoredMercadoPagoPreferences>;
-    if (
-      typeof parsed.saved_at !== 'number' ||
-      Date.now() - parsed.saved_at > MP_PREFS_TTL_MS
-    ) {
+    if (typeof parsed.saved_at !== 'number' || Date.now() - parsed.saved_at > MP_PREFS_TTL_MS) {
       return defaults;
     }
 
@@ -117,7 +114,7 @@ export class SettingsService {
   }
 
   getPaymentGatewayConfig(
-    provider?: PaymentGatewayProvider
+    provider?: PaymentGatewayProvider,
   ): Observable<PaymentGatewayConfigResponse> {
     return this.api.get<PaymentGatewayConfigResponse>('/settings/payment-gateway', {
       params: provider ? { provider } : undefined,
@@ -126,7 +123,7 @@ export class SettingsService {
   }
 
   upsertPaymentGatewayConfig(
-    payload: UpsertPaymentGatewayConfigRequest
+    payload: UpsertPaymentGatewayConfigRequest,
   ): Observable<PaymentGatewayConfigResponse> {
     return this.api.put<PaymentGatewayConfigResponse>('/settings/payment-gateway', payload, {
       context: new HttpContext().set(SKIP_ERROR_TOAST, true),
@@ -146,7 +143,7 @@ export class SettingsService {
       null,
       {
         context: new HttpContext().set(SKIP_ERROR_TOAST, true),
-      }
+      },
     );
   }
 
@@ -155,19 +152,19 @@ export class SettingsService {
       '/settings/payment-gateway/mercadopago/authorize',
       {
         context: new HttpContext().set(SKIP_ERROR_TOAST, true),
-      }
+      },
     );
   }
 
   completeMercadoPagoOAuth(
-    payload: MercadoPagoCallbackRequest
+    payload: MercadoPagoCallbackRequest,
   ): Observable<PaymentGatewayConfigResponse> {
     return this.api.post<PaymentGatewayConfigResponse>(
       '/settings/payment-gateway/mercadopago/callback',
       payload,
       {
         context: new HttpContext().set(SKIP_ERROR_TOAST, true),
-      }
+      },
     );
   }
 }

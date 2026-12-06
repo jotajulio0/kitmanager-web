@@ -127,8 +127,8 @@ export class PaymentGatewaySettingsComponent implements OnInit, OnDestroy {
     return null;
   });
 
-  protected readonly isMercadoPagoConnected = computed(
-    () => Boolean(this.mercadoPagoConfig()?.oauth_connected)
+  protected readonly isMercadoPagoConnected = computed(() =>
+    Boolean(this.mercadoPagoConfig()?.oauth_connected),
   );
 
   ngOnInit(): void {
@@ -157,7 +157,7 @@ export class PaymentGatewaySettingsComponent implements OnInit, OnDestroy {
             return of(null);
           }
           return throwError(() => err);
-        })
+        }),
       );
 
     forkJoin({
@@ -397,10 +397,7 @@ export class PaymentGatewaySettingsComponent implements OnInit, OnDestroy {
       });
   }
 
-  private executeSaveMercadoPago(
-    existing: PaymentGatewayConfigResponse,
-    isActive: boolean
-  ): void {
+  private executeSaveMercadoPago(existing: PaymentGatewayConfigResponse, isActive: boolean): void {
     const raw = this.mpForm.getRawValue();
     const billingType: MercadoPagoBillingType =
       raw.default_billing_type === 'BOLETO' ? 'BOLETO' : 'PIX';
@@ -506,7 +503,7 @@ export class PaymentGatewaySettingsComponent implements OnInit, OnDestroy {
                   webhook_auto_configured: res.webhook_auto_configured,
                   updated_at: res.updated_at,
                 }
-              : curr
+              : curr,
           );
 
           if (res.webhook_auto_configured) {
@@ -555,7 +552,8 @@ export class PaymentGatewaySettingsComponent implements OnInit, OnDestroy {
           this.messageService.add({
             severity: 'info',
             summary: `${paymentProviderLabel(provider)} desativado`,
-            detail: 'Nenhuma nova cobrança será enviada por este provedor. O histórico foi preservado.',
+            detail:
+              'Nenhuma nova cobrança será enviada por este provedor. O histórico foi preservado.',
           });
         },
         error: (err: unknown) => {

@@ -67,7 +67,7 @@ function buildError(
   kind: PaymentErrorKind,
   title: string,
   detail: string,
-  fieldErrors: ParsedFieldError[] = parsed.fieldErrors
+  fieldErrors: ParsedFieldError[] = parsed.fieldErrors,
 ): MappedPaymentError {
   return {
     ...parsed,
@@ -84,10 +84,7 @@ function buildError(
  * into natural Brazilian Portuguese (`pt-BR`) notifications, guaranteeing that
  * raw English backend strings never reach the UI.
  */
-export function mapPaymentError(
-  error: unknown,
-  context: PaymentErrorContext
-): MappedPaymentError {
+export function mapPaymentError(error: unknown, context: PaymentErrorContext): MappedPaymentError {
   const parsed = parseProblemDetail(error);
   const raw = extractRawPayload(error);
   const combinedText = [raw.title, raw.detail, ...raw.fieldMessages].join(' ');
@@ -98,7 +95,7 @@ export function mapPaymentError(
       parsed,
       'offline',
       'Sem conexão com o servidor',
-      'Não foi possível conectar ao servidor. Verifique sua conexão com a internet.'
+      'Não foi possível conectar ao servidor. Verifique sua conexão com a internet.',
     );
   }
 
@@ -107,7 +104,7 @@ export function mapPaymentError(
       parsed,
       'unauthorized',
       'Sessão expirada',
-      'Sua sessão expirou. Faça login novamente para continuar.'
+      'Sua sessão expirou. Faça login novamente para continuar.',
     );
   }
 
@@ -116,7 +113,7 @@ export function mapPaymentError(
       parsed,
       'forbidden',
       'Acesso negado',
-      'Você não tem permissão para realizar esta ação.'
+      'Você não tem permissão para realizar esta ação.',
     );
   }
 
@@ -127,14 +124,14 @@ export function mapPaymentError(
           parsed,
           'not_configured',
           'Configuração não encontrada',
-          'Conecte sua conta do Mercado Pago antes de atualizar as preferências.'
+          'Conecte sua conta do Mercado Pago antes de atualizar as preferências.',
         );
       }
       return buildError(
         parsed,
         'not_found',
         'Configuração não encontrada',
-        'Nenhuma configuração de gateway de pagamento foi encontrada.'
+        'Nenhuma configuração de gateway de pagamento foi encontrada.',
       );
     }
 
@@ -142,7 +139,7 @@ export function mapPaymentError(
       parsed,
       'not_found',
       'Registro não encontrado',
-      'Fatura ou cobrança não encontrada.'
+      'Fatura ou cobrança não encontrada.',
     );
   }
 
@@ -152,20 +149,20 @@ export function mapPaymentError(
         parsed,
         'active_charge_conflict',
         'Cobrança já existente',
-        'Já existe uma cobrança ativa para esta fatura.'
+        'Já existe uma cobrança ativa para esta fatura.',
       );
     }
 
     if (
       /already paid|cancell?ed|not chargeable|not payable|only pending or overdue|status/i.test(
-        combinedText
+        combinedText,
       )
     ) {
       return buildError(
         parsed,
         'invoice_not_chargeable',
         'Fatura indisponível para cobrança',
-        'Esta fatura não pode receber cobrança no status atual (paga ou cancelada).'
+        'Esta fatura não pode receber cobrança no status atual (paga ou cancelada).',
       );
     }
 
@@ -173,7 +170,7 @@ export function mapPaymentError(
       parsed,
       'active_charge_conflict',
       'Conflito de dados',
-      'A operação não pôde ser concluída devido ao estado atual da fatura ou cobrança.'
+      'A operação não pôde ser concluída devido ao estado atual da fatura ou cobrança.',
     );
   }
 
@@ -183,7 +180,7 @@ export function mapPaymentError(
         parsed,
         'rate_limited',
         'Muitas tentativas',
-        'Muitas tentativas de conexão com o Mercado Pago. Aguarde um minuto e tente novamente.'
+        'Muitas tentativas de conexão com o Mercado Pago. Aguarde um minuto e tente novamente.',
       );
     }
 
@@ -192,7 +189,7 @@ export function mapPaymentError(
         parsed,
         'rate_limited',
         'Limite de solicitações atingido',
-        'Você atingiu o limite de solicitações de 2ª via. Aguarde um instante e tente novamente.'
+        'Você atingiu o limite de solicitações de 2ª via. Aguarde um instante e tente novamente.',
       );
     }
 
@@ -200,7 +197,7 @@ export function mapPaymentError(
       parsed,
       'rate_limited',
       'Gateway sobrecarregado',
-      'O gateway de pagamento está temporariamente sobrecarregado. Tente novamente em instantes.'
+      'O gateway de pagamento está temporariamente sobrecarregado. Tente novamente em instantes.',
     );
   }
 
@@ -209,14 +206,14 @@ export function mapPaymentError(
       parsed,
       'unavailable',
       'Gateway temporariamente indisponível',
-      'A integração com o gateway de pagamento está temporariamente indisponível. Tente novamente em alguns minutos.'
+      'A integração com o gateway de pagamento está temporariamente indisponível. Tente novamente em alguns minutos.',
     );
   }
 
   if (status === 422 || status === 400) {
     if (
       /oauth\s*state|state.*(invalid|expired|used|mismatch)|pkce|invalid_grant|authorization code/i.test(
-        combinedText
+        combinedText,
       ) ||
       (context === 'oauth' && /expired|invalid|already used/i.test(combinedText))
     ) {
@@ -224,13 +221,13 @@ export function mapPaymentError(
         parsed,
         'invalid_oauth_state',
         'Sessão de conexão expirada',
-        'A sessão de conexão com o Mercado Pago expirou ou já foi utilizada. Tente conectar novamente.'
+        'A sessão de conexão com o Mercado Pago expirou ou já foi utilizada. Tente conectar novamente.',
       );
     }
 
     if (
       /no active payment gateway|(payment gateway|gateway).*(not configured|inactive|disabled)|online payment.*(not enabled|disabled)|pagamento online.*não está habilitado/i.test(
-        combinedText
+        combinedText,
       )
     ) {
       return buildError(
@@ -239,13 +236,13 @@ export function mapPaymentError(
         'Pagamento online indisponível',
         context === 'portal-charge'
           ? 'O pagamento online via Pix/Boleto não está habilitado pelo locador no momento.'
-          : 'Nenhum gateway de pagamento está ativo. Configure o Mercado Pago ou o Asaas nas configurações.'
+          : 'Nenhum gateway de pagamento está ativo. Configure o Mercado Pago ou o Asaas nas configurações.',
       );
     }
 
     if (
-      /(tenant.*email|email.*required|missing.*email|valid email|e-mail.*obrigatóri|e-mail válido)/i.test(
-        combinedText
+      /(tenant.*email|email.*required|missing.*email|valid email|e-mail.*(obrigatóri|válido|cadastr)|cadastre.*e-mail|sem e-mail)/i.test(
+        combinedText,
       )
     ) {
       if (context === 'portal-charge') {
@@ -260,33 +257,33 @@ export function mapPaymentError(
         parsed,
         'missing_email',
         'E-mail do inquilino obrigatório',
-        'É obrigatório cadastrar um e-mail válido para o inquilino antes de emitir cobranças via Mercado Pago.'
+        'É obrigatório cadastrar um e-mail válido para o inquilino antes de emitir cobranças via Mercado Pago.',
       );
     }
 
     if (
       /unsupported billing[_ ]?type|billing[_ ]?type.*(not supported|unsupported|not allowed)|undefined.*(not supported|mercado\s*pago)|only.*pix.*boleto/i.test(
-        combinedText
+        combinedText,
       )
     ) {
       return buildError(
         parsed,
         'unsupported_billing_type',
         'Meio de pagamento não suportado',
-        'Este meio de pagamento não é suportado pelo gateway ativo. Selecione Pix ou Boleto.'
+        'Este meio de pagamento não é suportado pelo gateway ativo. Selecione Pix ou Boleto.',
       );
     }
 
     if (
       /invalid payment gateway credentials|(invalid|unauthorized|rejected).*api[_ ]?key|invalid.*credentials/i.test(
-        combinedText
+        combinedText,
       )
     ) {
       return buildError(
         parsed,
         'invalid_credentials',
         'Credenciais inválidas',
-        'Credenciais inválidas. Verifique a chave de API e o ambiente selecionado.'
+        'Credenciais inválidas. Verifique a chave de API e o ambiente selecionado.',
       );
     }
 
@@ -298,7 +295,7 @@ export function mapPaymentError(
         parsed,
         'api_key_required',
         'Chave de API obrigatória',
-        'Informe a chave de API do Asaas para concluir a configuração.'
+        'Informe a chave de API do Asaas para concluir a configuração.',
       );
     }
 
@@ -307,36 +304,43 @@ export function mapPaymentError(
         parsed,
         'amount_invalid',
         'Valor inválido para cobrança',
-        'O valor da fatura precisa ser maior que zero para gerar uma cobrança.'
+        'O valor da fatura precisa ser maior que zero para gerar uma cobrança.',
       );
     }
 
     if (
       /already paid|cancell?ed|not chargeable|not payable|only pending or overdue/i.test(
-        combinedText
+        combinedText,
       )
     ) {
       return buildError(
         parsed,
         'invoice_not_chargeable',
         'Fatura indisponível para cobrança',
-        'Esta fatura não pode receber cobrança no status atual (paga ou cancelada).'
+        'Esta fatura não pode receber cobrança no status atual (paga ou cancelada).',
       );
     }
 
     if (
       /address|street|zip[_ ]?code|cep|neighborhood|city|state|boleto/i.test(combinedText) ||
       raw.fieldNames.some((f) =>
-        ['zip_code', 'cep', 'street', 'number', 'neighborhood', 'city', 'state', 'address'].includes(
-          f
-        )
+        [
+          'zip_code',
+          'cep',
+          'street',
+          'number',
+          'neighborhood',
+          'city',
+          'state',
+          'address',
+        ].includes(f),
       )
     ) {
       return buildError(
         parsed,
         'validation',
         'Dados obrigatórios incompletos',
-        'Verifique os dados obrigatórios da cobrança (incluindo o endereço completo do imóvel para emissão de Boleto).'
+        'Verifique os dados obrigatórios da cobrança (incluindo o endereço completo do imóvel para emissão de Boleto).',
       );
     }
 
@@ -347,7 +351,7 @@ export function mapPaymentError(
         'Erro de validação',
         context === 'staff-charge' || context === 'portal-charge'
           ? 'Verifique os dados obrigatórios da cobrança (incluindo o endereço completo do imóvel para emissão de Boleto).'
-          : parsed.fieldErrors.map((fe) => fe.message).join(' ')
+          : parsed.fieldErrors.map((fe) => fe.message).join(' '),
       );
     }
 
@@ -361,7 +365,7 @@ export function mapPaymentError(
       'Dados inválidos',
       context === 'staff-charge' || context === 'portal-charge'
         ? 'Verifique os dados obrigatórios da cobrança (incluindo o endereço completo do imóvel para emissão de Boleto).'
-        : 'Revise os dados informados e tente novamente.'
+        : 'Revise os dados informados e tente novamente.',
     );
   }
 
@@ -370,7 +374,7 @@ export function mapPaymentError(
       parsed,
       'server_error',
       'Erro interno do servidor',
-      'Ocorreu um erro inesperado. Tente novamente em instantes.'
+      'Ocorreu um erro inesperado. Tente novamente em instantes.',
     );
   }
 
@@ -378,6 +382,6 @@ export function mapPaymentError(
     parsed,
     'generic',
     parsed.title || 'Erro na operação',
-    'Ocorreu um erro inesperado. Tente novamente em instantes.'
+    'Ocorreu um erro inesperado. Tente novamente em instantes.',
   );
 }

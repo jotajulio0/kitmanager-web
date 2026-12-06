@@ -91,7 +91,7 @@ export class PortalInvoiceDrawerComponent {
   ];
 
   protected readonly organizationName = computed(
-    () => this.portalAuthStore.tenantProfile()?.organizationName || 'o proprietário'
+    () => this.portalAuthStore.tenantProfile()?.organizationName || 'o proprietário',
   );
 
   protected readonly isPayable = computed(() => {
@@ -105,7 +105,7 @@ export class PortalInvoiceDrawerComponent {
   });
 
   protected readonly activeCharge = computed<PortalChargeDetail | null>(
-    () => this.invoice()?.active_charge ?? null
+    () => this.invoice()?.active_charge ?? null,
   );
 
   protected readonly isPixExpired = computed(() => {
@@ -133,15 +133,15 @@ export class PortalInvoiceDrawerComponent {
   });
 
   protected readonly pixQrImageSrc = computed<string | null>(() =>
-    buildSafePixQrDataUrl(this.activeCharge()?.pix_qr_code_image_base64)
+    buildSafePixQrDataUrl(this.activeCharge()?.pix_qr_code_image_base64),
   );
 
   protected readonly safeInvoiceUrl = computed<string | null>(() =>
-    sanitizeExternalHttpsUrl(this.activeCharge()?.invoice_url)
+    sanitizeExternalHttpsUrl(this.activeCharge()?.invoice_url),
   );
 
   protected readonly safeBankSlipUrl = computed<string | null>(() =>
-    sanitizeExternalHttpsUrl(this.activeCharge()?.bank_slip_url)
+    sanitizeExternalHttpsUrl(this.activeCharge()?.bank_slip_url),
   );
 
   private detailSub: Subscription | null = null;
@@ -201,7 +201,9 @@ export class PortalInvoiceDrawerComponent {
 
           this.messageService.add({
             severity: 'success',
-            summary: created ? '2ª via atualizada pronta para pagamento' : '2ª via pronta para pagamento',
+            summary: created
+              ? '2ª via atualizada pronta para pagamento'
+              : '2ª via pronta para pagamento',
             detail: created
               ? 'Os dados de pagamento foram gerados com o valor atualizado.'
               : 'Os dados de Pix e/ou Boleto foram carregados com sucesso.',

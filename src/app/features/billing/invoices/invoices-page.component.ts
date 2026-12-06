@@ -161,30 +161,30 @@ export class InvoicesPageComponent implements OnInit {
     { label: 'Desconto', value: 'DISCOUNT' },
   ];
 
-  protected readonly billingTypeOptions = computed<
-    { label: string; value: PaymentBillingType }[]
-  >(() => {
-    const provider = this.activeGateway()?.provider;
-    if (provider === 'MERCADO_PAGO') {
+  protected readonly billingTypeOptions = computed<{ label: string; value: PaymentBillingType }[]>(
+    () => {
+      const provider = this.activeGateway()?.provider;
+      if (provider === 'MERCADO_PAGO') {
+        return [
+          { label: 'Somente Pix', value: 'PIX' },
+          { label: 'Somente Boleto Bancário', value: 'BOLETO' },
+        ];
+      }
+      if (provider === 'ASAAS') {
+        return [
+          { label: 'Pix ou Boleto', value: 'UNDEFINED' },
+          { label: 'Somente Pix', value: 'PIX' },
+          { label: 'Somente Boleto Bancário', value: 'BOLETO' },
+        ];
+      }
+      // MANAGER/non-ADMIN cannot query /settings/payment-gateway: default to PIX and label UNDEFINED clearly
       return [
         { label: 'Somente Pix', value: 'PIX' },
         { label: 'Somente Boleto Bancário', value: 'BOLETO' },
+        { label: 'Pix ou Boleto (somente Asaas)', value: 'UNDEFINED' },
       ];
-    }
-    if (provider === 'ASAAS') {
-      return [
-        { label: 'Pix ou Boleto', value: 'UNDEFINED' },
-        { label: 'Somente Pix', value: 'PIX' },
-        { label: 'Somente Boleto Bancário', value: 'BOLETO' },
-      ];
-    }
-    // MANAGER/non-ADMIN cannot query /settings/payment-gateway: default to PIX and label UNDEFINED clearly
-    return [
-      { label: 'Somente Pix', value: 'PIX' },
-      { label: 'Somente Boleto Bancário', value: 'BOLETO' },
-      { label: 'Pix ou Boleto (somente Asaas)', value: 'UNDEFINED' },
-    ];
-  });
+    },
+  );
 
   protected readonly addItemForm = this.fb.nonNullable.group({
     item_type: ['WATER' as AddableItemType, [Validators.required]],
@@ -271,15 +271,15 @@ export class InvoicesPageComponent implements OnInit {
   });
 
   protected readonly pixImageSrc = computed(() =>
-    buildSafePixQrDataUrl(this.activeSelectedCharge()?.pix_qr_code_image_base64)
+    buildSafePixQrDataUrl(this.activeSelectedCharge()?.pix_qr_code_image_base64),
   );
 
   protected readonly safeInvoiceUrl = computed(() =>
-    sanitizeExternalHttpsUrl(this.activeSelectedCharge()?.invoice_url)
+    sanitizeExternalHttpsUrl(this.activeSelectedCharge()?.invoice_url),
   );
 
   protected readonly safeBankSlipUrl = computed(() =>
-    sanitizeExternalHttpsUrl(this.activeSelectedCharge()?.bank_slip_url)
+    sanitizeExternalHttpsUrl(this.activeSelectedCharge()?.bank_slip_url),
   );
 
   protected readonly selectedWhatsAppUrl = computed(() => {
@@ -313,7 +313,7 @@ export class InvoicesPageComponent implements OnInit {
     if (monthParam && /^\d{4}-\d{2}/.test(monthParam)) {
       const [yearStr, monthStr] = monthParam.split('-');
       this.referenceMonthDate.set(
-        new Date(Number.parseInt(yearStr, 10), Number.parseInt(monthStr, 10) - 1, 1)
+        new Date(Number.parseInt(yearStr, 10), Number.parseInt(monthStr, 10) - 1, 1),
       );
     }
 
@@ -601,7 +601,7 @@ export class InvoicesPageComponent implements OnInit {
       .getInvoiceCharge(invoiceId)
       .pipe(
         catchError(() => of(null)),
-        finalize(() => this.loadingCharge.set(false))
+        finalize(() => this.loadingCharge.set(false)),
       )
       .subscribe((charge) => {
         if (charge) {
