@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import {
   NotificationsService,
+  chargeTemplateBadgeLabel,
   mapTestNotificationError,
   notificationDeliveryStatusMeta,
   notificationEventLabel,
@@ -83,7 +84,11 @@ describe('NotificationsService & pt-BR mappers', () => {
 
   it('maps event types, recipient types, and delivery statuses to pt-BR', () => {
     expect(notificationEventLabel('INVOICE_ISSUED')).toBe('Fatura emitida');
+    expect(notificationEventLabel('CHARGE_ISSUED')).toBe('Cobrança enviada (Pix/Boleto)');
     expect(notificationEventLabel('TEST_NOTIFICATION')).toBe('Mensagem de teste');
+    expect(chargeTemplateBadgeLabel('kitmanager_charge_issued_pix')).toBe('Pix');
+    expect(chargeTemplateBadgeLabel('kitmanager_charge_issued_boleto')).toBe('Boleto');
+    expect(chargeTemplateBadgeLabel('km_invoice_due_reminder')).toBeNull();
     expect(notificationRecipientLabel('TENANT')).toBe('Inquilino');
     expect(notificationRecipientLabel('ADMIN')).toBe('Administrador');
     expect(notificationDeliveryStatusMeta('SENT')).toEqual({ label: 'Enviada', tone: 'success' });

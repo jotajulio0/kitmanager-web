@@ -199,5 +199,32 @@ describe('TenantsPageComponent RBAC & Master-Detail', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Anonimizado (LGPD)');
     expect(text).not.toContain('Notificações WhatsApp');
+    expect(text).not.toContain('E-mail do inquilino não cadastrado');
+  });
+
+  it('displays legacy missing-email warning banner for active tenants without email', () => {
+    loginAs('MANAGER');
+    const legacyTenant: TenantResponse = {
+      ...SAMPLE_TENANT,
+      id: 'tenant-no-email',
+      email: null,
+    };
+
+    const fixture = TestBed.createComponent(TenantsPageComponent);
+    fixture.detectChanges();
+    httpTesting
+      .expectOne((r) => r.url === '/api/v1/tenants')
+      .flush({ data: [legacyTenant], limit: 100, offset: 0 });
+    httpTesting.expectOne('/api/v1/tenants/tenant-no-email/history').flush({
+      ...SAMPLE_HISTORY,
+      tenant: legacyTenant,
+    });
+    httpTesting.expectOne('/api/v1/tenants/tenant-no-email/attachments').flush({ data: [] });
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Sem e-mail');
+    expect(text).toContain('E-mail do inquilino não cadastrado');
+    expect(text).toContain('Cadastrar e-mail');
   });
 });

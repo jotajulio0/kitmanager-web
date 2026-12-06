@@ -212,6 +212,89 @@ describe('PortalInvoiceDrawerComponent', () => {
     expect(cmp.organizationName()).toBe('Residencial Aurora');
   });
 
+  it('maps portal 422 missing-email and 429 rate-limit cleanly without hiding 2ª via behind onlinePaymentDisabled', () => {
+    seedPortalProfile('Residencial Aurora');
+    const toastSpy = vi.spyOn(messageService, 'add');
+
+    const fixture = TestBed.createComponent(PortalInvoiceDrawerComponent);
+    fixture.componentRef.setInput('visible', true);
+    fixture.componentRef.setInput('invoiceId', 'inv-1');
+    fixture.detectChanges();
+
+    httpTesting.expectOne('/api/v1/portal/invoices/inv-1').flush(PENDING_INVOICE_NO_CHARGE);
+    fixture.detectChanges();
+
+    const cmp = fixture.componentInstance as unknown as {
+      issueCharge: () => void;
+      onlinePaymentDisabled: () => boolean;
+      chargeError: () => { kind: string; detail: string } | null;
+    };
+
+    cmp.issueCharge();
+    httpTesting
+      .expectOne('/api/v1/portal/invoices/inv-1/charge')
+      .flush(
+        { status: 422, detail: 'Tenant email is required' },
+        { status: 422, statusText: 'Unprocessable Entity' }
+      );
+    fixture.detectChanges();
+
+    expect(cmp.onlinePaymentDisabled()).toBe(false);
+    expect(cmp.chargeError()?.kind).toBe('missing_email');
+    expect(cmp.chargeError()?.detail).toBe(
+      'É necessário ter um e-mail válido cadastrado para emitir cobranças online. Entre em contato com o locador.'
+    );
+
+    cmp.issueCharge();
+    httpTesting
+      .expectOne('/api/v1/portal/invoices/inv-1/charge')
+      .flush(
+        { status: 429, detail: 'Rate limit exceeded' },
+        { status: 429, statusText: 'Too Many Requests' }
+      );
+    fixture.detectChanges();
+
+    expect(cmp.chargeError()?.kind).toBe('rate_limited');
+    expect(toastSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'warn',
+        detail:
+          'Você atingiu o limite de solicitações de 2ª via. Aguarde um instante e tente novamente.',
+      })
+    );
+  });
+
+  it('flags expired Pix / outdated overdue charge for Smart 2ª Via reissue and rejects unsafe external URLs', () => {
+    seedPortalProfile('Imobiliária Central');
+
+    const fixture = TestBed.createComponent(PortalInvoiceDrawerComponent);
+    fixture.componentRef.setInput('visible', true);
+    fixture.componentRef.setInput('invoiceId', 'inv-1');
+    fixture.detectChanges();
+
+    httpTesting.expectOne('/api/v1/portal/invoices/inv-1').flush({
+      ...PENDING_INVOICE_NO_CHARGE,
+      active_charge: {
+        ...SAMPLE_CHARGE,
+        amount_cents: 135000,
+        pix_expires_at: '2020-01-01T00:00:00Z',
+        invoice_url: 'javascript:alert(1)',
+        bank_slip_url: 'http://insecure.example.com/slip.pdf',
+      },
+    });
+    fixture.detectChanges();
+
+    const cmp = fixture.componentInstance as unknown as {
+      needsSmartReissue: () => boolean;
+      safeInvoiceUrl: () => string | null;
+      safeBankSlipUrl: () => string | null;
+    };
+
+    expect(cmp.needsSmartReissue()).toBe(true);
+    expect(cmp.safeInvoiceUrl()).toBeNull();
+    expect(cmp.safeBankSlipUrl()).toBeNull();
+  });
+
   it('downloads receipt PDF blob and revokes object URL for PAID invoices', () => {
     seedPortalProfile('Residencial Aurora');
 

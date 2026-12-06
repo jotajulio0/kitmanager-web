@@ -183,4 +183,33 @@ describe('NotificationsHistoryPageComponent', () => {
       )
       .flush({ data: [], limit: 20, offset: 0 });
   });
+
+  it('renders CHARGE_ISSUED event label, Pix badge, and escapes preview strictly as plain text', () => {
+    loginAs('VIEWER');
+    const fixture = TestBed.createComponent(NotificationsHistoryPageComponent);
+    fixture.detectChanges();
+
+    httpTesting
+      .expectOne((r) => r.url === '/api/v1/notifications')
+      .flush({
+        data: [
+          {
+            ...SAMPLE_DELIVERIES[0],
+            id: 'del-charge-1',
+            event_type: 'CHARGE_ISSUED',
+            template_name: 'kitmanager_charge_issued_pix',
+            preview: 'Cobrança Pix <img src=x onerror=alert(1)> Copia e Cola: 000201...',
+          },
+        ],
+        limit: 20,
+        offset: 0,
+      });
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).toContain('Cobrança enviada (Pix/Boleto)');
+    expect(host.textContent).toContain('Pix');
+    expect(host.textContent).toContain('Cobrança Pix <img src=x onerror=alert(1)>');
+    expect(host.querySelector('img[src="x"]')).toBeNull();
+  });
 });
