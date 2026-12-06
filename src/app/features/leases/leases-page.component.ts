@@ -31,7 +31,8 @@ import { CentsToBrlPipe } from '../../shared/pipes/cents-to-brl.pipe';
 import { PropertiesService } from '../properties/properties.service';
 import { TenantsService } from '../tenants/tenants.service';
 import { CreateLeaseDialogComponent } from './create-lease-dialog.component';
-import { LeasesService, guaranteeTypeLabel } from './leases.service';
+import { LeaseReadjustmentDrawerComponent } from './lease-readjustment-drawer.component';
+import { LeasesService, guaranteeTypeLabel, readjustmentIndexLabel } from './leases.service';
 import { TerminateLeaseDialogComponent } from './terminate-lease-dialog.component';
 
 type LeaseFilter = 'ALL' | LeaseStatus;
@@ -59,6 +60,7 @@ interface LeaseRowView {
     KmEmptyStateComponent,
     KmStatusPillComponent,
     CreateLeaseDialogComponent,
+    LeaseReadjustmentDrawerComponent,
     TerminateLeaseDialogComponent,
   ],
   templateUrl: './leases-page.component.html',
@@ -84,8 +86,14 @@ export class LeasesPageComponent implements OnInit {
   protected readonly createDialogVisible = signal(false);
   protected readonly terminateDialogVisible = signal(false);
   protected readonly terminatingLease = signal<LeaseResponse | null>(null);
+  protected readonly readjustmentDrawerVisible = signal(false);
+  protected readonly readjustingLeaseId = signal<string | null>(null);
 
   protected readonly guaranteeTypeLabel = guaranteeTypeLabel;
+  protected readonly readjustmentIndexLabel = readjustmentIndexLabel;
+  protected readonly canApplyReadjustment = computed(() =>
+    this.authStore.hasRole(['ADMIN', 'MANAGER'])
+  );
 
   protected readonly statusOptions = [
     { label: 'Todos', value: 'ALL' as LeaseFilter },
@@ -116,15 +124,41 @@ export class LeasesPageComponent implements OnInit {
       });
   });
 
+  protected readonly selectedReadjustmentRow = computed<LeaseRowView | null>(() => {
+    const id = this.readjustingLeaseId();
+    if (!id) {
+      return null;
+    }
+    const propById = new Map(this.properties().map((p) => [p.id, p]));
+    const unitById = new Map(this.units().map((u) => [u.id, u]));
+    const tenantById = new Map(this.tenants().map((t) => [t.id, t]));
+    const lease = this.leases().find((item) => item.id === id);
+    if (!lease) {
+      return null;
+    }
+    const unit = unitById.get(lease.unit_id);
+    const prop = unit ? propById.get(unit.property_id) : undefined;
+    const tenant = tenantById.get(lease.tenant_id);
+    return {
+      lease,
+      unitLabel: unit?.identifier ?? `Unidade ${lease.unit_id.slice(0, 6)}`,
+      propertyName: prop?.name ?? 'Imóvel',
+      tenantName: tenant?.full_name ?? 'Inquilino',
+      totalMonthlyCents: lease.rent_amount_cents + lease.condo_fee_cents,
+    };
+  });
+
   ngOnInit(): void {
     const query = this.route.snapshot.queryParamMap;
-    this.highlightedLeaseId.set(query.get('leaseId'));
+    const leaseId = query.get('leaseId');
+    this.highlightedLeaseId.set(leaseId);
     const shouldOpenCreate = query.get('action') === 'new' && this.authStore.hasRole(['ADMIN', 'MANAGER']);
+    const shouldOpenReadjust = query.get('action') === 'readjust' && Boolean(leaseId);
 
-    this.loadAll(shouldOpenCreate);
+    this.loadAll(shouldOpenCreate, shouldOpenReadjust ? leaseId : null);
   }
 
-  protected loadAll(openCreateAfter = false): void {
+  protected loadAll(openCreateAfter = false, openReadjustLeaseId: string | null = null): void {
     this.loading.set(true);
     forkJoin({
       leases: this.leasesService.listLeases(null, 100, 0),
@@ -148,6 +182,12 @@ export class LeasesPageComponent implements OnInit {
 
           if (openCreateAfter) {
             this.createDialogVisible.set(true);
+          } else if (
+            openReadjustLeaseId &&
+            leases.data.some((item) => item.id === openReadjustLeaseId)
+          ) {
+            this.readjustingLeaseId.set(openReadjustLeaseId);
+            this.readjustmentDrawerVisible.set(true);
           }
         },
       });
@@ -155,6 +195,18 @@ export class LeasesPageComponent implements OnInit {
 
   protected openCreateDialog(): void {
     this.createDialogVisible.set(true);
+  }
+
+  protected openReadjustmentDrawer(row: LeaseRowView): void {
+    this.readjustingLeaseId.set(row.lease.id);
+    this.readjustmentDrawerVisible.set(true);
+  }
+
+  protected onReadjustmentDrawerVisibleChange(visible: boolean): void {
+    this.readjustmentDrawerVisible.set(visible);
+    if (!visible) {
+      this.readjustingLeaseId.set(null);
+    }
   }
 
   protected openTerminateDialog(lease: LeaseResponse): void {

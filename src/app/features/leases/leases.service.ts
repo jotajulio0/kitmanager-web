@@ -6,9 +6,15 @@ import {
   CreateLeaseRequest,
   CreateLeaseResponse,
   GuaranteeType,
+  LeaseReadjustmentIndexCode,
+  LeaseReadjustmentResponse,
   LeaseResponse,
   LeaseStatus,
+  ListLeaseReadjustmentsResponse,
   ListLeasesResponse,
+  ReadjustLeaseRequest,
+  ReadjustmentIndex,
+  ReadjustmentPreviewResponse,
   TerminateLeaseRequest,
   TerminateLeaseResponse,
 } from '../../core/api/api-types';
@@ -28,8 +34,21 @@ const GUARANTEE_LABELS: Readonly<Record<GuaranteeType, string>> = {
   NONE: 'Sem garantia',
 };
 
+const READJUSTMENT_INDEX_LABELS: Readonly<Record<string, string>> = {
+  IPCA: 'IPCA',
+  IGPM: 'IGP-M',
+  FIXED: 'Fixo',
+  MANUAL: 'Manual',
+};
+
 export function guaranteeTypeLabel(type: GuaranteeType): string {
   return GUARANTEE_LABELS[type] ?? type;
+}
+
+export function readjustmentIndexLabel(
+  index: LeaseReadjustmentIndexCode | ReadjustmentIndex | string
+): string {
+  return READJUSTMENT_INDEX_LABELS[index] ?? index;
 }
 
 /**
@@ -91,5 +110,43 @@ export class LeasesService {
 
   downloadContractPdf(id: string): Observable<Blob> {
     return this.api.getBlob(`/leases/${id}/contract-pdf`);
+  }
+
+  previewReadjustment(
+    leaseId: string,
+    options?: { effectiveMonth?: string; allowNegative?: boolean }
+  ): Observable<ReadjustmentPreviewResponse> {
+    const params: Record<string, string | boolean> = {};
+    if (options?.effectiveMonth) {
+      params['effective_month'] = options.effectiveMonth;
+    }
+    if (options?.allowNegative !== undefined) {
+      params['allow_negative'] = options.allowNegative;
+    }
+    return this.api.get<ReadjustmentPreviewResponse>(`/leases/${leaseId}/readjustment-preview`, {
+      params,
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  applyReadjustment(
+    leaseId: string,
+    payload: ReadjustLeaseRequest
+  ): Observable<LeaseReadjustmentResponse> {
+    return this.api.post<LeaseReadjustmentResponse>(`/leases/${leaseId}/readjust`, payload, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  listReadjustments(leaseId: string): Observable<ListLeaseReadjustmentsResponse> {
+    return this.api.get<ListLeaseReadjustmentsResponse>(`/leases/${leaseId}/readjustments`, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  downloadAmendmentPdf(leaseId: string, readjustmentId: string): Observable<Blob> {
+    return this.api.getBlob(`/leases/${leaseId}/readjustments/${readjustmentId}/amendment-pdf`, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
   }
 }

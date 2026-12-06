@@ -1,0 +1,485 @@
+<p-drawer
+  [visible]="visible()"
+  (visibleChange)="onVisibleChange($event)"
+  position="right"
+  [modal]="true"
+  [style]="{ width: '680px', maxWidth: '96vw' }"
+>
+  @if (lease(); as currentLease) {
+    <ng-template #header>
+      <div class="km-drawer-head">
+        <div>
+          <strong class="km-drawer-head__title">Reajuste Anual de Aluguel</strong>
+          <span class="km-drawer-head__sub">
+            {{ unitLabel() }} · {{ propertyName() }} · {{ tenantName() }}
+          </span>
+        </div>
+        <km-status-pill
+          [label]="readjustmentIndexLabel(currentLease.readjustment_index)"
+          tone="info"
+        />
+      </div>
+    </ng-template>
+
+    <div class="km-readjust-body">
+      <!-- Immediate Success Banner with 1-click Amendment PDF -->
+      @if (lastCreatedReadjustment(); as created) {
+        <div class="km-banner km-banner--success" role="status">
+          <div class="km-banner__content">
+            <strong>Reajuste registrado com sucesso!</strong>
+            <p>
+              Aluguel atualizado de {{ created.previous_rent_cents | centsToBrl }} para
+              <strong>{{ created.new_rent_cents | centsToBrl }}</strong>
+              ({{ formatRateStringPtBr(created.applied_rate_percent) }}) com vigência em
+              {{ formatYearMonthPtBr(created.effective_month) }}.
+            </p>
+          </div>
+          <p-button
+            type="button"
+            severity="success"
+            size="small"
+            icon="pi pi-file-pdf"
+            label="Baixar Termo Aditivo (PDF)"
+            [loading]="downloadingId() === created.id"
+            (onClick)="downloadAmendment(created)"
+          />
+        </div>
+      }
+
+      <!-- Active Lease Simulator & Application Section -->
+      @if (isActiveLease()) {
+        <section class="km-section-card" aria-label="Simulador de reajuste anual">
+          <div class="km-section-card__head">
+            <h3 class="km-section-card__title">Simulador de Reajuste</h3>
+            @if (isViewer()) {
+              <km-status-pill label="Somente visualização" tone="neutral" />
+            }
+          </div>
+
+          <div class="km-form-grid">
+            <div class="km-field">
+              <label class="km-field__label" for="readj-effective-month">
+                Competência de vigência *
+              </label>
+              <input
+                id="readj-effective-month"
+                pInputText
+                type="month"
+                class="km-full km-numeric"
+                [ngModel]="effectiveMonth()"
+                (ngModelChange)="onEffectiveMonthChange($event)"
+              />
+            </div>
+
+            <div class="km-field km-field--checkbox-align">
+              <div class="km-check-row">
+                <p-checkbox
+                  inputId="readj-allow-negative"
+                  [binary]="true"
+                  [ngModel]="allowNegative()"
+                  (ngModelChange)="onAllowNegativeChange($event)"
+                />
+                <label class="km-field__label" for="readj-allow-negative">
+                  Permitir redução do valor (taxa negativa)
+                </label>
+              </div>
+              <small class="km-field__hint">
+                Por padrão, deflação acumulada aplica piso de 0,00%.
+              </small>
+            </div>
+          </div>
+
+          @if (loadingPreview()) {
+            <div class="km-skeleton-group">
+              <p-skeleton width="100%" height="5.5rem" borderRadius="10px" />
+              <p-skeleton width="100%" height="2.25rem" borderRadius="8px" />
+            </div>
+          } @else if (previewError(); as err) {
+            <div class="km-banner km-banner--danger" role="alert">
+              <div class="km-banner__content">
+                <strong>{{ err.title }}</strong>
+                <p>{{ err.detail }}</p>
+              </div>
+              <p-button
+                type="button"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                icon="pi pi-refresh"
+                label="Tentar novamente"
+                (onClick)="loadPreview(currentLease.id)"
+              />
+            </div>
+          } @else if (preview(); as sim) {
+            <!-- Key Simulation Metrics -->
+            <div class="km-sim-summary">
+              <div class="km-sim-metric">
+                <span class="km-sim-metric__label">Aluguel atual</span>
+                <strong class="km-sim-metric__value km-numeric">
+                  {{ displayedCurrentRentCents() | centsToBrl }}
+                </strong>
+              </div>
+              <div class="km-sim-metric">
+                <span class="km-sim-metric__label">
+                  {{ effectiveManualMode() ? 'Novo aluguel (estimado)' : 'Novo aluguel sugerido' }}
+                </span>
+                <strong class="km-sim-metric__value km-sim-metric__value--highlight km-numeric">
+                  {{ displayedNewRentCents() | centsToBrl }}
+                </strong>
+              </div>
+              <div class="km-sim-metric">
+                <span class="km-sim-metric__label">Variação (R$)</span>
+                <strong
+                  class="km-sim-metric__value km-numeric"
+                  [class.km-text-positive]="displayedDeltaCents() > 0"
+                  [class.km-text-negative]="displayedDeltaCents() < 0"
+                >
+                  {{ displayedDeltaCents() > 0 ? '+' : '' }}{{ displayedDeltaCents() | centsToBrl }}
+                </strong>
+              </div>
+              <div class="km-sim-metric">
+                <span class="km-sim-metric__label">
+                  Índice ({{ readjustmentIndexLabel(sim.index_code) }})
+                </span>
+                <strong class="km-sim-metric__value km-numeric">
+                  {{ formatRateStringPtBr(sim.applied_rate_percent) }}
+                </strong>
+                @if (sim.raw_accumulated_rate_percent !== sim.applied_rate_percent) {
+                  <small class="km-field__hint">
+                    Acumulado bruto: {{ formatRateStringPtBr(sim.raw_accumulated_rate_percent) }}
+                  </small>
+                }
+              </div>
+            </div>
+
+            <!-- Context Badges & Alerts -->
+            <div class="km-badges-row">
+              @if (sim.period_start && sim.period_end) {
+                <span class="km-period-chip">
+                  <i class="pi pi-calendar" aria-hidden="true"></i>
+                  Janela apurada: {{ formatYearMonthPtBr(sim.period_start) }} a
+                  {{ formatYearMonthPtBr(sim.period_end) }}
+                </span>
+              }
+              @if (sim.deflation_floored) {
+                <km-status-pill
+                  label="Piso de deflação aplicado (0,00%)"
+                  tone="warning"
+                  icon="pi pi-shield"
+                />
+              }
+            </div>
+
+            @if (sim.missing_index_data) {
+              <div class="km-banner km-banner--warning" role="alert">
+                <div class="km-banner__content">
+                  <strong>Histórico oficial incompleto no Banco Central</strong>
+                  <p>
+                    Ainda não há 12 meses completos do índice
+                    {{ readjustmentIndexLabel(sim.index_code) }} sincronizados para este período.
+                    Você pode informar uma taxa manual ou sincronizar os índices oficiais.
+                  </p>
+                </div>
+                <div class="km-banner__actions">
+                  <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+                    <p-button
+                      type="button"
+                      severity="secondary"
+                      [outlined]="true"
+                      size="small"
+                      label="Usar taxa manual"
+                      (onClick)="enableManualFallback()"
+                    />
+                  </ng-container>
+                  <ng-container *kmHasRole="['ADMIN']">
+                    <p-button
+                      type="button"
+                      severity="warn"
+                      [outlined]="true"
+                      size="small"
+                      icon="pi pi-sync"
+                      label="Ir para Índices (BCB)"
+                      (onClick)="goToEconomicIndices()"
+                    />
+                  </ng-container>
+                </div>
+              </div>
+            }
+
+            <!-- Collapsible 12-Month Breakdown -->
+            @if (sim.monthly_rates.length > 0) {
+              <div class="km-breakdown">
+                <button
+                  type="button"
+                  class="km-breakdown__toggle"
+                  [attr.aria-expanded]="ratesExpanded()"
+                  (click)="toggleRatesBreakdown()"
+                >
+                  <span>
+                    <i class="pi pi-list" aria-hidden="true"></i>
+                    Composição mensal do índice ({{ sim.monthly_rates.length }} meses)
+                  </span>
+                  <i
+                    class="pi"
+                    [class.pi-chevron-down]="!ratesExpanded()"
+                    [class.pi-chevron-up]="ratesExpanded()"
+                    aria-hidden="true"
+                  ></i>
+                </button>
+
+                @if (ratesExpanded()) {
+                  <div class="km-breakdown__table-wrap">
+                    <table class="km-rates-table">
+                      <thead>
+                        <tr>
+                          <th>Mês de referência</th>
+                          <th class="km-col-right">Variação mensal</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (rate of sim.monthly_rates; track rate.reference_month) {
+                          <tr>
+                            <td>{{ formatYearMonthPtBr(rate.reference_month) }}</td>
+                            <td class="km-col-right km-numeric">
+                              {{ formatRateStringPtBr(rate.rate_percent) }}
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              </div>
+            }
+          }
+
+          <!-- Application Controls (ADMIN / MANAGER only) -->
+          <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+            <hr class="km-divider" />
+
+            @if (requiresForceConfirmation()) {
+              <div class="km-banner km-banner--warning" role="alert">
+                <div class="km-banner__content">
+                  <strong>Contrato reajustado nos últimos 11 meses</strong>
+                  <p>
+                    @if (preview()?.last_readjustment_month; as lastMonth) {
+                      Último reajuste registrado em {{ formatYearMonthPtBr(lastMonth) }}.
+                    }
+                    Para evitar reajuste em duplicidade, confirme abaixo caso deseje aplicar um
+                    reajuste extraordinário.
+                  </p>
+                  <div class="km-check-row km-check-row--spaced">
+                    <p-checkbox
+                      inputId="readj-force"
+                      [binary]="true"
+                      [ngModel]="forceOverride()"
+                      (ngModelChange)="forceOverride.set($event)"
+                    />
+                    <label class="km-field__label" for="readj-force">
+                      Confirmo que desejo aplicar um reajuste extraordinário (forçar reajuste)
+                    </label>
+                  </div>
+                </div>
+              </div>
+            }
+
+            <!-- Manual Rate Override -->
+            <div class="km-manual-box">
+              <div class="km-check-row">
+                <p-checkbox
+                  inputId="readj-use-manual"
+                  [binary]="true"
+                  [disabled]="isFixedIndex()"
+                  [ngModel]="effectiveManualMode()"
+                  (ngModelChange)="onUseManualRateChange($event)"
+                />
+                <label class="km-field__label" for="readj-use-manual">
+                  @if (isFixedIndex()) {
+                    Informar percentual manual (obrigatório para índice Fixo)
+                  } @else {
+                    Sobrescrever com percentual manual / negociado
+                  }
+                </label>
+              </div>
+
+              @if (effectiveManualMode()) {
+                <div class="km-field">
+                  <label class="km-field__label" for="readj-custom-rate">
+                    Percentual de reajuste (%) *
+                  </label>
+                  <input
+                    id="readj-custom-rate"
+                    pInputText
+                    type="text"
+                    inputmode="decimal"
+                    class="km-full km-numeric"
+                    placeholder="Ex.: 4,50 ou -2,00"
+                    [ngModel]="customRateInput()"
+                    (ngModelChange)="customRateInput.set($event)"
+                  />
+                  @if (customRateInput().trim() && !parsedCustomRate().valid) {
+                    <small class="km-field__error" role="alert">
+                      {{ parsedCustomRate().error }}
+                    </small>
+                  } @else if (negativeCustomRateBlocked()) {
+                    <small class="km-field__error" role="alert">
+                      Para aplicar redução (taxa negativa), marque explicitamente a opção "Permitir
+                      redução do valor (taxa negativa)".
+                    </small>
+                  } @else {
+                    <small class="km-field__hint">
+                      Aceita valores entre -50,00% e +200,00% (use vírgula ou ponto decimal).
+                    </small>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- WhatsApp Toggle & Notes -->
+            <div class="km-switch-row">
+              <p-toggleswitch
+                inputId="readj-notify-tenant"
+                [ngModel]="notifyTenant()"
+                (ngModelChange)="notifyTenant.set($event)"
+              />
+              <label class="km-field__label" for="readj-notify-tenant">
+                Notificar inquilino via WhatsApp
+              </label>
+            </div>
+
+            <div class="km-field">
+              <div class="km-field__label-row">
+                <label class="km-field__label" for="readj-notes">Observações (opcional)</label>
+                <span class="km-field__counter km-numeric">{{ notes().length }}/1000</span>
+              </div>
+              <textarea
+                id="readj-notes"
+                pTextarea
+                rows="3"
+                maxlength="1000"
+                class="km-full"
+                placeholder="Ex.: Acordo amigável de reajuste anual conforme cláusula contratual..."
+                [ngModel]="notes()"
+                (ngModelChange)="notes.set($event)"
+              ></textarea>
+            </div>
+
+            @if (submitError(); as err) {
+              <div class="km-banner km-banner--danger" role="alert">
+                <div class="km-banner__content">
+                  <strong>{{ err.title }}</strong>
+                  <p>{{ err.detail }}</p>
+                </div>
+              </div>
+            }
+
+            <div class="km-actions-row">
+              <p-button
+                type="button"
+                severity="secondary"
+                label="Fechar"
+                (onClick)="onVisibleChange(false)"
+              />
+              <p-button
+                type="button"
+                icon="pi pi-check"
+                label="Aplicar Reajuste"
+                [loading]="submitting()"
+                [disabled]="!canSubmit()"
+                (onClick)="applyReadjustment()"
+              />
+            </div>
+          </ng-container>
+
+          @if (isViewer()) {
+            <p class="km-viewer-hint">
+              Seu perfil de acesso (Visualizador) permite simular o reajuste e baixar termos
+              aditivos, mas apenas administradores e gerentes podem aplicar alterações contratuais.
+            </p>
+          }
+        </section>
+      } @else {
+        <div class="km-banner km-banner--neutral">
+          <div class="km-banner__content">
+            <strong>Contrato não está ativo</strong>
+            <p>
+              Apenas contratos ativos podem receber novo reajuste. Abaixo você pode consultar o
+              histórico e baixar os Termos Aditivos anteriores.
+            </p>
+          </div>
+        </div>
+      }
+
+      <!-- Readjustment History Table -->
+      <section class="km-section-card" aria-label="Histórico de reajustes">
+        <h3 class="km-section-card__title">Histórico de Reajustes</h3>
+
+        @if (loadingHistory()) {
+          <div class="km-skeleton-group">
+            <p-skeleton width="100%" height="2.75rem" borderRadius="8px" />
+            <p-skeleton width="100%" height="2.75rem" borderRadius="8px" />
+          </div>
+        } @else if (historyError(); as err) {
+          <div class="km-banner km-banner--danger" role="alert">
+            <div class="km-banner__content">
+              <strong>{{ err.title }}</strong>
+              <p>{{ err.detail }}</p>
+            </div>
+          </div>
+        } @else if (history().length === 0) {
+          <p class="km-empty-note">Nenhum reajuste aplicado para este contrato até o momento.</p>
+        } @else {
+          <div class="km-history-list">
+            @for (item of history(); track item.id) {
+              <article class="km-history-item">
+                <div class="km-history-item__top">
+                  <div class="km-history-item__meta">
+                    <strong>{{ formatYearMonthPtBr(item.effective_month) }}</strong>
+                    <km-status-pill
+                      [label]="readjustmentIndexLabel(item.index_code)"
+                      [tone]="item.index_code === 'MANUAL' ? 'warning' : 'info'"
+                    />
+                    <span class="km-history-rate km-numeric">
+                      {{ formatRateStringPtBr(item.applied_rate_percent) }}
+                    </span>
+                  </div>
+                  <p-button
+                    type="button"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    icon="pi pi-file-pdf"
+                    label="Termo Aditivo (PDF)"
+                    [loading]="downloadingId() === item.id"
+                    (onClick)="downloadAmendment(item)"
+                  />
+                </div>
+
+                <div class="km-history-item__values km-numeric">
+                  <span>{{ item.previous_rent_cents | centsToBrl }}</span>
+                  <i class="pi pi-arrow-right" aria-hidden="true"></i>
+                  <strong>{{ item.new_rent_cents | centsToBrl }}</strong>
+                  <span
+                    class="km-history-delta"
+                    [class.km-text-positive]="item.rent_delta_cents > 0"
+                    [class.km-text-negative]="item.rent_delta_cents < 0"
+                  >
+                    ({{ item.rent_delta_cents > 0 ? '+' : ''
+                    }}{{ item.rent_delta_cents | centsToBrl }})
+                  </span>
+                </div>
+
+                <div class="km-history-item__foot">
+                  <span>Aplicado em {{ item.applied_at | date: 'dd/MM/yyyy HH:mm' }}</span>
+                  @if (item.notes) {
+                    <p class="km-history-item__notes">{{ item.notes }}</p>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  }
+</p-drawer>

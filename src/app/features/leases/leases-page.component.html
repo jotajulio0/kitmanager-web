@@ -118,6 +118,21 @@
                   severity="secondary"
                   [outlined]="true"
                   size="small"
+                  icon="pi pi-sliders-h"
+                  [label]="
+                    row.lease.status === 'ACTIVE'
+                      ? canApplyReadjustment()
+                        ? 'Simular / Aplicar Reajuste'
+                        : 'Simular Reajuste'
+                      : 'Reajustes'
+                  "
+                  (onClick)="openReadjustmentDrawer(row)"
+                />
+                <p-button
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
                   icon="pi pi-file-pdf"
                   label="Baixar Contrato (PDF)"
                   [loading]="downloadingPdfId() === row.lease.id"
@@ -159,4 +174,14 @@
   [lease]="terminatingLease()"
   (visibleChange)="terminateDialogVisible.set($event)"
   (terminated)="loadAll()"
+/>
+
+<km-lease-readjustment-drawer
+  [visible]="readjustmentDrawerVisible()"
+  [lease]="selectedReadjustmentRow()?.lease ?? null"
+  [unitLabel]="selectedReadjustmentRow()?.unitLabel ?? ''"
+  [propertyName]="selectedReadjustmentRow()?.propertyName ?? ''"
+  [tenantName]="selectedReadjustmentRow()?.tenantName ?? ''"
+  (visibleChange)="onReadjustmentDrawerVisibleChange($event)"
+  (readjusted)="loadAll()"
 />
