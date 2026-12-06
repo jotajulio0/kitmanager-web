@@ -1,4 +1,6 @@
 :root {
+  color-scheme: light;
+
   /* Surfaces & Canvas (Crisp White / Aura Noir Light) */
   --km-bg-canvas: #f8fafc;
   --km-bg-surface: #ffffff;
@@ -12,6 +14,13 @@
   --km-text-primary: #0f172a;
   --km-text-secondary: #475569;
   --km-text-muted: #64748b;
+
+  /* Brand & Active Accent Surfaces */
+  --km-accent-bg: #18181b;
+  --km-accent-bg-hover: #27272a;
+  --km-accent-text: #ffffff;
+  --km-hover-overlay: rgba(15, 23, 42, 0.04);
+  --km-focus-ring: rgba(24, 24, 27, 0.16);
 
   /* Radii */
   --km-radius-sm: 6px;
@@ -50,40 +59,61 @@
   --km-chart-expenses: #cbd5e1;
   --km-chart-grid: #e2e8f0;
   --km-chart-axis: #64748b;
+  --km-chart-tooltip-bg: #18181b;
+  --km-chart-tooltip-border: #27272a;
+  --km-chart-tooltip-text: #f8fafc;
 }
 
 /*
- * Future Dark Theme Placeholder (activated via `.km-dark` on <html>)
- * Keep in sync with `KitManagerPreset` darkModeSelector: '.km-dark'.
- *
- * .km-dark {
- *   --km-bg-canvas: #09090b;
- *   --km-bg-surface: #18181b;
- *   --km-bg-subtle: #27272a;
- *   --km-border-subtle: #27272a;
- *   --km-border-strong: #3f3f46;
- *   --km-text-primary: #fafafa;
- *   --km-text-secondary: #d4d4d8;
- *   --km-text-muted: #a1a1aa;
- *
- *   --km-status-success-bg: rgba(16, 185, 129, 0.14);
- *   --km-status-success-text: #6ee7b7;
- *   --km-status-success-border: rgba(16, 185, 129, 0.3);
- *
- *   --km-status-info-bg: rgba(14, 165, 233, 0.14);
- *   --km-status-info-text: #7dd3fc;
- *   --km-status-info-border: rgba(14, 165, 233, 0.3);
- *
- *   --km-status-warning-bg: rgba(245, 158, 11, 0.14);
- *   --km-status-warning-text: #fcd34d;
- *   --km-status-warning-border: rgba(245, 158, 11, 0.3);
- *
- *   --km-status-danger-bg: rgba(239, 68, 68, 0.14);
- *   --km-status-danger-text: #fca5a5;
- *   --km-status-danger-border: rgba(239, 68, 68, 0.3);
- *
- *   --km-status-neutral-bg: #27272a;
- *   --km-status-neutral-text: #e4e4e7;
- *   --km-status-neutral-border: #3f3f46;
- * }
+ * Dark Theme (activated via `.km-dark` on <html>)
+ * Kept in sync with `KitManagerPreset` darkModeSelector: '.km-dark'.
  */
+.km-dark {
+  color-scheme: dark;
+
+  --km-bg-canvas: #09090b;
+  --km-bg-surface: #18181b;
+  --km-bg-subtle: #27272a;
+
+  --km-border-subtle: #27272a;
+  --km-border-strong: #3f3f46;
+
+  --km-text-primary: #fafafa;
+  --km-text-secondary: #d4d4d8;
+  --km-text-muted: #a1a1aa;
+
+  --km-accent-bg: #fafafa;
+  --km-accent-bg-hover: #e4e4e7;
+  --km-accent-text: #09090b;
+  --km-hover-overlay: rgba(255, 255, 255, 0.06);
+  --km-focus-ring: rgba(250, 250, 250, 0.24);
+
+  --km-status-success-bg: rgba(16, 185, 129, 0.14);
+  --km-status-success-text: #6ee7b7;
+  --km-status-success-border: rgba(16, 185, 129, 0.3);
+
+  --km-status-info-bg: rgba(14, 165, 233, 0.14);
+  --km-status-info-text: #7dd3fc;
+  --km-status-info-border: rgba(14, 165, 233, 0.3);
+
+  --km-status-warning-bg: rgba(245, 158, 11, 0.14);
+  --km-status-warning-text: #fcd34d;
+  --km-status-warning-border: rgba(245, 158, 11, 0.3);
+
+  --km-status-danger-bg: rgba(239, 68, 68, 0.14);
+  --km-status-danger-text: #fca5a5;
+  --km-status-danger-border: rgba(239, 68, 68, 0.3);
+
+  --km-status-neutral-bg: #27272a;
+  --km-status-neutral-text: #e4e4e7;
+  --km-status-neutral-border: #3f3f46;
+
+  --km-chart-received: #fafafa;
+  --km-chart-pending: #7aa0ab;
+  --km-chart-expenses: #52525b;
+  --km-chart-grid: #27272a;
+  --km-chart-axis: #a1a1aa;
+  --km-chart-tooltip-bg: #27272a;
+  --km-chart-tooltip-border: #3f3f46;
+  --km-chart-tooltip-text: #fafafa;
+}

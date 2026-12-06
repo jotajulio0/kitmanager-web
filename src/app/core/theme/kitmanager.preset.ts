@@ -58,7 +58,7 @@ export const KitManagerPreset = definePreset(Aura, {
       focusRing: {
         width: '2px',
         style: 'solid',
-        color: 'rgba(24, 24, 27, 0.14)',
+        color: 'var(--km-focus-ring, rgba(24, 24, 27, 0.14))',
         offset: '0px',
         shadow: 'none',
       },
@@ -208,6 +208,47 @@ export const KitManagerPreset = definePreset(Aura, {
           mutedColor: '{zinc.400}',
           hoverMutedColor: '{zinc.200}',
         },
+        formField: {
+          background: '{zinc.950}',
+          disabledBackground: '{zinc.800}',
+          filledBackground: '{zinc.900}',
+          filledHoverBackground: '{zinc.800}',
+          filledFocusBackground: '{zinc.950}',
+          borderColor: '{zinc.700}',
+          hoverBorderColor: '{zinc.600}',
+          focusBorderColor: '{zinc.50}',
+          invalidBorderColor: '{red.400}',
+          color: '{zinc.50}',
+          disabledColor: '{zinc.500}',
+          placeholderColor: '{zinc.500}',
+          invalidPlaceholderColor: '{red.300}',
+          shadow: 'none',
+        },
+        list: {
+          option: {
+            focusBackground: '{zinc.800}',
+            selectedBackground: '{zinc.800}',
+            selectedFocusBackground: '{zinc.700}',
+            color: '{zinc.200}',
+            focusColor: '#ffffff',
+            selectedColor: '#ffffff',
+            selectedFocusColor: '#ffffff',
+          },
+        },
+        navigation: {
+          item: {
+            focusBackground: '{zinc.800}',
+            activeBackground: '{zinc.800}',
+            color: '{zinc.200}',
+            focusColor: '#ffffff',
+            activeColor: '#ffffff',
+            icon: {
+              color: '{zinc.400}',
+              focusColor: '#ffffff',
+              activeColor: '#ffffff',
+            },
+          },
+        },
       },
     },
   },
@@ -328,6 +369,49 @@ export const KitManagerPreset = definePreset(Aura, {
               hoverColor: '#ffffff',
               activeColor: '#ffffff',
             },
+            danger: {
+              background: '{red.600}',
+              hoverBackground: '{red.500}',
+              activeBackground: '{red.700}',
+              borderColor: '{red.600}',
+              hoverBorderColor: '{red.500}',
+              activeBorderColor: '{red.700}',
+              color: '#ffffff',
+              hoverColor: '#ffffff',
+              activeColor: '#ffffff',
+            },
+          },
+          outlined: {
+            primary: {
+              hoverBackground: '{zinc.800}',
+              activeBackground: '{zinc.700}',
+              borderColor: '{zinc.700}',
+              color: '{zinc.50}',
+            },
+            secondary: {
+              hoverBackground: '{zinc.800}',
+              activeBackground: '{zinc.700}',
+              borderColor: '{zinc.700}',
+              color: '{zinc.200}',
+            },
+            danger: {
+              hoverBackground: 'rgba(239, 68, 68, 0.14)',
+              activeBackground: 'rgba(239, 68, 68, 0.22)',
+              borderColor: 'rgba(239, 68, 68, 0.4)',
+              color: '{red.300}',
+            },
+          },
+          text: {
+            primary: {
+              hoverBackground: '{zinc.800}',
+              activeBackground: '{zinc.700}',
+              color: '{zinc.50}',
+            },
+            secondary: {
+              hoverBackground: '{zinc.800}',
+              activeBackground: '{zinc.700}',
+              color: '{zinc.300}',
+            },
           },
         },
       },
@@ -388,7 +472,7 @@ export const KitManagerPreset = definePreset(Aura, {
           border-radius: 8px;
         }
         .p-selectbutton .p-togglebutton:focus-visible {
-          outline: 2px solid rgba(24, 24, 27, 0.16);
+          outline: 2px solid var(--km-focus-ring, rgba(24, 24, 27, 0.16));
           outline-offset: -1px;
         }
       `,
@@ -404,7 +488,7 @@ export const KitManagerPreset = definePreset(Aura, {
         focusRing: {
           width: '2px',
           style: 'solid',
-          color: 'rgba(24, 24, 27, 0.16)',
+          color: 'var(--km-focus-ring, rgba(24, 24, 27, 0.16))',
           offset: '0px',
           shadow: 'none',
         },
@@ -515,7 +599,7 @@ export const KitManagerPreset = definePreset(Aura, {
         focusRing: {
           width: '2px',
           style: 'solid',
-          color: 'rgba(24, 24, 27, 0.18)',
+          color: 'var(--km-focus-ring, rgba(24, 24, 27, 0.18))',
           offset: '2px',
           shadow: 'none',
         },
@@ -694,7 +778,6 @@ export const KitManagerPreset = definePreset(Aura, {
       },
       navButton: {
         background: 'transparent',
-        hoverBackground: '{surface.100}',
         selectedBackground: '{primary.color}',
         color: '{text.muted.color}',
         hoverColor: '{text.color}',
@@ -705,6 +788,18 @@ export const KitManagerPreset = definePreset(Aura, {
       },
       currentPageReport: {
         color: '{text.muted.color}',
+      },
+      colorScheme: {
+        light: {
+          navButton: {
+            hoverBackground: '{surface.100}',
+          },
+        },
+        dark: {
+          navButton: {
+            hoverBackground: '{zinc.800}',
+          },
+        },
       },
     },
 
@@ -769,14 +864,26 @@ export const KitManagerPreset = definePreset(Aura, {
         padding: '0 0 0.5rem 0',
       },
       date: {
-        hoverBackground: '{surface.100}',
         selectedBackground: '{primary.color}',
         selectedColor: '{primary.contrast.color}',
-        rangeSelectedBackground: '{surface.100}',
         rangeSelectedColor: '{text.color}',
         width: '2.125rem',
         height: '2.125rem',
         borderRadius: '50%',
+      },
+      colorScheme: {
+        light: {
+          date: {
+            hoverBackground: '{surface.100}',
+            rangeSelectedBackground: '{surface.100}',
+          },
+        },
+        dark: {
+          date: {
+            hoverBackground: '{zinc.800}',
+            rangeSelectedBackground: '{zinc.800}',
+          },
+        },
       },
     },
 
@@ -839,7 +946,6 @@ export const KitManagerPreset = definePreset(Aura, {
         activeBackground: 'transparent',
         borderWidth: '0 0 2px 0',
         borderColor: 'transparent',
-        hoverBorderColor: '{surface.300}',
         activeBorderColor: '{primary.color}',
         color: '{text.muted.color}',
         hoverColor: '{text.color}',
@@ -858,6 +964,18 @@ export const KitManagerPreset = definePreset(Aura, {
         bottom: '-1px',
         background: '{primary.color}',
       },
+      colorScheme: {
+        light: {
+          tab: {
+            hoverBorderColor: '{surface.300}',
+          },
+        },
+        dark: {
+          tab: {
+            hoverBorderColor: '{zinc.600}',
+          },
+        },
+      },
     },
 
     accordion: {
@@ -873,9 +991,7 @@ export const KitManagerPreset = definePreset(Aura, {
         padding: '1rem 1.125rem',
         fontWeight: '600',
         background: '{content.background}',
-        hoverBackground: '{surface.50}',
         activeBackground: '{content.background}',
-        activeHoverBackground: '{surface.50}',
         borderColor: '{content.border.color}',
       },
       content: {
@@ -883,6 +999,20 @@ export const KitManagerPreset = definePreset(Aura, {
         color: '{text.color}',
         borderColor: '{content.border.color}',
         padding: '0 1.125rem 1.125rem 1.125rem',
+      },
+      colorScheme: {
+        light: {
+          header: {
+            hoverBackground: '{surface.50}',
+            activeHoverBackground: '{surface.50}',
+          },
+        },
+        dark: {
+          header: {
+            hoverBackground: '{zinc.800}',
+            activeHoverBackground: '{zinc.800}',
+          },
+        },
       },
     },
 
@@ -1011,6 +1141,36 @@ export const KitManagerPreset = definePreset(Aura, {
             shadow: '0 4px 12px rgba(15, 23, 42, 0.06)',
           },
         },
+        dark: {
+          info: {
+            background: '{zinc.900}',
+            borderColor: 'rgba(14, 165, 233, 0.35)',
+            color: '{sky.300}',
+            detailColor: '{zinc.300}',
+            shadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
+          },
+          success: {
+            background: '{zinc.900}',
+            borderColor: 'rgba(16, 185, 129, 0.35)',
+            color: '{emerald.300}',
+            detailColor: '{zinc.300}',
+            shadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
+          },
+          warn: {
+            background: '{zinc.900}',
+            borderColor: 'rgba(245, 158, 11, 0.35)',
+            color: '{amber.300}',
+            detailColor: '{zinc.300}',
+            shadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
+          },
+          error: {
+            background: '{zinc.900}',
+            borderColor: 'rgba(239, 68, 68, 0.35)',
+            color: '{red.300}',
+            detailColor: '{zinc.300}',
+            shadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
+          },
+        },
       },
     },
 
@@ -1027,16 +1187,9 @@ export const KitManagerPreset = definePreset(Aura, {
         gap: '0.125rem',
       },
       item: {
-        focusBackground: '{surface.100}',
-        color: '{surface.700}',
-        focusColor: '{surface.950}',
         padding: '0.5rem 0.75rem',
         borderRadius: '{border.radius.sm}',
         gap: '0.5rem',
-        icon: {
-          color: '{surface.500}',
-          focusColor: '{surface.900}',
-        },
       },
       submenuLabel: {
         padding: '0.5rem 0.75rem 0.25rem 0.75rem',
@@ -1046,6 +1199,30 @@ export const KitManagerPreset = definePreset(Aura, {
       },
       separator: {
         borderColor: '{content.border.color}',
+      },
+      colorScheme: {
+        light: {
+          item: {
+            focusBackground: '{surface.100}',
+            color: '{surface.700}',
+            focusColor: '{surface.950}',
+            icon: {
+              color: '{surface.500}',
+              focusColor: '{surface.900}',
+            },
+          },
+        },
+        dark: {
+          item: {
+            focusBackground: '{zinc.800}',
+            color: '{zinc.200}',
+            focusColor: '#ffffff',
+            icon: {
+              color: '{zinc.400}',
+              focusColor: '#ffffff',
+            },
+          },
+        },
       },
     },
   },
