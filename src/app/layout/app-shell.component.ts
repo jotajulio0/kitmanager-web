@@ -47,6 +47,7 @@ const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   { label: 'Contratos', icon: 'pi pi-file-edit', route: '/leases' },
   { label: 'Faturas', icon: 'pi pi-receipt', route: '/billing/invoices' },
   { label: 'Despesas', icon: 'pi pi-wallet', route: '/expenses' },
+  { label: 'Relatórios', icon: 'pi pi-chart-line', route: '/reports' },
   { label: 'Manutenção', icon: 'pi pi-wrench', route: '/maintenance' },
   { label: 'Notificações', icon: 'pi pi-whatsapp', route: '/notifications' },
 ];
@@ -57,6 +58,16 @@ const URL_SECTION_FALLBACKS: readonly { prefix: string; label: string }[] = [
   { prefix: '/settings/payments', label: 'Configurações · Gateway de Pagamentos' },
   { prefix: '/settings/team', label: 'Configurações · Equipe' },
   { prefix: '/settings', label: 'Configurações' },
+  { prefix: '/reports/cashflow', label: 'Inteligência Financeira · Fluxo de Caixa' },
+  { prefix: '/reports/profitability', label: 'Inteligência Financeira · Rentabilidade & ROI' },
+  { prefix: '/reports/delinquency', label: 'Inteligência Financeira · Inadimplência' },
+  {
+    prefix: '/reports/financial-statement',
+    label: 'Inteligência Financeira · Demonstrativo Financeiro',
+  },
+  { prefix: '/reports/tax-summary', label: 'Inteligência Financeira · IRPF / Carnê-Leão' },
+  { prefix: '/reports/economic-indices', label: 'Inteligência Financeira · Índices Econômicos' },
+  { prefix: '/reports', label: 'Inteligência Financeira' },
   { prefix: '/notifications', label: 'Notificações' },
   { prefix: '/billing/invoices', label: 'Faturas' },
   { prefix: '/invoices', label: 'Faturas' },
@@ -182,9 +193,15 @@ export class AppShellComponent {
     void this.router.navigate(['/billing/invoices'], { queryParams: { invoiceId } });
   }
 
-  protected navigateToLeaseAlert(leaseId: string, popover: Popover): void {
+  protected navigateToLeaseAlert(
+    leaseId: string,
+    popover: Popover,
+    openReadjustment = false
+  ): void {
     popover.hide();
-    void this.router.navigate(['/leases'], { queryParams: { leaseId } });
+    void this.router.navigate(['/leases'], {
+      queryParams: openReadjustment ? { leaseId, action: 'readjust' } : { leaseId },
+    });
   }
 
   protected readjustmentIndexLabel(index: string): string {
