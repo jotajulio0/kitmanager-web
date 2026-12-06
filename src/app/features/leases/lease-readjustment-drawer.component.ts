@@ -2,12 +2,14 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -20,7 +22,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 import {
   LeaseReadjustmentResponse,
   LeaseResponse,
@@ -72,6 +74,7 @@ export class LeaseReadjustmentDrawerComponent {
   private readonly authStore = inject(AuthStore);
   private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly visible = input.required<boolean>();
   readonly lease = input<LeaseResponse | null>(null);
@@ -200,29 +203,49 @@ export class LeaseReadjustmentDrawerComponent {
       this.validationIssue() === null,
   );
 
-  private lastOpenedKey: string | null = null;
+  private readonly openLeaseKey = computed(() => {
+    if (!this.visible()) {
+      return null;
+    }
+    const currentLease = this.lease();
+    if (!currentLease) {
+      return null;
+    }
+    return `${currentLease.id}:${currentLease.rent_amount_cents}:${currentLease.status}`;
+  });
+
+  private previewSub: Subscription | null = null;
+  private historySub: Subscription | null = null;
 
   constructor() {
-    effect(() => {
-      const isOpen = this.visible();
-      const currentLease = this.lease();
+    this.destroyRef.onDestroy(() => {
+      this.cancelInFlightLoads();
+    });
 
-      if (!isOpen || !currentLease) {
-        this.lastOpenedKey = null;
-        return;
-      }
+    effect((onCleanup) => {
+      const leaseKey = this.openLeaseKey();
 
-      const key = `${currentLease.id}:${currentLease.rent_amount_cents}:${currentLease.status}`;
-      if (this.lastOpenedKey === key) {
-        return;
-      }
-      this.lastOpenedKey = key;
+      untracked(() => {
+        if (!leaseKey) {
+          this.cancelInFlightLoads();
+          return;
+        }
 
-      this.resetFormForLease(currentLease);
-      this.loadHistory(currentLease.id);
-      if (currentLease.status === 'ACTIVE') {
-        this.loadPreview(currentLease.id);
-      }
+        const currentLease = this.lease();
+        if (!currentLease) {
+          return;
+        }
+
+        this.resetFormForLease(currentLease);
+        this.loadHistory(currentLease.id);
+        if (currentLease.status === 'ACTIVE') {
+          this.loadPreview(currentLease.id);
+        }
+      });
+
+      onCleanup(() => {
+        this.cancelInFlightLoads();
+      });
     });
   }
 
@@ -360,11 +383,19 @@ export class LeaseReadjustmentDrawerComponent {
       });
   }
 
+  private cancelInFlightLoads(): void {
+    this.previewSub?.unsubscribe();
+    this.previewSub = null;
+    this.historySub?.unsubscribe();
+    this.historySub = null;
+  }
+
   protected loadPreview(leaseId: string): void {
+    this.previewSub?.unsubscribe();
     this.loadingPreview.set(true);
     this.previewError.set(null);
 
-    this.leasesService
+    this.previewSub = this.leasesService
       .previewReadjustment(leaseId, {
         effectiveMonth: this.effectiveMonth(),
         allowNegative: this.allowNegative(),
@@ -385,10 +416,11 @@ export class LeaseReadjustmentDrawerComponent {
   }
 
   private loadHistory(leaseId: string): void {
+    this.historySub?.unsubscribe();
     this.loadingHistory.set(true);
     this.historyError.set(null);
 
-    this.leasesService
+    this.historySub = this.leasesService
       .listReadjustments(leaseId)
       .pipe(finalize(() => this.loadingHistory.set(false)))
       .subscribe({

@@ -2,13 +2,14 @@ import { registerLocaleData } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import localePt from '@angular/common/locales/pt';
-import { LOCALE_ID } from '@angular/core';
+import { Component, LOCALE_ID, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { PortalChargeDetail, PortalInvoiceResponse } from '../../../core/api/api-types';
 import { PortalAuthStore } from '../../../core/portal-auth/portal-auth.store';
 import { PortalInvoiceDrawerComponent } from './portal-invoice-drawer.component';
+import { PortalInvoicesComponent } from './portal-invoices.component';
 
 registerLocaleData(localePt, 'pt-BR');
 
@@ -59,6 +60,27 @@ const PAID_INVOICE: PortalInvoiceResponse = {
   paid_at: '2026-11-08T14:30:00Z',
   payment_method: 'PIX',
 };
+
+@Component({
+  imports: [PortalInvoiceDrawerComponent],
+  template: `
+    <km-portal-invoice-drawer
+      [visible]="drawerVisible()"
+      [invoiceId]="selectedInvoice()?.id ?? null"
+      [initialInvoice]="selectedInvoice()"
+      (visibleChange)="drawerVisible.set($event)"
+      (invoiceUpdated)="onInvoiceUpdated($event)"
+    />
+  `,
+})
+class PortalDrawerParentHostComponent {
+  readonly drawerVisible = signal(false);
+  readonly selectedInvoice = signal<PortalInvoiceResponse | null>(null);
+
+  onInvoiceUpdated(updated: PortalInvoiceResponse): void {
+    this.selectedInvoice.set(updated);
+  }
+}
 
 describe('PortalInvoiceDrawerComponent', () => {
   let httpTesting: HttpTestingController;
@@ -151,7 +173,7 @@ describe('PortalInvoiceDrawerComponent', () => {
 
     expect(writeTextMock).toHaveBeenCalledWith(SAMPLE_CHARGE.pix_qr_code_payload);
     expect(toastSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ severity: 'success', summary: 'Código Pix copiado' })
+      expect.objectContaining({ severity: 'success', summary: 'Código Pix copiado' }),
     );
   });
 
@@ -204,7 +226,7 @@ describe('PortalInvoiceDrawerComponent', () => {
       .expectOne('/api/v1/portal/invoices/inv-1/charge')
       .flush(
         { status: 422, detail: 'O pagamento online via Pix/Boleto não está habilitado.' },
-        { status: 422, statusText: 'Unprocessable Entity' }
+        { status: 422, statusText: 'Unprocessable Entity' },
       );
     fixture.detectChanges();
 
@@ -235,14 +257,14 @@ describe('PortalInvoiceDrawerComponent', () => {
       .expectOne('/api/v1/portal/invoices/inv-1/charge')
       .flush(
         { status: 422, detail: 'Tenant email is required' },
-        { status: 422, statusText: 'Unprocessable Entity' }
+        { status: 422, statusText: 'Unprocessable Entity' },
       );
     fixture.detectChanges();
 
     expect(cmp.onlinePaymentDisabled()).toBe(false);
     expect(cmp.chargeError()?.kind).toBe('missing_email');
     expect(cmp.chargeError()?.detail).toBe(
-      'É necessário ter um e-mail válido cadastrado para emitir cobranças online. Entre em contato com o locador.'
+      'É necessário ter um e-mail válido cadastrado para emitir cobranças online. Entre em contato com o locador.',
     );
 
     cmp.issueCharge();
@@ -250,7 +272,7 @@ describe('PortalInvoiceDrawerComponent', () => {
       .expectOne('/api/v1/portal/invoices/inv-1/charge')
       .flush(
         { status: 429, detail: 'Rate limit exceeded' },
-        { status: 429, statusText: 'Too Many Requests' }
+        { status: 429, statusText: 'Too Many Requests' },
       );
     fixture.detectChanges();
 
@@ -260,7 +282,7 @@ describe('PortalInvoiceDrawerComponent', () => {
         severity: 'warn',
         detail:
           'Você atingiu o limite de solicitações de 2ª via. Aguarde um instante e tente novamente.',
-      })
+      }),
     );
   });
 
@@ -320,5 +342,83 @@ describe('PortalInvoiceDrawerComponent', () => {
 
     expect(createUrlSpy).toHaveBeenCalledTimes(1);
     expect(revokeUrlSpy).toHaveBeenCalledWith('blob:receipt-1');
+  });
+
+  it('fetches GET /api/v1/portal/invoices/{id} strictly once when parent updates initialInvoice on invoiceUpdated', async () => {
+    seedPortalProfile('Residencial Aurora');
+
+    const fixture = TestBed.createComponent(PortalDrawerParentHostComponent);
+    fixture.componentInstance.selectedInvoice.set(PAID_INVOICE);
+    fixture.componentInstance.drawerVisible.set(true);
+    fixture.detectChanges();
+
+    // Must issue strictly one GET request even when the response emits a new object reference
+    // back to the parent's `selectedInvoice` signal bound to `[initialInvoice]`.
+    const req = httpTesting.expectOne('/api/v1/portal/invoices/inv-paid');
+    expect(req.request.method).toBe('GET');
+    req.flush({ ...PAID_INVOICE, payment_method: 'PIX' });
+
+    // Run multiple change-detection & microtask cycles to prove no loop re-triggers.
+    for (let i = 0; i < 5; i++) {
+      fixture.detectChanges();
+      await Promise.resolve();
+    }
+
+    httpTesting.expectNone('/api/v1/portal/invoices/inv-paid');
+    expect(fixture.componentInstance.selectedInvoice()?.id).toBe('inv-paid');
+  });
+
+  it('opens PAID invoice details from PortalInvoicesComponent with strictly one GET request', async () => {
+    seedPortalProfile('Residencial Aurora');
+
+    const fixture = TestBed.createComponent(PortalInvoicesComponent);
+    fixture.detectChanges();
+
+    httpTesting
+      .expectOne((r) => r.url === '/api/v1/portal/invoices')
+      .flush({ data: [PAID_INVOICE], limit: 100, offset: 0 });
+    fixture.detectChanges();
+
+    const page = fixture.componentInstance as unknown as {
+      openInvoiceDrawer: (inv: PortalInvoiceResponse) => void;
+    };
+    page.openInvoiceDrawer(PAID_INVOICE);
+    fixture.detectChanges();
+
+    const detailReq = httpTesting.expectOne('/api/v1/portal/invoices/inv-paid');
+    detailReq.flush({ ...PAID_INVOICE });
+
+    for (let i = 0; i < 5; i++) {
+      fixture.detectChanges();
+      await Promise.resolve();
+    }
+
+    httpTesting.expectNone('/api/v1/portal/invoices/inv-paid');
+  });
+
+  it('cancels in-flight GET request when drawer closes or switches to another invoice', () => {
+    seedPortalProfile('Residencial Aurora');
+
+    const fixture = TestBed.createComponent(PortalDrawerParentHostComponent);
+    fixture.componentInstance.selectedInvoice.set(PENDING_INVOICE_NO_CHARGE);
+    fixture.componentInstance.drawerVisible.set(true);
+    fixture.detectChanges();
+
+    const firstReq = httpTesting.expectOne('/api/v1/portal/invoices/inv-1');
+    expect(firstReq.cancelled).toBe(false);
+
+    // Switch invoice while first request is still in-flight
+    fixture.componentInstance.selectedInvoice.set(PAID_INVOICE);
+    fixture.detectChanges();
+
+    expect(firstReq.cancelled).toBe(true);
+    const secondReq = httpTesting.expectOne('/api/v1/portal/invoices/inv-paid');
+    expect(secondReq.cancelled).toBe(false);
+
+    // Close drawer while second request is still in-flight
+    fixture.componentInstance.drawerVisible.set(false);
+    fixture.detectChanges();
+
+    expect(secondReq.cancelled).toBe(true);
   });
 });

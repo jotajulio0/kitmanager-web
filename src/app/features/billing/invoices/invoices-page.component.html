@@ -134,7 +134,7 @@
 <!-- Invoice Detail & Online Charge Right Drawer -->
 <p-drawer
   [visible]="drawerVisible()"
-  (visibleChange)="drawerVisible.set($event)"
+  (visibleChange)="onDrawerVisibleChange($event)"
   position="right"
   [modal]="true"
   [style]="{ width: '540px', maxWidth: '96vw' }"

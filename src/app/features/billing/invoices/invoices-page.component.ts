@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
@@ -18,7 +19,7 @@ import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { Subscription, catchError, finalize, forkJoin, of } from 'rxjs';
 import {
   AddInvoiceItemRequest,
   InvoiceChargeResponse,
@@ -106,6 +107,16 @@ export class InvoicesPageComponent implements OnInit {
   private readonly settingsService = inject(SettingsService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private detailSub: Subscription | null = null;
+  private chargeSub: Subscription | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.cancelDrawerRequests();
+    });
+  }
 
   protected readonly loading = signal(true);
   protected readonly invoices = signal<readonly InvoiceResponse[]>([]);
@@ -360,6 +371,13 @@ export class InvoicesPageComponent implements OnInit {
     this.refreshInvoiceDetail(invoice.id);
   }
 
+  protected onDrawerVisibleChange(visible: boolean): void {
+    this.drawerVisible.set(visible);
+    if (!visible) {
+      this.cancelDrawerRequests();
+    }
+  }
+
   protected formatAddItemAmount(): void {
     const cents = Math.max(0, parseBrlInputToCents(this.addItemForm.controls.amount_brl.value));
     this.addItemForm.controls.amount_brl.setValue(formatCentsToBrl(cents));
@@ -583,9 +601,17 @@ export class InvoicesPageComponent implements OnInit {
       });
   }
 
+  private cancelDrawerRequests(): void {
+    this.detailSub?.unsubscribe();
+    this.detailSub = null;
+    this.chargeSub?.unsubscribe();
+    this.chargeSub = null;
+  }
+
   private refreshInvoiceDetail(invoiceId: string): void {
+    this.detailSub?.unsubscribe();
     this.loadingDetail.set(true);
-    this.invoicesService
+    this.detailSub = this.invoicesService
       .getInvoice(invoiceId)
       .pipe(finalize(() => this.loadingDetail.set(false)))
       .subscribe({
@@ -596,8 +622,9 @@ export class InvoicesPageComponent implements OnInit {
   }
 
   private loadCharge(invoiceId: string): void {
+    this.chargeSub?.unsubscribe();
     this.loadingCharge.set(true);
-    this.invoicesService
+    this.chargeSub = this.invoicesService
       .getInvoiceCharge(invoiceId)
       .pipe(
         catchError(() => of(null)),

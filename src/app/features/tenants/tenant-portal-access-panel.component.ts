@@ -139,20 +139,30 @@ export class TenantPortalAccessPanelComponent {
     return buildWhatsAppChargeUrl(phone, message);
   });
 
+  private readonly tenantReloadKey = computed(() => {
+    const current = this.tenant();
+    return `${current.id}:${current.anonymized_at ?? ''}`;
+  });
+
   private loadSub: Subscription | null = null;
 
   constructor() {
-    effect(() => {
-      const currentTenant = this.tenant();
-      const tenantId = currentTenant.id;
-      // Track anonymized_at so LGPD anonymization reloads and reflects inactive state.
-      void currentTenant.anonymized_at;
+    effect((onCleanup) => {
+      // Track only primitive tenant ID + anonymization state so unrelated object
+      // reference updates never trigger redundant fetches.
+      this.tenantReloadKey();
 
       untracked(() => {
+        const tenantId = this.tenant().id;
         this.clearRevealedCredentials();
         this.createDialogVisible.set(false);
         this.resetDialogVisible.set(false);
         this.loadPortalAccess(tenantId);
+      });
+
+      onCleanup(() => {
+        this.loadSub?.unsubscribe();
+        this.loadSub = null;
       });
     });
   }

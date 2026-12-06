@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -64,6 +65,7 @@ export class PortalInvoiceDrawerComponent {
   private readonly portalService = inject(PortalService);
   private readonly portalAuthStore = inject(PortalAuthStore);
   private readonly messageService = inject(MessageService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly visible = input<boolean>(false);
   readonly invoiceId = input<string | null>(null);
@@ -147,17 +149,25 @@ export class PortalInvoiceDrawerComponent {
   private detailSub: Subscription | null = null;
 
   constructor() {
-    effect(() => {
+    this.destroyRef.onDestroy(() => {
+      this.cancelInFlightDetail();
+    });
+
+    effect((onCleanup) => {
+      // Track ONLY primitive drawer visibility & invoice ID.
+      // Never track `initialInvoice()` here: emitting `invoiceUpdated` back to
+      // the parent updates `[initialInvoice]` with a new object reference, which
+      // would otherwise cause an infinite GET /portal/invoices/{id} loop.
       const isVisible = this.visible();
       const id = this.invoiceId();
-      const preview = this.initialInvoice();
 
       untracked(() => {
         if (!isVisible || !id) {
-          this.detailSub?.unsubscribe();
+          this.cancelInFlightDetail();
           return;
         }
 
+        const preview = this.initialInvoice();
         this.onlinePaymentDisabled.set(false);
         this.chargeError.set(null);
         this.copiedField.set(null);
@@ -168,6 +178,10 @@ export class PortalInvoiceDrawerComponent {
         }
 
         this.fetchInvoiceDetail(id);
+      });
+
+      onCleanup(() => {
+        this.cancelInFlightDetail();
       });
     });
   }
@@ -284,8 +298,13 @@ export class PortalInvoiceDrawerComponent {
       });
   }
 
-  private fetchInvoiceDetail(id: string): void {
+  private cancelInFlightDetail(): void {
     this.detailSub?.unsubscribe();
+    this.detailSub = null;
+  }
+
+  private fetchInvoiceDetail(id: string): void {
+    this.cancelInFlightDetail();
     this.loading.set(true);
 
     this.detailSub = this.portalService
