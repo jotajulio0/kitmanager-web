@@ -1,0 +1,257 @@
+<div class="km-report-view">
+  <!-- Filters & Quick Presets -->
+  <section class="km-card km-report-toolbar" aria-label="Filtros do fluxo de caixa">
+    <div class="km-report-controls">
+      <div class="km-report-field">
+        <label class="km-report-field__label" for="cf-from">De</label>
+        <input
+          id="cf-from"
+          pInputText
+          type="month"
+          class="km-numeric"
+          [ngModel]="fromMonth()"
+          (ngModelChange)="fromMonth.set($event)"
+        />
+      </div>
+
+      <div class="km-report-field">
+        <label class="km-report-field__label" for="cf-to">Até</label>
+        <input
+          id="cf-to"
+          pInputText
+          type="month"
+          class="km-numeric"
+          [ngModel]="toMonth()"
+          (ngModelChange)="toMonth.set($event)"
+        />
+      </div>
+
+      <div class="km-report-presets">
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          label="Últimos 6 meses"
+          (onClick)="applyPreset('6m')"
+        />
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          label="Últimos 12 meses"
+          (onClick)="applyPreset('12m')"
+        />
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          label="Ano atual"
+          (onClick)="applyPreset('ytd')"
+        />
+      </div>
+    </div>
+
+    <div class="km-report-actions">
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-refresh"
+        label="Atualizar"
+        [loading]="loading()"
+        [disabled]="rangeValidationError() !== null"
+        (onClick)="reload()"
+      />
+    </div>
+  </section>
+
+  @if (rangeValidationError(); as validationMsg) {
+    <div class="km-report-banner km-report-banner--warning" role="alert">
+      <div>
+        <strong>Período inválido</strong>
+        <p>{{ validationMsg }}</p>
+      </div>
+    </div>
+  }
+
+  @if (error(); as err) {
+    <div class="km-report-banner km-report-banner--danger" role="alert">
+      <div>
+        <strong>{{ err.title }}</strong>
+        <p>{{ err.detail }}</p>
+      </div>
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-refresh"
+        label="Tentar novamente"
+        (onClick)="reload()"
+      />
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="km-kpi-grid--3">
+      @for (s of [1, 2, 3, 4, 5, 6]; track s) {
+        <p-skeleton width="100%" height="6.25rem" borderRadius="12px" />
+      }
+    </div>
+    <p-skeleton width="100%" height="18rem" borderRadius="12px" />
+  } @else if (report(); as data) {
+    <!-- 6 KPI Summary Cards -->
+    <section class="km-kpi-grid--3" aria-label="Indicadores do fluxo de caixa">
+      <km-kpi-card
+        label="Receita Prevista"
+        [value]="kpiExpectedFormatted()"
+        icon="pi pi-calendar"
+        tone="info"
+      />
+      <km-kpi-card
+        label="Receita Recebida"
+        [value]="kpiReceivedFormatted()"
+        icon="pi pi-arrow-down-left"
+        tone="success"
+      />
+      <km-kpi-card
+        label="Taxas de Gateway"
+        [value]="kpiFeesFormatted()"
+        icon="pi pi-credit-card"
+        tone="neutral"
+      />
+      <km-kpi-card
+        label="Despesas Totais"
+        [value]="kpiExpensesFormatted()"
+        icon="pi pi-wallet"
+        tone="warning"
+      />
+      <km-kpi-card
+        label="Fluxo de Caixa Líquido"
+        [value]="kpiNetFormatted()"
+        icon="pi pi-chart-line"
+        [tone]="kpiNetCents() >= 0 ? 'success' : 'danger'"
+      />
+      <km-kpi-card
+        label="Inadimplência no Período"
+        [value]="kpiOverdueFormatted()"
+        icon="pi pi-exclamation-circle"
+        [tone]="data.totals.overdue_cents > 0 ? 'danger' : 'success'"
+      />
+    </section>
+
+    @if (data.months.length === 0) {
+      <section class="km-card">
+        <km-empty-state
+          icon="pi pi-chart-bar"
+          title="Sem movimentações no período"
+          description="Não há lançamentos financeiros registrados para os filtros selecionados."
+        />
+      </section>
+    } @else {
+      <!-- Chart & Expense Categories Split -->
+      <div class="km-cashflow-visuals">
+        <section class="km-card">
+          <h3 class="km-section-heading">Evolução Mensal</h3>
+          <div class="km-chart-box">
+            <p-chart type="bar" [data]="chartData()" [options]="chartOptions()" height="100%" />
+          </div>
+        </section>
+
+        <section class="km-card">
+          <h3 class="km-section-heading">Despesas por Categoria</h3>
+          @if (categoryBreakdown().length === 0) {
+            <p class="km-cell-sub">Nenhuma despesa registrada neste período.</p>
+          } @else {
+            <ul class="km-cat-list">
+              @for (cat of categoryBreakdown(); track cat.key) {
+                <li class="km-cat-item">
+                  <span>{{ cat.label }}</span>
+                  <strong class="km-numeric">{{ cat.amountCents | centsToBrl }}</strong>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      </div>
+
+      <!-- Monthly Breakdown Table -->
+      <section class="km-card">
+        <h3 class="km-section-heading">Detalhamento Mensal</h3>
+        <p-table [value]="data.months" [rowHover]="true" [tableStyle]="{ 'min-width': '54rem' }">
+          <ng-template #header>
+            <tr>
+              <th>Competência</th>
+              <th class="km-col-right">Receita Prevista</th>
+              <th class="km-col-right">Receita Recebida</th>
+              <th class="km-col-right">Taxas Gateway</th>
+              <th class="km-col-right">Despesas</th>
+              <th class="km-col-right">Inadimplência</th>
+              <th class="km-col-right">Fluxo Líquido</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td>
+                <strong>{{ formatYearMonthPtBr(row.reference_month) }}</strong>
+              </td>
+              <td class="km-col-right km-numeric">
+                {{ row.expected_revenue_cents | centsToBrl }}
+              </td>
+              <td class="km-col-right km-numeric">
+                {{ row.received_revenue_cents | centsToBrl }}
+              </td>
+              <td class="km-col-right km-numeric">
+                {{ row.gateway_fees_cents | centsToBrl }}
+              </td>
+              <td class="km-col-right km-numeric">
+                {{ row.total_expenses_cents | centsToBrl }}
+              </td>
+              <td class="km-col-right km-numeric">
+                {{ row.overdue_cents | centsToBrl }}
+              </td>
+              <td
+                class="km-col-right km-numeric"
+                [class.km-text-positive]="row.net_cash_flow_cents >= 0"
+                [class.km-text-negative]="row.net_cash_flow_cents < 0"
+              >
+                <strong>{{ row.net_cash_flow_cents | centsToBrl }}</strong>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #footer>
+            <tr>
+              <td><strong>Total do Período</strong></td>
+              <td class="km-col-right km-numeric">
+                <strong>{{ data.totals.expected_revenue_cents | centsToBrl }}</strong>
+              </td>
+              <td class="km-col-right km-numeric">
+                <strong>{{ data.totals.received_revenue_cents | centsToBrl }}</strong>
+              </td>
+              <td class="km-col-right km-numeric">
+                <strong>{{ data.totals.gateway_fees_cents | centsToBrl }}</strong>
+              </td>
+              <td class="km-col-right km-numeric">
+                <strong>{{ data.totals.total_expenses_cents | centsToBrl }}</strong>
+              </td>
+              <td class="km-col-right km-numeric">
+                <strong>{{ data.totals.overdue_cents | centsToBrl }}</strong>
+              </td>
+              <td
+                class="km-col-right km-numeric"
+                [class.km-text-positive]="data.totals.net_cash_flow_cents >= 0"
+                [class.km-text-negative]="data.totals.net_cash_flow_cents < 0"
+              >
+                <strong>{{ data.totals.net_cash_flow_cents | centsToBrl }}</strong>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </section>
+    }
+  }
+</div>

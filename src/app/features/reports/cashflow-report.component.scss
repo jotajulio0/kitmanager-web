@@ -1,0 +1,35 @@
+@use './reports-shared';
+
+.km-cashflow-visuals {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.km-cat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.km-cat-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--km-radius-md);
+  background: var(--km-bg-canvas);
+  border: 1px solid var(--km-border-subtle);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 1199px) {
+  .km-cashflow-visuals {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

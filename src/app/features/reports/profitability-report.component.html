@@ -1,0 +1,337 @@
+<div class="km-report-view">
+  <!-- Filters -->
+  <section class="km-card km-report-toolbar" aria-label="Filtros de rentabilidade e ROI">
+    <div class="km-report-controls">
+      <div class="km-report-field">
+        <label class="km-report-field__label" for="prof-from">De</label>
+        <input
+          id="prof-from"
+          pInputText
+          type="month"
+          class="km-numeric"
+          [ngModel]="fromMonth()"
+          (ngModelChange)="fromMonth.set($event)"
+        />
+      </div>
+
+      <div class="km-report-field">
+        <label class="km-report-field__label" for="prof-to">Até</label>
+        <input
+          id="prof-to"
+          pInputText
+          type="month"
+          class="km-numeric"
+          [ngModel]="toMonth()"
+          (ngModelChange)="toMonth.set($event)"
+        />
+      </div>
+
+      <div class="km-report-presets">
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          label="Últimos 6 meses"
+          (onClick)="applyPreset('6m')"
+        />
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          label="Últimos 12 meses"
+          (onClick)="applyPreset('12m')"
+        />
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          label="Ano atual"
+          (onClick)="applyPreset('ytd')"
+        />
+      </div>
+    </div>
+
+    <div class="km-report-actions">
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-refresh"
+        label="Atualizar"
+        [loading]="loading()"
+        [disabled]="rangeValidationError() !== null"
+        (onClick)="reload()"
+      />
+    </div>
+  </section>
+
+  @if (rangeValidationError(); as validationMsg) {
+    <div class="km-report-banner km-report-banner--warning" role="alert">
+      <div>
+        <strong>Período inválido</strong>
+        <p>{{ validationMsg }}</p>
+      </div>
+    </div>
+  }
+
+  @if (error(); as err) {
+    <div class="km-report-banner km-report-banner--danger" role="alert">
+      <div>
+        <strong>{{ err.title }}</strong>
+        <p>{{ err.detail }}</p>
+      </div>
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-refresh"
+        label="Tentar novamente"
+        (onClick)="reload()"
+      />
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="km-kpi-grid--3">
+      @for (s of [1, 2, 3, 4, 5, 6]; track s) {
+        <p-skeleton width="100%" height="6.25rem" borderRadius="12px" />
+      }
+    </div>
+    <p-skeleton width="100%" height="14rem" borderRadius="12px" />
+  } @else if (report(); as data) {
+    <!-- Organization KPIs -->
+    <section class="km-kpi-grid--3" aria-label="Indicadores consolidados de rentabilidade">
+      <km-kpi-card
+        label="Receita Recebida"
+        [value]="kpiReceivedFormatted()"
+        icon="pi pi-arrow-down-left"
+        tone="success"
+      />
+      <km-kpi-card
+        label="Despesas Totais"
+        [value]="kpiExpensesFormatted()"
+        icon="pi pi-wallet"
+        tone="warning"
+      />
+      <km-kpi-card
+        label="Lucro Líquido"
+        [value]="kpiNetProfitFormatted()"
+        icon="pi pi-chart-line"
+        [tone]="kpiNetProfitCents() >= 0 ? 'success' : 'danger'"
+      />
+      <km-kpi-card
+        label="Valor Patrimonial Estimado"
+        [value]="kpiValuationFormatted()"
+        icon="pi pi-building"
+        tone="neutral"
+      />
+      <km-kpi-card
+        label="Yield / ROI Anualizado"
+        [value]="kpiYieldFormatted()"
+        [subtitle]="
+          data.totals.annualized_yield_percent == null
+            ? missingValuationTooltip
+            : 'Base de ' + data.period_months + ' meses'
+        "
+        icon="pi pi-percentage"
+        tone="info"
+      />
+      <km-kpi-card
+        label="Taxa de Ocupação"
+        [value]="kpiOccupancyFormatted()"
+        [subtitle]="data.totals.active_units_count + ' unidade(s) ativa(s)'"
+        icon="pi pi-home"
+        tone="info"
+      />
+    </section>
+
+    @if (data.properties.length === 0) {
+      <section class="km-card">
+        <km-empty-state
+          icon="pi pi-percentage"
+          title="Nenhum imóvel encontrado para análise"
+          description="Cadastre imóveis e unidades para acompanhar a rentabilidade e o retorno sobre patrimônio."
+        />
+      </section>
+    } @else {
+      <!-- Expandable Property Cards -->
+      <div class="km-prop-cards">
+        @for (prop of data.properties; track prop.property_id) {
+          <article class="km-card km-prop-roi-card">
+            <header class="km-prop-roi-card__head">
+              <div>
+                <h3 class="km-prop-roi-card__title">{{ prop.property_name }}</h3>
+                <span class="km-cell-sub">
+                  {{ prop.active_units_count }} unidade(s) · Ocupação
+                  <strong class="km-numeric">
+                    {{ formatPercentPtBr(prop.occupancy_rate_percent, 1) }}
+                  </strong>
+                </span>
+              </div>
+
+              <div class="km-prop-roi-card__right">
+                <div class="km-prop-roi-pill-wrap">
+                  <span class="km-cell-sub">Yield Anualizado</span>
+                  @if (prop.annualized_yield_percent !== null && prop.annualized_yield_percent !== undefined) {
+                    <km-status-pill
+                      [label]="formatPercentPtBr(prop.annualized_yield_percent)"
+                      tone="info"
+                    />
+                  } @else {
+                    <span
+                      class="km-yield-missing"
+                      [pTooltip]="missingValuationTooltip"
+                      tooltipPosition="top"
+                      tabindex="0"
+                      [attr.aria-label]="missingValuationTooltip"
+                    >
+                      —
+                      <i class="pi pi-info-circle" aria-hidden="true"></i>
+                    </span>
+                  }
+                </div>
+
+                <p-button
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  [icon]="
+                    isPropertyExpanded(prop.property_id)
+                      ? 'pi pi-chevron-up'
+                      : 'pi pi-chevron-down'
+                  "
+                  [label]="
+                    isPropertyExpanded(prop.property_id)
+                      ? 'Ocultar unidades'
+                      : 'Ver unidades (' + prop.units.length + ')'
+                  "
+                  (onClick)="togglePropertyExpanded(prop.property_id)"
+                />
+              </div>
+            </header>
+
+            <div class="km-prop-metrics-strip">
+              <div class="km-prop-metric">
+                <span class="km-cell-sub">Receita Recebida</span>
+                <strong class="km-numeric">{{ prop.received_revenue_cents | centsToBrl }}</strong>
+              </div>
+              <div class="km-prop-metric">
+                <span class="km-cell-sub">Taxas Gateway</span>
+                <strong class="km-numeric">{{ prop.gateway_fees_cents | centsToBrl }}</strong>
+              </div>
+              <div class="km-prop-metric">
+                <span class="km-cell-sub">Despesas Diretas</span>
+                <strong class="km-numeric">{{ prop.direct_expenses_cents | centsToBrl }}</strong>
+              </div>
+              <div class="km-prop-metric">
+                <span class="km-cell-sub">Despesas Comuns</span>
+                <strong class="km-numeric">{{ prop.shared_expenses_cents | centsToBrl }}</strong>
+              </div>
+              <div class="km-prop-metric">
+                <span class="km-cell-sub">Lucro Líquido</span>
+                <strong
+                  class="km-numeric"
+                  [class.km-text-positive]="prop.net_profit_cents >= 0"
+                  [class.km-text-negative]="prop.net_profit_cents < 0"
+                >
+                  {{ prop.net_profit_cents | centsToBrl }}
+                </strong>
+              </div>
+              <div class="km-prop-metric">
+                <span class="km-cell-sub">Valor Estimado</span>
+                <strong class="km-numeric">
+                  {{ prop.estimated_value_cents > 0 ? (prop.estimated_value_cents | centsToBrl) : '—' }}
+                </strong>
+              </div>
+            </div>
+
+            @if (isPropertyExpanded(prop.property_id)) {
+              <div class="km-units-breakdown">
+                @if (prop.units.length === 0) {
+                  <p class="km-cell-sub">Nenhuma unidade vinculada a este imóvel.</p>
+                } @else {
+                  <p-table
+                    [value]="prop.units"
+                    [rowHover]="true"
+                    [tableStyle]="{ 'min-width': '62rem' }"
+                  >
+                    <ng-template #header>
+                      <tr>
+                        <th>Unidade</th>
+                        <th>Status</th>
+                        <th class="km-col-right">Receita</th>
+                        <th class="km-col-right">Taxas</th>
+                        <th class="km-col-right">Desp. Diretas</th>
+                        <th class="km-col-right">Rateio Comum</th>
+                        <th class="km-col-right">Lucro Líquido</th>
+                        <th class="km-col-right">Ocupação</th>
+                        <th class="km-col-right">Valor Estimado</th>
+                        <th class="km-col-right">Yield Anualizado</th>
+                      </tr>
+                    </ng-template>
+                    <ng-template #body let-unit>
+                      <tr>
+                        <td><strong>{{ unit.unit_identifier }}</strong></td>
+                        <td><km-status-pill [status]="unit.unit_status" /></td>
+                        <td class="km-col-right km-numeric">
+                          {{ unit.received_revenue_cents | centsToBrl }}
+                        </td>
+                        <td class="km-col-right km-numeric">
+                          {{ unit.gateway_fees_cents | centsToBrl }}
+                        </td>
+                        <td class="km-col-right km-numeric">
+                          {{ unit.direct_expenses_cents | centsToBrl }}
+                        </td>
+                        <td class="km-col-right km-numeric">
+                          {{ unit.allocated_shared_expenses_cents | centsToBrl }}
+                        </td>
+                        <td
+                          class="km-col-right km-numeric"
+                          [class.km-text-positive]="unit.net_profit_cents >= 0"
+                          [class.km-text-negative]="unit.net_profit_cents < 0"
+                        >
+                          <strong>{{ unit.net_profit_cents | centsToBrl }}</strong>
+                        </td>
+                        <td class="km-col-right km-numeric">
+                          {{ formatPercentPtBr(unit.occupancy_rate_percent, 1) }}
+                        </td>
+                        <td class="km-col-right km-numeric">
+                          {{ unit.estimated_value_cents > 0 ? (unit.estimated_value_cents | centsToBrl) : '—' }}
+                        </td>
+                        <td class="km-col-right km-numeric">
+                          @if (
+                            unit.annualized_yield_percent !== null &&
+                            unit.annualized_yield_percent !== undefined
+                          ) {
+                            <strong>{{ formatPercentPtBr(unit.annualized_yield_percent) }}</strong>
+                          } @else {
+                            <span
+                              class="km-yield-missing"
+                              [pTooltip]="missingValuationTooltip"
+                              tooltipPosition="left"
+                              tabindex="0"
+                              [attr.aria-label]="missingValuationTooltip"
+                            >
+                              —
+                              <i class="pi pi-info-circle" aria-hidden="true"></i>
+                            </span>
+                          }
+                        </td>
+                      </tr>
+                    </ng-template>
+                  </p-table>
+                }
+              </div>
+            }
+          </article>
+        }
+      </div>
+    }
+  }
+</div>
