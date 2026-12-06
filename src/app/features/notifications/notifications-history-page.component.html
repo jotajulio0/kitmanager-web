@@ -171,10 +171,15 @@
             <td>
               <div class="km-event-cell">
                 <strong>{{ notificationEventLabel(row.event_type) }}</strong>
-                <km-status-pill
-                  [label]="notificationRecipientLabel(row.recipient_type)"
-                  [tone]="row.recipient_type === 'ADMIN' ? 'neutral' : 'info'"
-                />
+                <div class="km-detail-modal__badges">
+                  <km-status-pill
+                    [label]="notificationRecipientLabel(row.recipient_type)"
+                    [tone]="row.recipient_type === 'ADMIN' ? 'neutral' : 'info'"
+                  />
+                  @if (chargeTemplateBadgeLabel(row.template_name); as chargeChannel) {
+                    <km-status-pill [label]="chargeChannel" tone="success" />
+                  }
+                </div>
               </div>
             </td>
 
@@ -289,6 +294,9 @@
           [tone]="item.recipient_type === 'ADMIN' ? 'neutral' : 'info'"
         />
         <km-status-pill [label]="entityTypeLabel(item.entity_type)" tone="neutral" />
+        @if (chargeTemplateBadgeLabel(item.template_name); as chargeChannel) {
+          <km-status-pill [label]="chargeChannel" tone="success" />
+        }
       </div>
 
       <dl class="km-detail-dl">

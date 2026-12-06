@@ -33,6 +33,7 @@ import { KmStatusPillComponent } from '../../shared/components/status-pill/km-st
 import { HasRoleDirective } from '../../shared/directives/has-role.directive';
 import {
   NotificationsService,
+  chargeTemplateBadgeLabel,
   notificationDeliveryStatusMeta,
   notificationEventLabel,
   notificationRecipientLabel,
@@ -91,6 +92,7 @@ export class NotificationsHistoryPageComponent implements OnInit {
   protected readonly notificationEventLabel = notificationEventLabel;
   protected readonly notificationRecipientLabel = notificationRecipientLabel;
   protected readonly notificationDeliveryStatusMeta = notificationDeliveryStatusMeta;
+  protected readonly chargeTemplateBadgeLabel = chargeTemplateBadgeLabel;
   protected readonly translateDeliveryError = translateDeliveryError;
 
   protected readonly statusOptions: FilterOption<NotificationDeliveryStatus>[] = [
@@ -103,6 +105,7 @@ export class NotificationsHistoryPageComponent implements OnInit {
 
   protected readonly eventTypeOptions: FilterOption<NotificationEventType>[] = [
     { label: 'Fatura emitida', value: 'INVOICE_ISSUED' },
+    { label: 'Cobrança enviada (Pix/Boleto)', value: 'CHARGE_ISSUED' },
     { label: 'Lembrete de vencimento', value: 'INVOICE_DUE_REMINDER' },
     { label: 'Pagamento confirmado', value: 'INVOICE_PAYMENT_CONFIRMED' },
     { label: 'Atraso (Inquilino)', value: 'INVOICE_OVERDUE_TENANT' },

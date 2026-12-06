@@ -30,6 +30,7 @@ export interface DeliveryStatusDescriptor {
 
 export const NOTIFICATION_EVENT_LABELS: Readonly<Record<NotificationEventType, string>> = {
   INVOICE_ISSUED: 'Fatura emitida',
+  CHARGE_ISSUED: 'Cobrança enviada (Pix/Boleto)',
   INVOICE_DUE_REMINDER: 'Lembrete de vencimento',
   INVOICE_PAYMENT_CONFIRMED: 'Pagamento confirmado',
   INVOICE_OVERDUE_TENANT: 'Atraso (Inquilino)',
@@ -66,6 +67,16 @@ export function notificationDeliveryStatusMeta(
   status: NotificationDeliveryStatus
 ): DeliveryStatusDescriptor {
   return NOTIFICATION_STATUS_META[status] ?? { label: status, tone: 'neutral' };
+}
+
+export function chargeTemplateBadgeLabel(templateName: string | null | undefined): string | null {
+  if (templateName === 'kitmanager_charge_issued_pix') {
+    return 'Pix';
+  }
+  if (templateName === 'kitmanager_charge_issued_boleto') {
+    return 'Boleto';
+  }
+  return null;
 }
 
 /**
