@@ -14,6 +14,7 @@ export type SignatureErrorKind =
   | 'not_found'
   | 'conflict'
   | 'gone'
+  | 'payload_too_large'
   | 'validation'
   | 'rate_limited'
   | 'service_unavailable'
@@ -213,6 +214,15 @@ export function mapSignatureError(error: unknown, nowMs = Date.now()): MappedSig
       'gone',
       'Link expirado ou indisponível',
       'Este link de assinatura expirou ou não está mais disponível.',
+    );
+  }
+
+  if (status === 413) {
+    return buildError(
+      parsed,
+      'payload_too_large',
+      'Requisição muito grande',
+      'Os dados enviados excedem o tamanho máximo permitido.',
     );
   }
 

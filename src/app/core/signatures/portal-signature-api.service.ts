@@ -4,10 +4,10 @@ import { Observable } from 'rxjs';
 import { ApiClientService } from '../api/api-client.service';
 import { SKIP_ERROR_TOAST } from '../api/http-context.tokens';
 import {
-  ListPortalEnvelopesFilters,
-  ListPortalEnvelopesResponse,
-  PortalEnvelopeResponse,
-  RequestOTPResponse,
+  ListPortalSignatureEnvelopesQuery,
+  ListPortalSignatureEnvelopesResponse,
+  PortalSignatureEnvelopeResponse,
+  RequestSignatureOTPResponse,
   SignDocumentRequest,
   SignatureDocumentVersion,
 } from './signature.models';
@@ -17,7 +17,9 @@ import { sanitizeSignDocumentRequest } from './signature-payload.util';
 export class PortalSignatureApiService {
   private readonly api = inject(ApiClientService);
 
-  listEnvelopes(filters?: ListPortalEnvelopesFilters): Observable<ListPortalEnvelopesResponse> {
+  listEnvelopes(
+    filters?: ListPortalSignatureEnvelopesQuery,
+  ): Observable<ListPortalSignatureEnvelopesResponse> {
     const params: Record<string, string | number> = {};
     if (filters?.status) {
       params['status'] = filters.status;
@@ -29,16 +31,19 @@ export class PortalSignatureApiService {
       params['offset'] = filters.offset;
     }
 
-    return this.api.get<ListPortalEnvelopesResponse>('/portal/signatures', {
+    return this.api.get<ListPortalSignatureEnvelopesResponse>('/portal/signatures', {
       params: Object.keys(params).length > 0 ? params : undefined,
       context: new HttpContext().set(SKIP_ERROR_TOAST, true),
     });
   }
 
-  getEnvelope(id: string): Observable<PortalEnvelopeResponse> {
-    return this.api.get<PortalEnvelopeResponse>(`/portal/signatures/${encodeURIComponent(id)}`, {
-      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
-    });
+  getEnvelope(id: string): Observable<PortalSignatureEnvelopeResponse> {
+    return this.api.get<PortalSignatureEnvelopeResponse>(
+      `/portal/signatures/${encodeURIComponent(id)}`,
+      {
+        context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+      },
+    );
   }
 
   downloadDocument(id: string, version?: SignatureDocumentVersion): Observable<Blob> {
@@ -48,8 +53,8 @@ export class PortalSignatureApiService {
     });
   }
 
-  requestOtp(id: string): Observable<RequestOTPResponse> {
-    return this.api.post<RequestOTPResponse>(
+  requestOtp(id: string): Observable<RequestSignatureOTPResponse> {
+    return this.api.post<RequestSignatureOTPResponse>(
       `/portal/signatures/${encodeURIComponent(id)}/otp`,
       null,
       {
@@ -58,8 +63,8 @@ export class PortalSignatureApiService {
     );
   }
 
-  signDocument(id: string, req: SignDocumentRequest): Observable<PortalEnvelopeResponse> {
-    return this.api.post<PortalEnvelopeResponse>(
+  signDocument(id: string, req: SignDocumentRequest): Observable<PortalSignatureEnvelopeResponse> {
+    return this.api.post<PortalSignatureEnvelopeResponse>(
       `/portal/signatures/${encodeURIComponent(id)}/sign`,
       sanitizeSignDocumentRequest(req),
       {

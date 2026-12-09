@@ -1,6 +1,7 @@
-import { components } from './schema';
+import { components, paths } from './schema';
 
 export type ApiSchemas = components['schemas'];
+export type ApiPaths = paths;
 
 export type ProblemDetail = ApiSchemas['ProblemDetail'];
 export type FieldError = ApiSchemas['FieldError'];
@@ -183,3 +184,43 @@ export type TaxSummaryMonth = ApiSchemas['TaxSummaryMonth'];
 export type TaxReceiptItem = ApiSchemas['TaxReceiptItem'];
 export type TaxSummaryTotals = ApiSchemas['TaxSummaryTotals'];
 export type TaxSummaryResponse = ApiSchemas['TaxSummaryResponse'];
+
+// Phase 5 Part 2: Native Advanced Electronic Signatures (17 OpenAPI schemas)
+export type LandlordSignerInput = ApiSchemas['LandlordSignerInput'];
+export type AdditionalSignerInput = ApiSchemas['AdditionalSignerInput'];
+export type CreateSignatureEnvelopeRequest = ApiSchemas['CreateSignatureEnvelopeRequest'];
+export type CancelSignatureEnvelopeRequest = ApiSchemas['CancelSignatureEnvelopeRequest'];
+export type RequestSignatureOTPResponse = ApiSchemas['RequestSignatureOTPResponse'];
+export type SignDocumentRequest = ApiSchemas['SignDocumentRequest'];
+export type RegenerateSignerLinkResponse = ApiSchemas['RegenerateSignerLinkResponse'];
+export type SignatureSignerResponse = ApiSchemas['SignatureSignerResponse'];
+export type SignatureEventResponse = ApiSchemas['SignatureEventResponse'];
+export type SignatureEnvelopeResponse = ApiSchemas['SignatureEnvelopeResponse'];
+export type ListSignatureEnvelopesResponse = ApiSchemas['ListSignatureEnvelopesResponse'];
+export type MaskedSignerSummary = ApiSchemas['MaskedSignerSummary'];
+export type PortalSignatureEnvelopeResponse = ApiSchemas['PortalSignatureEnvelopeResponse'];
+export type ListPortalSignatureEnvelopesResponse =
+  ApiSchemas['ListPortalSignatureEnvelopesResponse'];
+export type PublicSignatureEnvelopeResponse = ApiSchemas['PublicSignatureEnvelopeResponse'];
+export type PublicVerifiedSigner = ApiSchemas['PublicVerifiedSigner'];
+export type PublicSignatureVerifyResponse = ApiSchemas['PublicSignatureVerifyResponse'];
+
+export type SignatureMode = SignatureEnvelopeResponse['signature_mode'];
+export type SignatureDocumentType = SignatureEnvelopeResponse['document_type'];
+export type SignatureEnvelopeStatus = SignatureEnvelopeResponse['status'];
+export type SignatureSignerStatus = SignatureSignerResponse['status'];
+export type SignatureSignerRole = SignatureSignerResponse['role'];
+export type AdditionalSignerRole = AdditionalSignerInput['role'];
+export type SignatureSignedVia = NonNullable<SignatureSignerResponse['signed_via']>;
+export type SignatureOTPChannel = RequestSignatureOTPResponse['channel'];
+export type SignatureTSAStatus = SignatureEnvelopeResponse['tsa_status'];
+export type SignatureActorType = SignatureEventResponse['actor_type'];
+export type SignatureDocumentVersion = NonNullable<
+  NonNullable<ApiPaths['/api/v1/signatures/{id}/document']['get']['parameters']['query']>['version']
+>;
+export type ListSignatureEnvelopesQuery = NonNullable<
+  ApiPaths['/api/v1/signatures']['get']['parameters']['query']
+>;
+export type ListPortalSignatureEnvelopesQuery = NonNullable<
+  ApiPaths['/api/v1/portal/signatures']['get']['parameters']['query']
+>;

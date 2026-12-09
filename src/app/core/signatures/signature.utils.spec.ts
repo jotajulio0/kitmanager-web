@@ -35,6 +35,8 @@ describe('signature.utils', () => {
       expect(signatureEventTypeLabel('ENVELOPE_CREATED')).toBe('Envelope criado');
       expect(signatureEventTypeLabel('OTP_SENT')).toBe('Código enviado via WhatsApp');
       expect(signatureEventTypeLabel('ENVELOPE_COMPLETED')).toBe('Envelope concluído');
+      expect(signatureEventTypeLabel('FUTURE_BACKEND_EVENT')).toBe('Evento de assinatura');
+      expect(signatureEventTypeLabel('toString')).toBe('Evento de assinatura');
     });
 
     it('maps envelope status, signer status, and TSA status badges', () => {

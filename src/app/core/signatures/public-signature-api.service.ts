@@ -4,9 +4,9 @@ import { Observable } from 'rxjs';
 import { ApiClientService } from '../api/api-client.service';
 import { SKIP_AUTH_INTERCEPTOR, SKIP_ERROR_TOAST } from '../api/http-context.tokens';
 import {
-  PublicEnvelopeResponse,
-  PublicVerifyResponse,
-  RequestOTPResponse,
+  PublicSignatureEnvelopeResponse,
+  PublicSignatureVerifyResponse,
+  RequestSignatureOTPResponse,
   SignDocumentRequest,
 } from './signature.models';
 import { sanitizeSignDocumentRequest } from './signature-payload.util';
@@ -19,11 +19,14 @@ export class PublicSignatureApiService {
     return new HttpContext().set(SKIP_AUTH_INTERCEPTOR, true).set(SKIP_ERROR_TOAST, true);
   }
 
-  getPublicEnvelope(token: string): Observable<PublicEnvelopeResponse> {
-    return this.api.get<PublicEnvelopeResponse>(`/public/signatures/${encodeURIComponent(token)}`, {
-      withCredentials: false,
-      context: this.createPublicContext(),
-    });
+  getPublicEnvelope(token: string): Observable<PublicSignatureEnvelopeResponse> {
+    return this.api.get<PublicSignatureEnvelopeResponse>(
+      `/public/signatures/${encodeURIComponent(token)}`,
+      {
+        withCredentials: false,
+        context: this.createPublicContext(),
+      },
+    );
   }
 
   downloadPublicDocument(token: string): Observable<Blob> {
@@ -33,8 +36,8 @@ export class PublicSignatureApiService {
     });
   }
 
-  requestPublicOtp(token: string): Observable<RequestOTPResponse> {
-    return this.api.post<RequestOTPResponse>(
+  requestPublicOtp(token: string): Observable<RequestSignatureOTPResponse> {
+    return this.api.post<RequestSignatureOTPResponse>(
       `/public/signatures/${encodeURIComponent(token)}/otp`,
       null,
       {
@@ -44,8 +47,11 @@ export class PublicSignatureApiService {
     );
   }
 
-  signPublicDocument(token: string, req: SignDocumentRequest): Observable<PublicEnvelopeResponse> {
-    return this.api.post<PublicEnvelopeResponse>(
+  signPublicDocument(
+    token: string,
+    req: SignDocumentRequest,
+  ): Observable<PublicSignatureEnvelopeResponse> {
+    return this.api.post<PublicSignatureEnvelopeResponse>(
       `/public/signatures/${encodeURIComponent(token)}/sign`,
       sanitizeSignDocumentRequest(req),
       {
@@ -55,10 +61,13 @@ export class PublicSignatureApiService {
     );
   }
 
-  verifyByHash(hash: string): Observable<PublicVerifyResponse> {
-    return this.api.get<PublicVerifyResponse>(`/signatures/verify/${encodeURIComponent(hash)}`, {
-      withCredentials: false,
-      context: this.createPublicContext(),
-    });
+  verifyByHash(hash: string): Observable<PublicSignatureVerifyResponse> {
+    return this.api.get<PublicSignatureVerifyResponse>(
+      `/signatures/verify/${encodeURIComponent(hash)}`,
+      {
+        withCredentials: false,
+        context: this.createPublicContext(),
+      },
+    );
   }
 }

@@ -4,15 +4,15 @@ import { Observable } from 'rxjs';
 import { ApiClientService } from '../api/api-client.service';
 import { SKIP_ERROR_TOAST } from '../api/http-context.tokens';
 import {
-  CancelEnvelopeRequest,
-  CreateEnvelopeRequest,
-  EnvelopeResponse,
-  ListEnvelopesFilters,
-  ListEnvelopesResponse,
+  CancelSignatureEnvelopeRequest,
+  CreateSignatureEnvelopeRequest,
+  ListSignatureEnvelopesQuery,
+  ListSignatureEnvelopesResponse,
   RegenerateSignerLinkResponse,
-  RequestOTPResponse,
+  RequestSignatureOTPResponse,
   SignDocumentRequest,
   SignatureDocumentVersion,
+  SignatureEnvelopeResponse,
 } from './signature.models';
 import {
   sanitizeCancelEnvelopeRequest,
@@ -24,13 +24,17 @@ import {
 export class SignatureApiService {
   private readonly api = inject(ApiClientService);
 
-  createEnvelope(req: CreateEnvelopeRequest): Observable<EnvelopeResponse> {
-    return this.api.post<EnvelopeResponse>('/signatures', sanitizeCreateEnvelopeRequest(req), {
-      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
-    });
+  createEnvelope(req: CreateSignatureEnvelopeRequest): Observable<SignatureEnvelopeResponse> {
+    return this.api.post<SignatureEnvelopeResponse>(
+      '/signatures',
+      sanitizeCreateEnvelopeRequest(req),
+      {
+        context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+      },
+    );
   }
 
-  listEnvelopes(filters?: ListEnvelopesFilters): Observable<ListEnvelopesResponse> {
+  listEnvelopes(filters?: ListSignatureEnvelopesQuery): Observable<ListSignatureEnvelopesResponse> {
     const params: Record<string, string | number> = {};
     if (filters?.lease_id) {
       params['lease_id'] = filters.lease_id;
@@ -48,14 +52,14 @@ export class SignatureApiService {
       params['offset'] = filters.offset;
     }
 
-    return this.api.get<ListEnvelopesResponse>('/signatures', {
+    return this.api.get<ListSignatureEnvelopesResponse>('/signatures', {
       params: Object.keys(params).length > 0 ? params : undefined,
       context: new HttpContext().set(SKIP_ERROR_TOAST, true),
     });
   }
 
-  getEnvelope(id: string): Observable<EnvelopeResponse> {
-    return this.api.get<EnvelopeResponse>(`/signatures/${encodeURIComponent(id)}`, {
+  getEnvelope(id: string): Observable<SignatureEnvelopeResponse> {
+    return this.api.get<SignatureEnvelopeResponse>(`/signatures/${encodeURIComponent(id)}`, {
       context: new HttpContext().set(SKIP_ERROR_TOAST, true),
     });
   }
@@ -67,14 +71,18 @@ export class SignatureApiService {
     });
   }
 
-  requestStaffOtp(id: string): Observable<RequestOTPResponse> {
-    return this.api.post<RequestOTPResponse>(`/signatures/${encodeURIComponent(id)}/otp`, null, {
-      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
-    });
+  requestStaffOtp(id: string): Observable<RequestSignatureOTPResponse> {
+    return this.api.post<RequestSignatureOTPResponse>(
+      `/signatures/${encodeURIComponent(id)}/otp`,
+      null,
+      {
+        context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+      },
+    );
   }
 
-  signAsStaff(id: string, req: SignDocumentRequest): Observable<EnvelopeResponse> {
-    return this.api.post<EnvelopeResponse>(
+  signAsStaff(id: string, req: SignDocumentRequest): Observable<SignatureEnvelopeResponse> {
+    return this.api.post<SignatureEnvelopeResponse>(
       `/signatures/${encodeURIComponent(id)}/sign`,
       sanitizeSignDocumentRequest(req),
       {
@@ -96,8 +104,8 @@ export class SignatureApiService {
     );
   }
 
-  retrySealing(id: string): Observable<EnvelopeResponse> {
-    return this.api.post<EnvelopeResponse>(
+  retrySealing(id: string): Observable<SignatureEnvelopeResponse> {
+    return this.api.post<SignatureEnvelopeResponse>(
       `/signatures/${encodeURIComponent(id)}/retry-seal`,
       null,
       {
@@ -106,8 +114,11 @@ export class SignatureApiService {
     );
   }
 
-  cancelEnvelope(id: string, req?: CancelEnvelopeRequest): Observable<EnvelopeResponse> {
-    return this.api.post<EnvelopeResponse>(
+  cancelEnvelope(
+    id: string,
+    req?: CancelSignatureEnvelopeRequest,
+  ): Observable<SignatureEnvelopeResponse> {
+    return this.api.post<SignatureEnvelopeResponse>(
       `/signatures/${encodeURIComponent(id)}/cancel`,
       sanitizeCancelEnvelopeRequest(req),
       {

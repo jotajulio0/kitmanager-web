@@ -167,14 +167,15 @@ export class CreateEnvelopeModalComponent {
     landlord_signer: this.fb.group({
       full_name: this.fb.nonNullable.control<string>('', [
         Validators.required,
-        Validators.minLength(3),
+        Validators.minLength(2),
+        Validators.maxLength(160),
       ]),
       cpf: this.fb.nonNullable.control<string>('', [Validators.required, strictCpfValidator]),
       phone: this.fb.nonNullable.control<string>('', [
         Validators.required,
         brazilianPhoneValidator,
       ]),
-      email: this.fb.nonNullable.control<string>('', [Validators.email]),
+      email: this.fb.nonNullable.control<string>('', [Validators.email, Validators.maxLength(160)]),
     }),
     additional_signers: this.fb.array<FormGroup>([]),
   });
@@ -376,14 +377,18 @@ export class CreateEnvelopeModalComponent {
         ]),
         full_name: this.fb.nonNullable.control<string>('', [
           Validators.required,
-          Validators.minLength(3),
+          Validators.minLength(2),
+          Validators.maxLength(160),
         ]),
         cpf: this.fb.nonNullable.control<string>('', [Validators.required, strictCpfValidator]),
         phone: this.fb.nonNullable.control<string>('', [
           Validators.required,
           brazilianPhoneValidator,
         ]),
-        email: this.fb.nonNullable.control<string>('', [Validators.email]),
+        email: this.fb.nonNullable.control<string>('', [
+          Validators.email,
+          Validators.maxLength(160),
+        ]),
       }),
     );
     this.formVersion.update((v) => v + 1);

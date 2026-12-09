@@ -259,6 +259,7 @@
                 pInputText
                 id="sig-landlord-name"
                 type="text"
+                maxlength="160"
                 formControlName="full_name"
                 placeholder="Nome completo do locador"
               />
@@ -311,6 +312,7 @@
                 pInputText
                 id="sig-landlord-email"
                 type="email"
+                maxlength="160"
                 formControlName="email"
                 placeholder="locador@exemplo.com.br"
               />
@@ -397,6 +399,7 @@
                     pInputText
                     [id]="'sig-add-name-' + i"
                     type="text"
+                    maxlength="160"
                     formControlName="full_name"
                     placeholder="Nome completo"
                   />
@@ -449,6 +452,7 @@
                     pInputText
                     [id]="'sig-add-email-' + i"
                     type="email"
+                    maxlength="160"
                     formControlName="email"
                     placeholder="signatario@exemplo.com.br"
                   />

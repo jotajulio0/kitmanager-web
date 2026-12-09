@@ -1336,6 +1336,313 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/signatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List signature envelopes for the authenticated organization (ADMIN, MANAGER, VIEWER) */
+        get: operations["listSignatureEnvelopes"];
+        put?: never;
+        /** Create a Native Advanced Electronic Signature envelope (ADMIN, MANAGER) */
+        post: operations["createSignatureEnvelope"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signatures/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get full details, signers, and audit timeline of a signature envelope (ADMIN, MANAGER, VIEWER) */
+        get: operations["getSignatureEnvelope"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signatures/{id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download original or PAdES-sealed PDF for a signature envelope (ADMIN, MANAGER, VIEWER) */
+        get: operations["downloadSignatureDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signatures/{id}/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a WhatsApp OTP verification code to the envelope's LANDLORD signer (ADMIN, MANAGER) */
+        post: operations["requestStaffSignatureOTP"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signatures/{id}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign an envelope as the LANDLORD signer using WhatsApp OTP, CPF, and explicit consent (ADMIN, MANAGER) */
+        post: operations["signEnvelopeAsStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signatures/{id}/signers/{signerId}/regenerate-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate a pending signer's 256-bit public signing link token (ADMIN, MANAGER) */
+        post: operations["regenerateSignatureSignerLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signatures/{id}/retry-seal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry cryptographic PAdES + RFC 3161 TSA sealing on a SEALING envelope (ADMIN, MANAGER) */
+        post: operations["retrySignatureSealing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signatures/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a PENDING signature envelope and its pending signers (ADMIN, MANAGER) */
+        post: operations["cancelSignatureEnvelope"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/signatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List signature envelopes scoped strictly to the authenticated Tenant Portal account */
+        get: operations["listPortalSignatureEnvelopes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/signatures/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get data-minimized signature envelope details for the authenticated tenant */
+        get: operations["getPortalSignatureEnvelope"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/signatures/{id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download original or PAdES-sealed PDF for an envelope belonging to the authenticated tenant */
+        get: operations["downloadPortalSignatureDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/signatures/{id}/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request a WhatsApp OTP verification code from the Tenant Portal */
+        post: operations["requestPortalSignatureOTP"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/signatures/{id}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign a signature envelope from the Tenant Portal using WhatsApp OTP, CPF, and explicit consent */
+        post: operations["signPortalSignatureEnvelope"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/signatures/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get masked signature envelope details for a public 256-bit signer link token */
+        get: operations["getPublicSignatureEnvelope"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/signatures/{token}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download original or PAdES-sealed PDF via a public signer link token */
+        get: operations["downloadPublicSignatureDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/signatures/{token}/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request a WhatsApp OTP verification code via a public signer link token */
+        post: operations["requestPublicSignatureOTP"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/signatures/{token}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign a document via a public signer link token using WhatsApp OTP, CPF, and explicit consent */
+        post: operations["signPublicSignatureEnvelope"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signatures/verify/{hash}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Publicly verify a document's authenticity and masked signer proofs by its 64-char SHA-256 hash */
+        get: operations["verifySignatureByHash"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3045,6 +3352,290 @@ export interface components {
             receipts: components["schemas"]["TaxReceiptItem"][];
             totals: components["schemas"]["TaxSummaryTotals"];
         };
+        LandlordSignerInput: {
+            full_name: string;
+            cpf: string;
+            phone: string;
+            /** Format: email */
+            email?: string;
+        };
+        AdditionalSignerInput: {
+            /** @enum {string} */
+            role: "GUARANTOR" | "WITNESS";
+            full_name: string;
+            cpf: string;
+            phone: string;
+            /** Format: email */
+            email?: string;
+        };
+        CreateSignatureEnvelopeRequest: {
+            /** @enum {string} */
+            document_type: "LEASE_CONTRACT" | "READJUSTMENT_AMENDMENT" | "INSPECTION_REPORT";
+            /** Format: uuid */
+            lease_id: string;
+            /** Format: uuid */
+            readjustment_id?: string;
+            /** Format: uuid */
+            attachment_id?: string;
+            title?: string;
+            expires_in_days?: number;
+            landlord_signer: components["schemas"]["LandlordSignerInput"];
+            additional_signers?: components["schemas"]["AdditionalSignerInput"][];
+        };
+        CancelSignatureEnvelopeRequest: {
+            reason?: string;
+        };
+        RequestSignatureOTPResponse: {
+            /** @enum {string} */
+            channel: "WHATSAPP";
+            destination_masked: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            resend_available_at: string;
+        };
+        SignDocumentRequest: {
+            otp_code: string;
+            cpf: string;
+            accepted_terms: boolean;
+        };
+        RegenerateSignerLinkResponse: {
+            /** Format: uuid */
+            envelope_id: string;
+            /** Format: uuid */
+            signer_id: string;
+            /** Format: uri */
+            public_sign_url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        SignatureSignerResponse: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            role: "LANDLORD" | "TENANT" | "GUARANTOR" | "WITNESS";
+            /** Format: uuid */
+            user_id?: string;
+            /** Format: uuid */
+            tenant_id?: string;
+            full_name: string;
+            cpf_masked: string;
+            email_masked?: string;
+            phone_masked: string;
+            /** @enum {string} */
+            status: "PENDING" | "SIGNED" | "CANCELED";
+            /** Format: uri */
+            public_sign_url?: string;
+            /** Format: date-time */
+            signed_at?: string;
+            /** @enum {string} */
+            signed_via?: "STAFF" | "PORTAL" | "PUBLIC_LINK";
+            signed_ip?: string;
+            /** @enum {string} */
+            otp_channel?: "WHATSAPP";
+            otp_provider_message_id?: string;
+            consent_version?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        SignatureEventResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            signer_id?: string;
+            event_type: string;
+            /** @enum {string} */
+            actor_type: "STAFF" | "PORTAL" | "PUBLIC_SIGNER" | "SYSTEM";
+            /** Format: uuid */
+            actor_id?: string;
+            ip_address?: string;
+            metadata?: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        SignatureEnvelopeResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organization_id: string;
+            /** @enum {string} */
+            signature_mode: "NATIVE_ADVANCED";
+            /** @enum {string} */
+            document_type: "LEASE_CONTRACT" | "READJUSTMENT_AMENDMENT" | "INSPECTION_REPORT";
+            /** Format: uuid */
+            lease_id: string;
+            /** Format: uuid */
+            readjustment_id?: string;
+            /** Format: uuid */
+            source_attachment_id?: string;
+            title: string;
+            /** @enum {string} */
+            status: "PENDING" | "SEALING" | "COMPLETED" | "CANCELED" | "EXPIRED";
+            original_sha256: string;
+            /** Format: int64 */
+            original_size_bytes: number;
+            final_sha256?: string;
+            /** Format: int64 */
+            signed_size_bytes?: number;
+            /** @enum {string} */
+            tsa_status: "NONE" | "PENDING" | "STAMPED" | "FAILED";
+            tsa_authority_url?: string;
+            /** Format: date-time */
+            tsa_stamped_at?: string;
+            sealing_attempts: number;
+            last_sealing_error?: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            completed_at?: string;
+            /** Format: date-time */
+            canceled_at?: string;
+            canceled_reason?: string;
+            /** Format: uri */
+            verify_url?: string;
+            consent_version: string;
+            consent_text: string;
+            signers?: components["schemas"]["SignatureSignerResponse"][];
+            events?: components["schemas"]["SignatureEventResponse"][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ListSignatureEnvelopesResponse: {
+            data: components["schemas"]["SignatureEnvelopeResponse"][];
+            /** Format: int64 */
+            total: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            offset: number;
+        };
+        MaskedSignerSummary: {
+            /** @enum {string} */
+            role: "LANDLORD" | "TENANT" | "GUARANTOR" | "WITNESS";
+            masked_name: string;
+            /** @enum {string} */
+            status: "PENDING" | "SIGNED" | "CANCELED";
+            /** Format: date-time */
+            signed_at?: string;
+        };
+        PortalSignatureEnvelopeResponse: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            signature_mode: "NATIVE_ADVANCED";
+            /** @enum {string} */
+            document_type: "LEASE_CONTRACT" | "READJUSTMENT_AMENDMENT" | "INSPECTION_REPORT";
+            /** Format: uuid */
+            lease_id: string;
+            title: string;
+            /** @enum {string} */
+            status: "PENDING" | "SEALING" | "COMPLETED" | "CANCELED" | "EXPIRED";
+            original_sha256: string;
+            final_sha256?: string;
+            /** @enum {string} */
+            tsa_status: "NONE" | "PENDING" | "STAMPED" | "FAILED";
+            /** Format: date-time */
+            tsa_stamped_at?: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            completed_at?: string;
+            signed_pdf_ready: boolean;
+            consent_version: string;
+            consent_text: string;
+            /** Format: uuid */
+            my_signer_id: string;
+            my_role: string;
+            my_status: string;
+            my_phone_masked: string;
+            /** Format: date-time */
+            my_signed_at?: string;
+            /** @enum {string} */
+            otp_channel: "WHATSAPP";
+            other_signers?: components["schemas"]["MaskedSignerSummary"][];
+            /** Format: date-time */
+            created_at: string;
+        };
+        ListPortalSignatureEnvelopesResponse: {
+            data: components["schemas"]["PortalSignatureEnvelopeResponse"][];
+            /** Format: int64 */
+            total: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            offset: number;
+        };
+        PublicSignatureEnvelopeResponse: {
+            /** Format: uuid */
+            envelope_id: string;
+            /** @enum {string} */
+            signature_mode: "NATIVE_ADVANCED";
+            /** @enum {string} */
+            document_type: "LEASE_CONTRACT" | "READJUSTMENT_AMENDMENT" | "INSPECTION_REPORT";
+            title: string;
+            organization_name: string;
+            /** @enum {string} */
+            status: "PENDING" | "SEALING" | "COMPLETED" | "CANCELED" | "EXPIRED";
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            completed_at?: string;
+            original_sha256: string;
+            final_sha256?: string;
+            signed_pdf_ready: boolean;
+            consent_version: string;
+            consent_text: string;
+            signer_role: string;
+            signer_name: string;
+            signer_cpf_masked: string;
+            signer_phone_masked: string;
+            signer_status: string;
+            /** Format: date-time */
+            signer_signed_at?: string;
+            /** @enum {string} */
+            otp_channel: "WHATSAPP";
+            otp_ready: boolean;
+            other_signers: components["schemas"]["MaskedSignerSummary"][];
+        };
+        PublicVerifiedSigner: {
+            /** @enum {string} */
+            role: "LANDLORD" | "TENANT" | "GUARANTOR" | "WITNESS";
+            masked_name: string;
+            masked_cpf: string;
+            /** @enum {string} */
+            status: "PENDING" | "SIGNED" | "CANCELED";
+            /** Format: date-time */
+            signed_at?: string;
+            /** @enum {string} */
+            signed_via?: "STAFF" | "PORTAL" | "PUBLIC_LINK";
+            /** @enum {string} */
+            otp_channel?: "WHATSAPP";
+        };
+        PublicSignatureVerifyResponse: {
+            valid: boolean;
+            /** @enum {string} */
+            status: "PENDING" | "SEALING" | "COMPLETED" | "CANCELED" | "EXPIRED";
+            /** @enum {string} */
+            signature_mode: "NATIVE_ADVANCED";
+            /** @enum {string} */
+            document_type: "LEASE_CONTRACT" | "READJUSTMENT_AMENDMENT" | "INSPECTION_REPORT";
+            title: string;
+            organization_name: string;
+            original_sha256: string;
+            final_sha256?: string;
+            /** Format: date-time */
+            completed_at?: string;
+            /** @enum {string} */
+            tsa_status: "NONE" | "PENDING" | "STAMPED" | "FAILED";
+            tsa_authority_url?: string;
+            /** Format: date-time */
+            tsa_stamped_at?: string;
+            signers: components["schemas"]["PublicVerifiedSigner"][];
+        };
     };
     responses: {
         /** @description Bad Request (RFC 7807) */
@@ -3085,6 +3676,15 @@ export interface components {
         };
         /** @description Conflict (RFC 7807) */
         ProblemConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /** @description Gone (RFC 7807) */
+        ProblemGone: {
             headers: {
                 [name: string]: unknown;
             };
@@ -3426,6 +4026,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["ProblemUnauthorized"];
+            429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -3449,6 +4050,7 @@ export interface operations {
             };
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
+            429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -3503,6 +4105,7 @@ export interface operations {
             };
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
+            429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -3530,6 +4133,7 @@ export interface operations {
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
+            429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -3560,6 +4164,7 @@ export interface operations {
             400: components["responses"]["ProblemBadRequest"];
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
+            429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -3587,6 +4192,7 @@ export interface operations {
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
+            429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -3660,6 +4266,7 @@ export interface operations {
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
             409: components["responses"]["ProblemConflict"];
+            429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -3688,6 +4295,7 @@ export interface operations {
             400: components["responses"]["ProblemBadRequest"];
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
+            429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -3748,6 +4356,7 @@ export interface operations {
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
+            429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -3816,6 +4425,7 @@ export interface operations {
             401: components["responses"]["ProblemUnauthorized"];
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
+            429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -6207,6 +6817,580 @@ export interface operations {
             400: components["responses"]["ProblemBadRequest"];
             401: components["responses"]["ProblemUnauthorized"];
             413: components["responses"]["ProblemPayloadTooLarge"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    listSignatureEnvelopes: {
+        parameters: {
+            query?: {
+                lease_id?: string;
+                document_type?: "LEASE_CONTRACT" | "READJUSTMENT_AMENDMENT" | "INSPECTION_REPORT";
+                status?: "PENDING" | "SEALING" | "COMPLETED" | "CANCELED" | "EXPIRED";
+                limit?: components["parameters"]["LimitParam"];
+                offset?: components["parameters"]["OffsetParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated list of signature envelopes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListSignatureEnvelopesResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    createSignatureEnvelope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSignatureEnvelopeRequest"];
+            };
+        };
+        responses: {
+            /** @description Signature envelope created (includes one-time public signing URLs per signer) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureEnvelopeResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getSignatureEnvelope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signature envelope detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureEnvelopeResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            404: components["responses"]["ProblemNotFound"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    downloadSignatureDocument: {
+        parameters: {
+            query?: {
+                version?: "original" | "signed";
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF document stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    requestStaffSignatureOTP: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description WhatsApp OTP dispatched */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestSignatureOTPResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            410: components["responses"]["ProblemGone"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            503: components["responses"]["ProblemServiceUnavailable"];
+        };
+    };
+    signEnvelopeAsStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignDocumentRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated signature envelope after landlord signature */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureEnvelopeResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            410: components["responses"]["ProblemGone"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    regenerateSignatureSignerLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+                signerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description New one-time public signing URL */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegenerateSignerLinkResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            410: components["responses"]["ProblemGone"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    retrySignatureSealing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sealed and completed signature envelope */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureEnvelopeResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            503: components["responses"]["ProblemServiceUnavailable"];
+        };
+    };
+    cancelSignatureEnvelope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelSignatureEnvelopeRequest"];
+            };
+        };
+        responses: {
+            /** @description Canceled signature envelope */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureEnvelopeResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    listPortalSignatureEnvelopes: {
+        parameters: {
+            query?: {
+                status?: "PENDING" | "SEALING" | "COMPLETED" | "CANCELED" | "EXPIRED";
+                limit?: components["parameters"]["LimitParam"];
+                offset?: components["parameters"]["OffsetParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated Tenant Portal signature envelopes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListPortalSignatureEnvelopesResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getPortalSignatureEnvelope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tenant Portal signature envelope detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalSignatureEnvelopeResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    downloadPortalSignatureDocument: {
+        parameters: {
+            query?: {
+                version?: "original" | "signed";
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF document stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    requestPortalSignatureOTP: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description WhatsApp OTP dispatched */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestSignatureOTPResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            410: components["responses"]["ProblemGone"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            503: components["responses"]["ProblemServiceUnavailable"];
+        };
+    };
+    signPortalSignatureEnvelope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IDPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignDocumentRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated Tenant Portal signature envelope */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalSignatureEnvelopeResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            410: components["responses"]["ProblemGone"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getPublicSignatureEnvelope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Public signer envelope metadata (zero raw PII) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSignatureEnvelopeResponse"];
+                };
+            };
+            404: components["responses"]["ProblemNotFound"];
+            410: components["responses"]["ProblemGone"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    downloadPublicSignatureDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF document stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            404: components["responses"]["ProblemNotFound"];
+            410: components["responses"]["ProblemGone"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    requestPublicSignatureOTP: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description WhatsApp OTP dispatched */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestSignatureOTPResponse"];
+                };
+            };
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            410: components["responses"]["ProblemGone"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            503: components["responses"]["ProblemServiceUnavailable"];
+        };
+    };
+    signPublicSignatureEnvelope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignDocumentRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated public signature envelope */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSignatureEnvelopeResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            410: components["responses"]["ProblemGone"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            422: components["responses"]["ProblemValidation"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    verifySignatureByHash: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hash: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Document authenticity verification result (LGPD-masked signer identities) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSignatureVerifyResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            404: components["responses"]["ProblemNotFound"];
             429: components["responses"]["ProblemTooManyRequests"];
             500: components["responses"]["ProblemInternalServerError"];
         };

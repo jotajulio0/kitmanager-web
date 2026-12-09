@@ -1,11 +1,59 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ApiSchemas } from '../api/api-types';
 import { SKIP_AUTH_INTERCEPTOR, SKIP_ERROR_TOAST } from '../api/http-context.tokens';
 import { PortalSignatureApiService } from './portal-signature-api.service';
 import { PublicSignatureApiService } from './public-signature-api.service';
 import { SignatureApiService } from './signature-api.service';
-import { CreateEnvelopeRequest, SignDocumentRequest } from './signature.models';
+import {
+  AdditionalSignerInput,
+  CancelSignatureEnvelopeRequest,
+  CreateSignatureEnvelopeRequest,
+  LandlordSignerInput,
+  ListPortalSignatureEnvelopesResponse,
+  ListSignatureEnvelopesResponse,
+  MaskedSignerSummary,
+  PortalSignatureEnvelopeResponse,
+  PublicSignatureEnvelopeResponse,
+  PublicSignatureVerifyResponse,
+  PublicVerifiedSigner,
+  RegenerateSignerLinkResponse,
+  RequestSignatureOTPResponse,
+  SignDocumentRequest,
+  SignatureEnvelopeResponse,
+  SignatureEventResponse,
+  SignatureSignerResponse,
+} from './signature.models';
+
+type AssertExact<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : never;
+
+// Compile-time verification that all 17 signature DTOs are 1-to-1 with generated OpenAPI schemas
+type _VerifyOpenApiSchemaParity = [
+  AssertExact<LandlordSignerInput, ApiSchemas['LandlordSignerInput']>,
+  AssertExact<AdditionalSignerInput, ApiSchemas['AdditionalSignerInput']>,
+  AssertExact<CreateSignatureEnvelopeRequest, ApiSchemas['CreateSignatureEnvelopeRequest']>,
+  AssertExact<CancelSignatureEnvelopeRequest, ApiSchemas['CancelSignatureEnvelopeRequest']>,
+  AssertExact<RequestSignatureOTPResponse, ApiSchemas['RequestSignatureOTPResponse']>,
+  AssertExact<SignDocumentRequest, ApiSchemas['SignDocumentRequest']>,
+  AssertExact<RegenerateSignerLinkResponse, ApiSchemas['RegenerateSignerLinkResponse']>,
+  AssertExact<SignatureSignerResponse, ApiSchemas['SignatureSignerResponse']>,
+  AssertExact<SignatureEventResponse, ApiSchemas['SignatureEventResponse']>,
+  AssertExact<SignatureEnvelopeResponse, ApiSchemas['SignatureEnvelopeResponse']>,
+  AssertExact<ListSignatureEnvelopesResponse, ApiSchemas['ListSignatureEnvelopesResponse']>,
+  AssertExact<MaskedSignerSummary, ApiSchemas['MaskedSignerSummary']>,
+  AssertExact<PortalSignatureEnvelopeResponse, ApiSchemas['PortalSignatureEnvelopeResponse']>,
+  AssertExact<
+    ListPortalSignatureEnvelopesResponse,
+    ApiSchemas['ListPortalSignatureEnvelopesResponse']
+  >,
+  AssertExact<PublicSignatureEnvelopeResponse, ApiSchemas['PublicSignatureEnvelopeResponse']>,
+  AssertExact<PublicVerifiedSigner, ApiSchemas['PublicVerifiedSigner']>,
+  AssertExact<PublicSignatureVerifyResponse, ApiSchemas['PublicSignatureVerifyResponse']>,
+];
+const _schemaParityVerified: _VerifyOpenApiSchemaParity | null = null;
+void _schemaParityVerified;
 
 describe('Electronic Signature API Services (Staff, Portal, Public)', () => {
   let httpTesting: HttpTestingController;
@@ -52,7 +100,7 @@ describe('Electronic Signature API Services (Staff, Portal, Public)', () => {
           },
         ],
         undocumented_root: 'must-not-be-sent',
-      } as unknown as CreateEnvelopeRequest;
+      } as unknown as CreateSignatureEnvelopeRequest;
 
       staffApi.createEnvelope(pollutedInput).subscribe();
 

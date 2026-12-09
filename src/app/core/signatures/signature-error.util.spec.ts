@@ -142,6 +142,15 @@ describe('signature-error.util', () => {
     expect(waDown.kind).toBe('service_unavailable');
     expect(waDown.title).toBe('Envio via WhatsApp indisponível');
     expect(waDown.detail).not.toContain('stack trace');
+
+    const payloadTooLarge = mapSignatureError(
+      new HttpErrorResponse({
+        status: 413,
+        error: { status: 413, title: 'Payload Too Large', detail: 'Request body exceeds limit' },
+      }),
+    );
+    expect(payloadTooLarge.kind).toBe('payload_too_large');
+    expect(payloadTooLarge.title).toBe('Requisição muito grande');
   });
 
   it('unwraps RFC 7807 JSON Blob error responses in mapSignatureErrorAsync', async () => {

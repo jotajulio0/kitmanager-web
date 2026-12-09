@@ -1,7 +1,7 @@
 import {
   AdditionalSignerInput,
-  CancelEnvelopeRequest,
-  CreateEnvelopeRequest,
+  CancelSignatureEnvelopeRequest,
+  CreateSignatureEnvelopeRequest,
   LandlordSignerInput,
   SignDocumentRequest,
 } from './signature.models';
@@ -34,11 +34,13 @@ function buildAdditionalSignerPayload(input: AdditionalSignerInput): AdditionalS
 }
 
 /**
- * Constructs a strict `CreateEnvelopeRequest` containing ONLY documented OpenAPI
+ * Constructs a strict `CreateSignatureEnvelopeRequest` containing ONLY documented OpenAPI
  * fields so backend `DisallowUnknownFields` decoding can never reject extra keys.
  */
-export function sanitizeCreateEnvelopeRequest(req: CreateEnvelopeRequest): CreateEnvelopeRequest {
-  const payload: CreateEnvelopeRequest = {
+export function sanitizeCreateEnvelopeRequest(
+  req: CreateSignatureEnvelopeRequest,
+): CreateSignatureEnvelopeRequest {
+  const payload: CreateSignatureEnvelopeRequest = {
     document_type: req.document_type,
     lease_id: req.lease_id,
     landlord_signer: buildLandlordSignerPayload(req.landlord_signer),
@@ -65,9 +67,11 @@ export function sanitizeCreateEnvelopeRequest(req: CreateEnvelopeRequest): Creat
 }
 
 /**
- * Constructs a strict `CancelEnvelopeRequest` containing ONLY documented fields.
+ * Constructs a strict `CancelSignatureEnvelopeRequest` containing ONLY documented fields.
  */
-export function sanitizeCancelEnvelopeRequest(req?: CancelEnvelopeRequest): CancelEnvelopeRequest {
+export function sanitizeCancelEnvelopeRequest(
+  req?: CancelSignatureEnvelopeRequest,
+): CancelSignatureEnvelopeRequest {
   const reason = req?.reason?.trim();
   return reason ? { reason } : {};
 }

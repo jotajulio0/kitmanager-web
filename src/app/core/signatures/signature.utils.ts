@@ -69,11 +69,15 @@ const EVENT_TYPE_LABELS: Readonly<Record<SignatureEventType, string>> = {
   ENVELOPE_EXPIRED: 'Envelope expirado',
 };
 
+function lookupRecord<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {
+  return Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined;
+}
+
 export function signatureDocumentTypeLabel(type: SignatureDocumentType | null | undefined): string {
   if (!type) {
     return 'Documento';
   }
-  return DOCUMENT_TYPE_LABELS[type] ?? type;
+  return lookupRecord(DOCUMENT_TYPE_LABELS, type) ?? type;
 }
 
 export function signatureEnvelopeStatusBadge(
@@ -82,7 +86,7 @@ export function signatureEnvelopeStatusBadge(
   if (!status) {
     return { label: '—', tone: 'neutral' };
   }
-  return ENVELOPE_STATUS_BADGES[status] ?? { label: status, tone: 'neutral' };
+  return lookupRecord(ENVELOPE_STATUS_BADGES, status) ?? { label: status, tone: 'neutral' };
 }
 
 export function signatureEnvelopeStatusLabel(
@@ -92,32 +96,34 @@ export function signatureEnvelopeStatusLabel(
 }
 
 export function signatureSignerStatusBadge(
-  status: SignatureSignerStatus | null | undefined,
+  status: SignatureSignerStatus | string | null | undefined,
 ): SignatureBadgeDescriptor {
   if (!status) {
     return { label: '—', tone: 'neutral' };
   }
-  return SIGNER_STATUS_BADGES[status] ?? { label: status, tone: 'neutral' };
+  return lookupRecord(SIGNER_STATUS_BADGES, status) ?? { label: status, tone: 'neutral' };
 }
 
 export function signatureSignerStatusLabel(
-  status: SignatureSignerStatus | null | undefined,
+  status: SignatureSignerStatus | string | null | undefined,
 ): string {
   return signatureSignerStatusBadge(status).label;
 }
 
-export function signatureSignerRoleLabel(role: SignatureSignerRole | null | undefined): string {
+export function signatureSignerRoleLabel(
+  role: SignatureSignerRole | string | null | undefined,
+): string {
   if (!role) {
     return 'Signatário';
   }
-  return SIGNER_ROLE_LABELS[role] ?? role;
+  return lookupRecord(SIGNER_ROLE_LABELS, role) ?? role;
 }
 
 export function signatureSignedViaLabel(via: SignatureSignedVia | null | undefined): string {
   if (!via) {
     return 'Não informado';
   }
-  return SIGNED_VIA_LABELS[via] ?? via;
+  return lookupRecord(SIGNED_VIA_LABELS, via) ?? via;
 }
 
 export function signatureTsaStatusBadge(
@@ -126,18 +132,20 @@ export function signatureTsaStatusBadge(
   if (!status) {
     return { label: '—', tone: 'neutral' };
   }
-  return TSA_STATUS_BADGES[status] ?? { label: status, tone: 'neutral' };
+  return lookupRecord(TSA_STATUS_BADGES, status) ?? { label: status, tone: 'neutral' };
 }
 
 export function signatureTsaStatusLabel(status: SignatureTSAStatus | null | undefined): string {
   return signatureTsaStatusBadge(status).label;
 }
 
-export function signatureEventTypeLabel(type: SignatureEventType | null | undefined): string {
+export function signatureEventTypeLabel(
+  type: SignatureEventType | string | null | undefined,
+): string {
   if (!type) {
     return 'Evento';
   }
-  return EVENT_TYPE_LABELS[type] ?? type;
+  return lookupRecord(EVENT_TYPE_LABELS, type) ?? 'Evento de assinatura';
 }
 
 /**
