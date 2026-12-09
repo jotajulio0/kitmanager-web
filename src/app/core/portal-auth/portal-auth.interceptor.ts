@@ -2,8 +2,9 @@ import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/comm
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, Subject, catchError, switchMap, take, throwError } from 'rxjs';
-import { IS_PORTAL_AUTH_RETRY } from '../api/http-context.tokens';
+import { IS_PORTAL_AUTH_RETRY, SKIP_AUTH_INTERCEPTOR } from '../api/http-context.tokens';
 import { parseProblemDetail } from '../api/problem-detail.util';
+import { isPublicSignatureApiPath } from '../api/public-endpoint.util';
 import { PortalAuthStore } from './portal-auth.store';
 
 const PUBLIC_PORTAL_AUTH_PATHS = [
@@ -46,7 +47,7 @@ export class PortalAuthRefreshCoordinator {
   handleUnauthorized(
     req: HttpRequest<unknown>,
     next: (request: HttpRequest<unknown>) => Observable<never> | Observable<unknown>,
-    originalError: HttpErrorResponse
+    originalError: HttpErrorResponse,
   ): Observable<unknown> {
     if (this.isRefreshing) {
       return this.refreshResult$.pipe(
@@ -56,7 +57,7 @@ export class PortalAuthRefreshCoordinator {
             return throwError(() => originalError);
           }
           return next(this.buildRetryRequest(req, newToken));
-        })
+        }),
       );
     }
 
@@ -74,7 +75,7 @@ export class PortalAuthRefreshCoordinator {
         this.refreshResult$.next(null);
         void this.router.navigateByUrl('/portal/login');
         return throwError(() => refreshErr);
-      })
+      }),
     );
   }
 
@@ -86,7 +87,12 @@ export class PortalAuthRefreshCoordinator {
 }
 
 export const portalAuthInterceptor: HttpInterceptorFn = (req, next) => {
-  if (!isPortalApiRequest(req.url) || isPublicPortalAuthPath(req.url)) {
+  if (
+    req.context.get(SKIP_AUTH_INTERCEPTOR) ||
+    !isPortalApiRequest(req.url) ||
+    isPublicPortalAuthPath(req.url) ||
+    isPublicSignatureApiPath(req.url)
+  ) {
     return next(req);
   }
 
@@ -104,7 +110,7 @@ export const portalAuthInterceptor: HttpInterceptorFn = (req, next) => {
           return refreshCoordinator.handleUnauthorized(
             authenticatedReq,
             (retried) => next(retried),
-            error
+            error,
           ) as ReturnType<typeof next>;
         }
 
@@ -118,6 +124,6 @@ export const portalAuthInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       return throwError(() => error);
-    })
+    }),
   );
 };

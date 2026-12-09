@@ -7,6 +7,14 @@ import { HttpContextToken } from '@angular/common/http';
 export const SKIP_ERROR_TOAST = new HttpContextToken<boolean>(() => false);
 
 /**
+ * Instructs both `authInterceptor` and `portalAuthInterceptor` to skip
+ * Authorization header injection, refresh-token flows, and login redirects.
+ * Used for unauthenticated public endpoints (e.g. public signature links and
+ * public document verification).
+ */
+export const SKIP_AUTH_INTERCEPTOR = new HttpContextToken<boolean>(() => false);
+
+/**
  * Internal marker set by `authInterceptor` on retried requests after a token
  * refresh so a second 401 cannot trigger an infinite refresh loop.
  */

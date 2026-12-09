@@ -1,0 +1,157 @@
+<form class="km-sig-form" novalidate (submit)="onSubmit($event)">
+  <!-- Step 1: WhatsApp OTP Request -->
+  <section class="km-sig-step" aria-labelledby="km-sig-step-1-title">
+    <div class="km-sig-step__header">
+      <span class="km-sig-step__badge">1</span>
+      <div>
+        <h3 id="km-sig-step-1-title" class="km-sig-step__title">
+          Código de verificação via WhatsApp
+        </h3>
+        <p class="km-sig-step__subtitle">
+          Enviaremos um código único de 6 dígitos exclusivamente para o WhatsApp
+          <strong class="km-numeric">{{ effectiveDestination() }}</strong>.
+        </p>
+      </div>
+    </div>
+
+    <div class="km-sig-step__otp-action">
+      <p-button
+        type="button"
+        [label]="otpButtonLabel()"
+        icon="pi pi-whatsapp"
+        severity="secondary"
+        [outlined]="true"
+        [loading]="sendingOtp()"
+        [disabled]="isRequestOtpDisabled()"
+        (onClick)="onRequestOtpClick()"
+      />
+    </div>
+
+    @if (lastOtpResponse(); as sent) {
+      <div class="km-sig-notice km-sig-notice--success" role="status" aria-live="polite">
+        <i class="pi pi-check-circle" aria-hidden="true"></i>
+        <div>
+          <strong>Código enviado via WhatsApp</strong>
+          <p>
+            Enviado para <span class="km-numeric">{{ sent.destination_masked }}</span>. O código é
+            válido por {{ otpExpiryMinutes() }} minutos.
+          </p>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- Step 2: OTP + CPF + Legal Consent -->
+  <section class="km-sig-step" aria-labelledby="km-sig-step-2-title">
+    <div class="km-sig-step__header">
+      <span class="km-sig-step__badge">2</span>
+      <div>
+        <h3 id="km-sig-step-2-title" class="km-sig-step__title">
+          Confirmação de identidade e assinatura
+        </h3>
+        <p class="km-sig-step__subtitle">
+          Informe o código recebido no WhatsApp, confirme seu CPF e aceite o termo abaixo.
+        </p>
+      </div>
+    </div>
+
+    <div class="km-sig-fields">
+      <div class="km-sig-field">
+        <label class="km-sig-field__label" for="km-sig-otp-input">
+          Código de verificação (6 dígitos) *
+        </label>
+        <input
+          pInputText
+          id="km-sig-otp-input"
+          name="otp_code"
+          type="text"
+          class="km-sig-otp-input km-numeric"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          placeholder="000000"
+          [value]="otpCode()"
+          [disabled]="isSubmitting()"
+          (input)="onOtpInput($event)"
+        />
+        <small class="km-sig-field__hint">Digite apenas os 6 números recebidos no WhatsApp.</small>
+      </div>
+
+      <div class="km-sig-field">
+        <label class="km-sig-field__label" for="km-sig-cpf-input">Confirme seu CPF *</label>
+        <input
+          pInputText
+          id="km-sig-cpf-input"
+          name="cpf"
+          type="text"
+          class="km-numeric"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="14"
+          placeholder="000.000.000-00"
+          [value]="cpfInput()"
+          [disabled]="isSubmitting()"
+          [attr.aria-invalid]="showCpfInvalidError() ? 'true' : null"
+          (input)="onCpfInput($event)"
+          (blur)="onCpfBlur()"
+        />
+        @if (showCpfInvalidError()) {
+          <small class="km-sig-field__error" role="alert">
+            Informe um CPF válido (11 dígitos).
+          </small>
+        } @else if (maskedCpf()) {
+          <small class="km-sig-field__hint">
+            CPF cadastrado: <span class="km-numeric">{{ maskedCpf() }}</span>
+          </small>
+        }
+      </div>
+    </div>
+
+    <div class="km-sig-consent">
+      <span class="km-sig-consent__label">Termo da Assinatura Eletrônica Avançada</span>
+      <div
+        class="km-sig-consent__box"
+        tabindex="0"
+        role="region"
+        aria-label="Texto legal da assinatura eletrônica avançada"
+      >
+        {{ consentText() }}
+      </div>
+
+      <label class="km-sig-consent__check" for="km-sig-accept-terms">
+        <p-checkbox
+          inputId="km-sig-accept-terms"
+          [binary]="true"
+          [ngModel]="acceptedTerms()"
+          [ngModelOptions]="{ standalone: true }"
+          [disabled]="isSubmitting()"
+          (ngModelChange)="onAcceptedTermsChange($event)"
+        />
+        <span>
+          Li e concordo integralmente com o documento e com os termos da assinatura eletrônica
+          avançada
+        </span>
+      </label>
+    </div>
+  </section>
+
+  @if (resolvedError(); as err) {
+    <div class="km-sig-notice km-sig-notice--danger" role="alert" aria-live="assertive">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <div>
+        <strong>{{ err.title }}</strong>
+        <p>{{ err.detail }}</p>
+      </div>
+    </div>
+  }
+
+  <div class="km-sig-actions">
+    <p-button
+      type="submit"
+      [label]="isSubmitting() ? 'Assinando documento...' : 'Confirmar e Assinar Documento'"
+      icon="pi pi-verified"
+      [loading]="isSubmitting()"
+      [disabled]="!canSubmit()"
+    />
+  </div>
+</form>

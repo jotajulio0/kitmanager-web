@@ -2,7 +2,8 @@ import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/comm
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, Subject, catchError, switchMap, take, throwError } from 'rxjs';
-import { IS_AUTH_RETRY } from '../api/http-context.tokens';
+import { IS_AUTH_RETRY, SKIP_AUTH_INTERCEPTOR } from '../api/http-context.tokens';
+import { isPublicSignatureApiPath } from '../api/public-endpoint.util';
 import { AuthStore } from './auth.store';
 
 const PUBLIC_AUTH_PATHS = [
@@ -50,7 +51,7 @@ export class AuthRefreshCoordinator {
   handleUnauthorized(
     req: HttpRequest<unknown>,
     next: (request: HttpRequest<unknown>) => Observable<never> | Observable<unknown>,
-    originalError: HttpErrorResponse
+    originalError: HttpErrorResponse,
   ): Observable<unknown> {
     if (this.isRefreshing) {
       return this.refreshResult$.pipe(
@@ -60,7 +61,7 @@ export class AuthRefreshCoordinator {
             return throwError(() => originalError);
           }
           return next(this.buildRetryRequest(req, newToken));
-        })
+        }),
       );
     }
 
@@ -78,7 +79,7 @@ export class AuthRefreshCoordinator {
         this.refreshResult$.next(null);
         void this.router.navigateByUrl('/login');
         return throwError(() => refreshErr);
-      })
+      }),
     );
   }
 
@@ -90,7 +91,13 @@ export class AuthRefreshCoordinator {
 }
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  if (!isApiV1Request(req.url) || isPortalApiRequest(req.url) || isExcludedAuthPath(req.url)) {
+  if (
+    req.context.get(SKIP_AUTH_INTERCEPTOR) ||
+    !isApiV1Request(req.url) ||
+    isPortalApiRequest(req.url) ||
+    isExcludedAuthPath(req.url) ||
+    isPublicSignatureApiPath(req.url)
+  ) {
     return next(req);
   }
 
@@ -110,11 +117,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         return refreshCoordinator.handleUnauthorized(
           authenticatedReq,
           (retried) => next(retried),
-          error
+          error,
         ) as ReturnType<typeof next>;
       }
 
       return throwError(() => error);
-    })
+    }),
   );
 };
