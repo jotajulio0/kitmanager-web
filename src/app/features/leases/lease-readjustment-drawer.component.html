@@ -447,16 +447,29 @@
                       {{ formatRateStringPtBr(item.applied_rate_percent) }}
                     </span>
                   </div>
-                  <p-button
-                    type="button"
-                    severity="secondary"
-                    [outlined]="true"
-                    size="small"
-                    icon="pi pi-file-pdf"
-                    label="Termo Aditivo (PDF)"
-                    [loading]="downloadingId() === item.id"
-                    (onClick)="downloadAmendment(item)"
-                  />
+                  <div class="km-actions-row">
+                    <p-button
+                      type="button"
+                      severity="secondary"
+                      [outlined]="true"
+                      size="small"
+                      icon="pi pi-file-pdf"
+                      label="Termo Aditivo (PDF)"
+                      [loading]="downloadingId() === item.id"
+                      (onClick)="downloadAmendment(item)"
+                    />
+                    <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+                      <p-button
+                        type="button"
+                        severity="secondary"
+                        [outlined]="true"
+                        size="small"
+                        icon="pi pi-send"
+                        label="Enviar Aditivo p/ Assinatura"
+                        (onClick)="openSignAmendmentModal(item)"
+                      />
+                    </ng-container>
+                  </div>
                 </div>
 
                 <div class="km-history-item__values km-numeric">
@@ -487,3 +500,11 @@
     </div>
   }
 </p-drawer>
+
+<km-create-envelope-modal
+  [visible]="signAmendmentModalVisible()"
+  initialDocumentType="READJUSTMENT_AMENDMENT"
+  [initialLeaseId]="lease()?.id ?? null"
+  [initialReadjustmentId]="signingReadjustmentId()"
+  (visibleChange)="signAmendmentModalVisible.set($event)"
+/>

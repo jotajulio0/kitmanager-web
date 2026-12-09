@@ -122,6 +122,24 @@ export const routes: Routes = [
         data: { sectionTitle: 'Contratos' },
       },
       {
+        path: 'signatures',
+        loadComponent: () =>
+          import('./features/signatures/signatures-list-page.component').then(
+            (m) => m.SignaturesListPageComponent,
+          ),
+        title: 'Assinaturas Eletrônicas',
+        data: { sectionTitle: 'Assinaturas' },
+      },
+      {
+        path: 'signatures/:id',
+        loadComponent: () =>
+          import('./features/signatures/signature-detail-page.component').then(
+            (m) => m.SignatureDetailPageComponent,
+          ),
+        title: 'Detalhes da Assinatura',
+        data: { sectionTitle: 'Assinaturas' },
+      },
+      {
         path: 'billing/invoices',
         loadComponent: () =>
           import('./features/billing/invoices/invoices-page.component').then(

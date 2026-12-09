@@ -46,6 +46,7 @@ import {
 import { KmStatusPillComponent } from '../../shared/components/status-pill/km-status-pill.component';
 import { HasRoleDirective } from '../../shared/directives/has-role.directive';
 import { CentsToBrlPipe } from '../../shared/pipes/cents-to-brl.pipe';
+import { CreateEnvelopeModalComponent } from '../signatures/create-envelope-modal.component';
 import { LeasesService, readjustmentIndexLabel } from './leases.service';
 
 @Component({
@@ -64,6 +65,7 @@ import { LeasesService, readjustmentIndexLabel } from './leases.service';
     HasRoleDirective,
     CentsToBrlPipe,
     KmStatusPillComponent,
+    CreateEnvelopeModalComponent,
   ],
   templateUrl: './lease-readjustment-drawer.component.html',
   styleUrl: './lease-readjustment-drawer.component.scss',
@@ -99,6 +101,8 @@ export class LeaseReadjustmentDrawerComponent {
   protected readonly lastCreatedReadjustment = signal<LeaseReadjustmentResponse | null>(null);
   protected readonly ratesExpanded = signal(false);
   protected readonly forceRequiredByServer = signal(false);
+  protected readonly signAmendmentModalVisible = signal(false);
+  protected readonly signingReadjustmentId = signal<string | null>(null);
 
   // Form controls as signals
   protected readonly effectiveMonth = signal<string>(formatYearMonth(new Date()));
@@ -413,6 +417,11 @@ export class LeaseReadjustmentDrawerComponent {
           this.previewError.set(mapFinancialError(err, 'readjustment'));
         },
       });
+  }
+
+  protected openSignAmendmentModal(item: LeaseReadjustmentResponse): void {
+    this.signingReadjustmentId.set(item.id);
+    this.signAmendmentModalVisible.set(true);
   }
 
   private loadHistory(leaseId: string): void {

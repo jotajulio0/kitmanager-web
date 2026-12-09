@@ -1,0 +1,504 @@
+<p-dialog
+  [header]="dialogHeader()"
+  [visible]="visible()"
+  (visibleChange)="onDialogVisibleChange($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '48rem', maxWidth: '96vw' }"
+>
+  @if (createdEnvelope(); as envelope) {
+    <div class="km-sig-created">
+      <div class="km-sig-banner km-sig-banner--warning" role="alert">
+        <i class="pi pi-shield" aria-hidden="true"></i>
+        <div>
+          <strong>Guarde ou compartilhe os links agora</strong>
+          <p>
+            Atenção: por segurança, estes links públicos de assinatura são exibidos apenas uma vez.
+            O inquilino também receberá o convite via WhatsApp (se habilitado) ou poderá assinar
+            diretamente no Portal do Inquilino.
+          </p>
+        </div>
+      </div>
+
+      <div class="km-sig-created__meta">
+        <div>
+          <span class="km-sig-created__label">Documento</span>
+          <strong>{{ envelope.title }}</strong>
+        </div>
+        <div>
+          <span class="km-sig-created__label">Validade</span>
+          <strong class="km-numeric">{{ envelope.expires_at | date: 'dd/MM/yyyy HH:mm' }}</strong>
+        </div>
+      </div>
+
+      @if (createdSignersWithLinks().length > 0) {
+        <div class="km-sig-links-list">
+          @for (signer of createdSignersWithLinks(); track signer.id) {
+            <article class="km-sig-link-card">
+              <div class="km-sig-link-card__head">
+                <div class="km-sig-link-card__who">
+                  <km-status-pill [label]="signatureSignerRoleLabel(signer.role)" tone="info" />
+                  <strong>{{ signer.full_name }}</strong>
+                  <span class="km-sig-link-card__phone km-numeric">{{ signer.phone_masked }}</span>
+                </div>
+                <p-button
+                  type="button"
+                  size="small"
+                  [severity]="copiedSignerId() === signer.id ? 'success' : 'secondary'"
+                  [outlined]="copiedSignerId() !== signer.id"
+                  [icon]="copiedSignerId() === signer.id ? 'pi pi-check' : 'pi pi-copy'"
+                  [label]="copiedSignerId() === signer.id ? 'Copiado!' : 'Copiar link'"
+                  (onClick)="copySignerLink(signer)"
+                />
+              </div>
+              <code class="km-sig-link-card__url">{{ signer.public_sign_url }}</code>
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="km-sig-empty-hint">
+          O envelope foi criado com sucesso. Você pode acompanhar e assinar nos detalhes do
+          envelope.
+        </p>
+      }
+
+      <div class="km-actions-row">
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          label="Fechar"
+          (onClick)="onDialogVisibleChange(false)"
+        />
+        <p-button
+          type="button"
+          icon="pi pi-arrow-right"
+          iconPos="right"
+          label="Ir para Detalhes do Envelope"
+          (onClick)="goToCreatedEnvelope()"
+        />
+      </div>
+    </div>
+  } @else if (loadingCatalog()) {
+    <div class="km-sig-skeleton">
+      <p-skeleton width="100%" height="2.75rem" />
+      <p-skeleton width="100%" height="2.75rem" />
+      <p-skeleton width="100%" height="6rem" />
+    </div>
+  } @else {
+    <form class="km-sig-wizard" [formGroup]="form" novalidate (ngSubmit)="submit()">
+      <!-- Section A: Document -->
+      <section class="km-sig-section">
+        <div class="km-sig-section__head">
+          <span class="km-sig-section__step">A</span>
+          <div>
+            <h3 class="km-sig-section__title">Documento para Assinatura</h3>
+            <p class="km-sig-section__sub">
+              Selecione o tipo de documento, o contrato vinculado e o prazo de validade do envelope.
+            </p>
+          </div>
+        </div>
+
+        <div class="km-form-grid">
+          <div class="km-field">
+            <label class="km-field__label" for="sig-doc-type">Tipo de documento *</label>
+            <p-select
+              inputId="sig-doc-type"
+              formControlName="document_type"
+              [options]="documentTypeOptions"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+              appendTo="body"
+              (onChange)="onDocumentTypeChange($event.value)"
+            />
+          </div>
+
+          <div class="km-field">
+            <label class="km-field__label" for="sig-lease">Contrato *</label>
+            <p-select
+              inputId="sig-lease"
+              formControlName="lease_id"
+              [options]="leaseOptions()"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Selecione um contrato"
+              [filter]="true"
+              filterBy="label"
+              [fluid]="true"
+              appendTo="body"
+              (onChange)="onLeaseChange($event.value)"
+            />
+            @if (isControlInvalid(form.controls.lease_id)) {
+              <small class="km-field__error">Selecione o contrato de referência.</small>
+            }
+          </div>
+
+          @if (selectedDocumentType() === 'READJUSTMENT_AMENDMENT') {
+            <div class="km-field km-field--full">
+              <label class="km-field__label" for="sig-readjustment">
+                Reajuste / Termo Aditivo *
+              </label>
+              @if (loadingDependencies()) {
+                <p-skeleton width="100%" height="2.5rem" />
+              } @else if (readjustmentOptions().length === 0) {
+                <div class="km-sig-banner km-sig-banner--neutral">
+                  <i class="pi pi-info-circle" aria-hidden="true"></i>
+                  <p>
+                    Nenhum reajuste registrado para o contrato selecionado. Aplique o reajuste na
+                    tela de Contratos antes de enviar o termo aditivo para assinatura.
+                  </p>
+                </div>
+              } @else {
+                <p-select
+                  inputId="sig-readjustment"
+                  formControlName="readjustment_id"
+                  [options]="readjustmentOptions()"
+                  optionLabel="label"
+                  optionValue="value"
+                  placeholder="Selecione o reajuste"
+                  [fluid]="true"
+                  appendTo="body"
+                />
+                @if (isControlInvalid(form.controls.readjustment_id)) {
+                  <small class="km-field__error">Selecione o reajuste do contrato.</small>
+                }
+              }
+            </div>
+          }
+
+          @if (selectedDocumentType() === 'INSPECTION_REPORT') {
+            <div class="km-field km-field--full">
+              <label class="km-field__label" for="sig-attachment">
+                Laudo de Vistoria (PDF) *
+              </label>
+              @if (loadingDependencies()) {
+                <p-skeleton width="100%" height="2.5rem" />
+              } @else if (attachmentOptions().length === 0) {
+                <div class="km-sig-banner km-sig-banner--neutral">
+                  <i class="pi pi-info-circle" aria-hidden="true"></i>
+                  <p>
+                    Nenhum laudo de vistoria em PDF (Vistoria de Entrada ou Saída) foi enviado para
+                    a unidade deste contrato. Envie um arquivo PDF na aba de anexos da unidade antes
+                    de criar o envelope.
+                  </p>
+                </div>
+              } @else {
+                <p-select
+                  inputId="sig-attachment"
+                  formControlName="attachment_id"
+                  [options]="attachmentOptions()"
+                  optionLabel="label"
+                  optionValue="value"
+                  placeholder="Selecione o PDF de vistoria"
+                  [fluid]="true"
+                  appendTo="body"
+                />
+                @if (isControlInvalid(form.controls.attachment_id)) {
+                  <small class="km-field__error">Selecione o laudo de vistoria em PDF.</small>
+                }
+              }
+            </div>
+          }
+
+          <div class="km-field">
+            <label class="km-field__label" for="sig-title">Título personalizado (opcional)</label>
+            <input
+              pInputText
+              id="sig-title"
+              type="text"
+              maxlength="200"
+              formControlName="title"
+              placeholder="Deixe em branco para gerar título automático"
+            />
+          </div>
+
+          <div class="km-field">
+            <label class="km-field__label" for="sig-expires">Validade (dias) *</label>
+            <p-inputnumber
+              inputId="sig-expires"
+              formControlName="expires_in_days"
+              [min]="1"
+              [max]="90"
+              [showButtons]="true"
+              [useGrouping]="false"
+              [fluid]="true"
+            />
+            @if (isControlInvalid(form.controls.expires_in_days)) {
+              <small class="km-field__error">Informe entre 1 e 90 dias.</small>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- Section B: Signers (WhatsApp-only OTP) -->
+      <section class="km-sig-section">
+        <div class="km-sig-section__head">
+          <span class="km-sig-section__step">B</span>
+          <div>
+            <h3 class="km-sig-section__title">Signatários (Verificação exclusiva via WhatsApp)</h3>
+            <p class="km-sig-section__sub">
+              Total de {{ totalSignersCount() }} de 5 signatários (Locador + Locatário automático +
+              até 3 adicionais).
+            </p>
+          </div>
+        </div>
+
+        <!-- Landlord Signer -->
+        <div class="km-sig-signer-card" formGroupName="landlord_signer">
+          <div class="km-sig-signer-card__title">
+            <km-status-pill label="Locador" tone="info" />
+            <span>Dados do Locador / Representante</span>
+          </div>
+
+          <div class="km-form-grid">
+            <div class="km-field">
+              <label class="km-field__label" for="sig-landlord-name">Nome completo *</label>
+              <input
+                pInputText
+                id="sig-landlord-name"
+                type="text"
+                formControlName="full_name"
+                placeholder="Nome completo do locador"
+              />
+              @if (isControlInvalid(form.controls.landlord_signer.controls.full_name)) {
+                <small class="km-field__error">Informe o nome completo do locador.</small>
+              }
+            </div>
+
+            <div class="km-field">
+              <label class="km-field__label" for="sig-landlord-cpf">CPF *</label>
+              <input
+                pInputText
+                id="sig-landlord-cpf"
+                type="text"
+                class="km-numeric"
+                inputmode="numeric"
+                maxlength="14"
+                formControlName="cpf"
+                placeholder="000.000.000-00"
+                (input)="formatLandlordCpf()"
+              />
+              @if (isControlInvalid(form.controls.landlord_signer.controls.cpf)) {
+                <small class="km-field__error">Informe um CPF válido.</small>
+              }
+            </div>
+
+            <div class="km-field">
+              <label class="km-field__label" for="sig-landlord-phone">WhatsApp *</label>
+              <input
+                pInputText
+                id="sig-landlord-phone"
+                type="text"
+                class="km-numeric"
+                inputmode="tel"
+                maxlength="15"
+                formControlName="phone"
+                placeholder="(11) 98765-4321"
+                (input)="formatLandlordPhone()"
+              />
+              @if (isControlInvalid(form.controls.landlord_signer.controls.phone)) {
+                <small class="km-field__error"
+                  >Informe um WhatsApp brasileiro válido com DDD.</small
+                >
+              }
+            </div>
+
+            <div class="km-field">
+              <label class="km-field__label" for="sig-landlord-email">E-mail (opcional)</label>
+              <input
+                pInputText
+                id="sig-landlord-email"
+                type="email"
+                formControlName="email"
+                placeholder="locador@exemplo.com.br"
+              />
+              @if (isControlInvalid(form.controls.landlord_signer.controls.email)) {
+                <small class="km-field__error">Informe um e-mail válido.</small>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Tenant Automatic Signer Info Box -->
+        <div class="km-sig-banner km-sig-banner--info">
+          <i class="pi pi-whatsapp" aria-hidden="true"></i>
+          <div>
+            <strong>Locatário adicionado automaticamente</strong>
+            <p>
+              @if (selectedTenant(); as tenant) {
+                O locatário <strong>{{ tenant.full_name }}</strong> vinculado ao contrato
+                selecionado será incluído automaticamente pelo servidor usando o CPF e o WhatsApp
+                cadastrados.
+              } @else {
+                O locatário vinculado ao contrato selecionado será incluído automaticamente pelo
+                servidor usando o CPF e o WhatsApp cadastrados no sistema.
+              }
+            </p>
+          </div>
+        </div>
+
+        <!-- Additional Signers (0 to 3) -->
+        <div class="km-sig-additional">
+          <div class="km-sig-additional__head">
+            <div>
+              <strong>Signatários adicionais (opcional)</strong>
+              <span class="km-sig-additional__hint">
+                Adicione até {{ maxAdditionalSigners }} fiadores ou testemunhas.
+              </span>
+            </div>
+            <p-button
+              type="button"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              icon="pi pi-user-plus"
+              label="Adicionar signatário"
+              [disabled]="additionalSignersArray.length >= maxAdditionalSigners"
+              (onClick)="addAdditionalSigner()"
+            />
+          </div>
+
+          @for (group of additionalSignersArray.controls; track group; let i = $index) {
+            <div class="km-sig-signer-card" [formGroup]="group">
+              <div class="km-sig-signer-card__title km-sig-signer-card__title--between">
+                <span>Signatário adicional #{{ i + 1 }}</span>
+                <p-button
+                  type="button"
+                  size="small"
+                  severity="danger"
+                  [text]="true"
+                  icon="pi pi-trash"
+                  label="Remover"
+                  (onClick)="removeAdditionalSigner(i)"
+                />
+              </div>
+
+              <div class="km-form-grid">
+                <div class="km-field">
+                  <label class="km-field__label" [for]="'sig-add-role-' + i">Papel *</label>
+                  <p-select
+                    [inputId]="'sig-add-role-' + i"
+                    formControlName="role"
+                    [options]="additionalRoleOptions"
+                    optionLabel="label"
+                    optionValue="value"
+                    [fluid]="true"
+                    appendTo="body"
+                  />
+                </div>
+
+                <div class="km-field">
+                  <label class="km-field__label" [for]="'sig-add-name-' + i">
+                    Nome completo *
+                  </label>
+                  <input
+                    pInputText
+                    [id]="'sig-add-name-' + i"
+                    type="text"
+                    formControlName="full_name"
+                    placeholder="Nome completo"
+                  />
+                  @if (isControlInvalid(group.get('full_name'))) {
+                    <small class="km-field__error">Informe o nome completo.</small>
+                  }
+                </div>
+
+                <div class="km-field">
+                  <label class="km-field__label" [for]="'sig-add-cpf-' + i">CPF *</label>
+                  <input
+                    pInputText
+                    [id]="'sig-add-cpf-' + i"
+                    type="text"
+                    class="km-numeric"
+                    inputmode="numeric"
+                    maxlength="14"
+                    formControlName="cpf"
+                    placeholder="000.000.000-00"
+                    (input)="formatAdditionalCpf(i)"
+                  />
+                  @if (isControlInvalid(group.get('cpf'))) {
+                    <small class="km-field__error">Informe um CPF válido.</small>
+                  }
+                </div>
+
+                <div class="km-field">
+                  <label class="km-field__label" [for]="'sig-add-phone-' + i">WhatsApp *</label>
+                  <input
+                    pInputText
+                    [id]="'sig-add-phone-' + i"
+                    type="text"
+                    class="km-numeric"
+                    inputmode="tel"
+                    maxlength="15"
+                    formControlName="phone"
+                    placeholder="(11) 98765-4321"
+                    (input)="formatAdditionalPhone(i)"
+                  />
+                  @if (isControlInvalid(group.get('phone'))) {
+                    <small class="km-field__error">Informe um WhatsApp válido com DDD.</small>
+                  }
+                </div>
+
+                <div class="km-field km-field--full">
+                  <label class="km-field__label" [for]="'sig-add-email-' + i">
+                    E-mail (opcional)
+                  </label>
+                  <input
+                    pInputText
+                    [id]="'sig-add-email-' + i"
+                    type="email"
+                    formControlName="email"
+                    placeholder="signatario@exemplo.com.br"
+                  />
+                  @if (isControlInvalid(group.get('email'))) {
+                    <small class="km-field__error">Informe um e-mail válido.</small>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      @if (hasDuplicateCpfs()) {
+        <div class="km-sig-banner km-sig-banner--danger" role="alert">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <div>
+            <strong>CPFs duplicados detectados</strong>
+            <p>Cada signatário do envelope (incluindo o locatário) deve possuir um CPF único.</p>
+          </div>
+        </div>
+      }
+
+      @if (submitError(); as err) {
+        <div class="km-sig-banner km-sig-banner--danger" role="alert">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <div>
+            <strong>{{ err.title }}</strong>
+            <p>{{ err.detail }}</p>
+          </div>
+        </div>
+      }
+
+      <div class="km-actions-row">
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          label="Cancelar"
+          [disabled]="submitting()"
+          (onClick)="onDialogVisibleChange(false)"
+        />
+        <p-button
+          type="submit"
+          icon="pi pi-send"
+          [label]="submitting() ? 'Criando envelope...' : 'Criar Envelope de Assinatura'"
+          [loading]="submitting()"
+          [disabled]="submitting() || hasDuplicateCpfs()"
+        />
+      </div>
+    </form>
+  }
+</p-dialog>

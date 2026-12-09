@@ -38,6 +38,7 @@ import { CentsToBrlPipe } from '../../shared/pipes/cents-to-brl.pipe';
 import { PropertiesService, UnitAttachmentCategory } from './properties.service';
 import { PropertyFormDialogComponent } from './property-form-dialog.component';
 import { UnitFormDialogComponent } from './unit-form-dialog.component';
+import { CreateEnvelopeModalComponent } from '../signatures/create-envelope-modal.component';
 
 type UnitStatusFilter = 'ALL' | UnitStatus;
 
@@ -70,6 +71,7 @@ interface CategoryOption {
     KmStatusPillComponent,
     PropertyFormDialogComponent,
     UnitFormDialogComponent,
+    CreateEnvelopeModalComponent,
   ],
   templateUrl: './properties-page.component.html',
   styleUrl: './properties-page.component.scss',
@@ -104,6 +106,8 @@ export class PropertiesPageComponent implements OnInit {
   protected readonly uploadProgress = signal(0);
   protected readonly uploadError = signal<string | null>(null);
   protected readonly openingAttachmentId = signal<string | null>(null);
+  protected readonly signInspectionModalVisible = signal(false);
+  protected readonly signingInspectionAttachmentId = signal<string | null>(null);
 
   protected readonly allowedAccept = ALLOWED_ATTACHMENT_ACCEPT;
   protected readonly formatFileSize = formatFileSize;
@@ -141,7 +145,7 @@ export class PropertiesPageComponent implements OnInit {
       (p) =>
         p.name.toLowerCase().includes(term) ||
         p.city.toLowerCase().includes(term) ||
-        p.neighborhood.toLowerCase().includes(term)
+        p.neighborhood.toLowerCase().includes(term),
     );
   });
 
@@ -234,10 +238,7 @@ export class PropertiesPageComponent implements OnInit {
             const problem = parseProblemDetail(err);
             this.messageService.add({
               severity: problem.status === 409 ? 'warn' : 'error',
-              summary:
-                problem.status === 409
-                  ? 'Não é possível excluir'
-                  : problem.title,
+              summary: problem.status === 409 ? 'Não é possível excluir' : problem.title,
               detail:
                 problem.status === 409
                   ? 'Este imóvel possui unidades com contratos ativos. Encerre os contratos antes de excluir.'
@@ -362,6 +363,18 @@ export class PropertiesPageComponent implements OnInit {
           this.uploadError.set(problem.detail);
         },
       });
+  }
+
+  protected isSignableInspectionPdf(attachment: AttachmentResponse): boolean {
+    return (
+      attachment.content_type === 'application/pdf' &&
+      (attachment.category === 'INSPECTION_IN' || attachment.category === 'INSPECTION_OUT')
+    );
+  }
+
+  protected openSignInspectionModal(attachment: AttachmentResponse): void {
+    this.signingInspectionAttachmentId.set(attachment.id);
+    this.signInspectionModalVisible.set(true);
   }
 
   protected openAttachment(attachment: AttachmentResponse): void {

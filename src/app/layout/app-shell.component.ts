@@ -41,6 +41,7 @@ const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   { label: 'Imóveis', icon: 'pi pi-building', route: '/properties' },
   { label: 'Inquilinos', icon: 'pi pi-users', route: '/tenants' },
   { label: 'Contratos', icon: 'pi pi-file-edit', route: '/leases' },
+  { label: 'Assinaturas', icon: 'pi pi-verified', route: '/signatures' },
   { label: 'Faturas', icon: 'pi pi-receipt', route: '/billing/invoices' },
   { label: 'Despesas', icon: 'pi pi-wallet', route: '/expenses' },
   { label: 'Relatórios', icon: 'pi pi-chart-line', route: '/reports' },
@@ -72,6 +73,7 @@ const URL_SECTION_FALLBACKS: readonly { prefix: string; label: string }[] = [
   { prefix: '/properties', label: 'Imóveis' },
   { prefix: '/tenants', label: 'Inquilinos' },
   { prefix: '/leases', label: 'Contratos' },
+  { prefix: '/signatures', label: 'Assinaturas' },
   { prefix: '/maintenance', label: 'Manutenção' },
   { prefix: '/dashboard', label: 'Visão Geral' },
 ];

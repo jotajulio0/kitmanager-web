@@ -2,18 +2,20 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { DrawerModule } from 'primeng/drawer';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { Subscription, catchError, finalize, forkJoin, of } from 'rxjs';
 import {
   LeaseResponse,
   LeaseStatus,
@@ -22,6 +24,16 @@ import {
   UnitResponse,
 } from '../../core/api/api-types';
 import { AuthStore } from '../../core/auth/auth.store';
+import { SignatureApiService } from '../../core/signatures/signature-api.service';
+import {
+  MappedSignatureError,
+  mapSignatureError,
+} from '../../core/signatures/signature-error.util';
+import { EnvelopeResponse } from '../../core/signatures/signature.models';
+import {
+  signatureDocumentTypeLabel,
+  signatureEnvelopeStatusBadge,
+} from '../../core/signatures/signature.utils';
 import { sanitizeFilenameSegment, triggerBlobDownload } from '../../core/utils/download.util';
 import { KmEmptyStateComponent } from '../../shared/components/empty-state/km-empty-state.component';
 import { KmPageHeaderComponent } from '../../shared/components/page-header/km-page-header.component';
@@ -29,6 +41,7 @@ import { KmStatusPillComponent } from '../../shared/components/status-pill/km-st
 import { HasRoleDirective } from '../../shared/directives/has-role.directive';
 import { CentsToBrlPipe } from '../../shared/pipes/cents-to-brl.pipe';
 import { PropertiesService } from '../properties/properties.service';
+import { CreateEnvelopeModalComponent } from '../signatures/create-envelope-modal.component';
 import { TenantsService } from '../tenants/tenants.service';
 import { CreateLeaseDialogComponent } from './create-lease-dialog.component';
 import { LeaseReadjustmentDrawerComponent } from './lease-readjustment-drawer.component';
@@ -50,7 +63,9 @@ interface LeaseRowView {
   imports: [
     DatePipe,
     FormsModule,
+    RouterLink,
     ButtonModule,
+    DrawerModule,
     SelectButtonModule,
     SkeletonModule,
     TableModule,
@@ -60,6 +75,7 @@ interface LeaseRowView {
     KmEmptyStateComponent,
     KmStatusPillComponent,
     CreateLeaseDialogComponent,
+    CreateEnvelopeModalComponent,
     LeaseReadjustmentDrawerComponent,
     TerminateLeaseDialogComponent,
   ],
@@ -71,8 +87,18 @@ export class LeasesPageComponent implements OnInit {
   private readonly leasesService = inject(LeasesService);
   private readonly propertiesService = inject(PropertiesService);
   private readonly tenantsService = inject(TenantsService);
+  private readonly signatureApi = inject(SignatureApiService);
   private readonly authStore = inject(AuthStore);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private leaseEnvelopesSub: Subscription | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.leaseEnvelopesSub?.unsubscribe();
+    });
+  }
 
   protected readonly loading = signal(true);
   protected readonly leases = signal<readonly LeaseResponse[]>([]);
@@ -89,8 +115,19 @@ export class LeasesPageComponent implements OnInit {
   protected readonly readjustmentDrawerVisible = signal(false);
   protected readonly readjustingLeaseId = signal<string | null>(null);
 
+  protected readonly createEnvelopeModalVisible = signal(false);
+  protected readonly signingLeaseId = signal<string | null>(null);
+
+  protected readonly signaturesDrawerVisible = signal(false);
+  protected readonly signaturesDrawerRow = signal<LeaseRowView | null>(null);
+  protected readonly loadingLeaseEnvelopes = signal(false);
+  protected readonly leaseEnvelopes = signal<readonly EnvelopeResponse[]>([]);
+  protected readonly leaseEnvelopesError = signal<MappedSignatureError | null>(null);
+
   protected readonly guaranteeTypeLabel = guaranteeTypeLabel;
   protected readonly readjustmentIndexLabel = readjustmentIndexLabel;
+  protected readonly signatureDocumentTypeLabel = signatureDocumentTypeLabel;
+  protected readonly signatureEnvelopeStatusBadge = signatureEnvelopeStatusBadge;
   protected readonly canApplyReadjustment = computed(() =>
     this.authStore.hasRole(['ADMIN', 'MANAGER']),
   );
@@ -213,6 +250,49 @@ export class LeasesPageComponent implements OnInit {
   protected openTerminateDialog(lease: LeaseResponse): void {
     this.terminatingLease.set(lease);
     this.terminateDialogVisible.set(true);
+  }
+
+  protected openSignContractModal(leaseId: string): void {
+    this.signingLeaseId.set(leaseId);
+    this.createEnvelopeModalVisible.set(true);
+  }
+
+  protected openLeaseSignaturesDrawer(row: LeaseRowView): void {
+    this.signaturesDrawerRow.set(row);
+    this.signaturesDrawerVisible.set(true);
+    this.loadLeaseEnvelopes(row.lease.id);
+  }
+
+  protected onLeaseSignaturesDrawerVisibleChange(visible: boolean): void {
+    this.signaturesDrawerVisible.set(visible);
+    if (!visible) {
+      this.leaseEnvelopesSub?.unsubscribe();
+      this.signaturesDrawerRow.set(null);
+    }
+  }
+
+  protected onLeaseEnvelopeCreated(): void {
+    const activeRow = this.signaturesDrawerRow();
+    if (this.signaturesDrawerVisible() && activeRow) {
+      this.loadLeaseEnvelopes(activeRow.lease.id);
+    }
+  }
+
+  protected loadLeaseEnvelopes(leaseId: string): void {
+    this.leaseEnvelopesSub?.unsubscribe();
+    this.loadingLeaseEnvelopes.set(true);
+    this.leaseEnvelopesError.set(null);
+
+    this.leaseEnvelopesSub = this.signatureApi
+      .listEnvelopes({ lease_id: leaseId, limit: 20, offset: 0 })
+      .pipe(finalize(() => this.loadingLeaseEnvelopes.set(false)))
+      .subscribe({
+        next: (res) => this.leaseEnvelopes.set(res.data ?? []),
+        error: (err: unknown) => {
+          this.leaseEnvelopes.set([]);
+          this.leaseEnvelopesError.set(mapSignatureError(err));
+        },
+      });
   }
 
   protected downloadContract(row: LeaseRowView): void {

@@ -364,16 +364,31 @@
                     {{ att.created_at | date: 'dd/MM/yyyy' }}
                   </span>
                 </div>
-                <p-button
-                  type="button"
-                  severity="secondary"
-                  [outlined]="true"
-                  size="small"
-                  icon="pi pi-external-link"
-                  label="Visualizar / Baixar"
-                  [loading]="openingAttachmentId() === att.id"
-                  (onClick)="openAttachment(att)"
-                />
+                <div class="km-actions-row">
+                  @if (isSignableInspectionPdf(att)) {
+                    <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+                      <p-button
+                        type="button"
+                        severity="secondary"
+                        [outlined]="true"
+                        size="small"
+                        icon="pi pi-send"
+                        label="Enviar Vistoria p/ Assinatura"
+                        (onClick)="openSignInspectionModal(att)"
+                      />
+                    </ng-container>
+                  }
+                  <p-button
+                    type="button"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    icon="pi pi-external-link"
+                    label="Visualizar / Baixar"
+                    [loading]="openingAttachmentId() === att.id"
+                    (onClick)="openAttachment(att)"
+                  />
+                </div>
               </li>
             }
           </ul>
@@ -396,4 +411,12 @@
   [unit]="editingUnit()"
   (visibleChange)="unitDialogVisible.set($event)"
   (saved)="onUnitSaved($event)"
+/>
+
+<km-create-envelope-modal
+  [visible]="signInspectionModalVisible()"
+  initialDocumentType="INSPECTION_REPORT"
+  [initialUnitId]="selectedUnit()?.id ?? null"
+  [initialAttachmentId]="signingInspectionAttachmentId()"
+  (visibleChange)="signInspectionModalVisible.set($event)"
 />

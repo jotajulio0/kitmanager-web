@@ -1,0 +1,214 @@
+<div class="km-page">
+  <km-page-header
+    title="Assinaturas Eletrônicas"
+    subtitle="Envie contratos, termos aditivos e laudos de vistoria para assinatura avançada com verificação via WhatsApp."
+  >
+    <p-button
+      type="button"
+      severity="secondary"
+      icon="pi pi-refresh"
+      label="Atualizar"
+      [loading]="loading()"
+      (onClick)="loadEnvelopes()"
+    />
+    <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+      <p-button
+        type="button"
+        icon="pi pi-plus"
+        label="Novo Envelope"
+        (onClick)="openCreateModal()"
+      />
+    </ng-container>
+  </km-page-header>
+
+  <!-- Filters Toolbar -->
+  <section class="km-card km-sig-filters" aria-label="Filtros de envelopes de assinatura">
+    <div class="km-sig-filters__grid">
+      <div class="km-sig-filter-field">
+        <label class="km-sig-filter-field__label" for="sig-filter-doctype">Tipo de Documento</label>
+        <p-select
+          inputId="sig-filter-doctype"
+          [ngModel]="documentTypeFilter()"
+          (ngModelChange)="documentTypeFilter.set($event); onFilterChange()"
+          [options]="documentTypeOptions"
+          optionLabel="label"
+          optionValue="value"
+          [fluid]="true"
+          appendTo="body"
+        />
+      </div>
+
+      <div class="km-sig-filter-field">
+        <label class="km-sig-filter-field__label" for="sig-filter-status">Status</label>
+        <p-select
+          inputId="sig-filter-status"
+          [ngModel]="statusFilter()"
+          (ngModelChange)="statusFilter.set($event); onFilterChange()"
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          [fluid]="true"
+          appendTo="body"
+        />
+      </div>
+
+      <div class="km-sig-filters__meta">
+        @if (leaseIdFilter(); as leaseId) {
+          <span class="km-sig-lease-chip">
+            <i class="pi pi-filter" aria-hidden="true"></i>
+            Contrato: <span class="km-numeric">{{ leaseId.slice(0, 8) }}</span>
+            <button
+              type="button"
+              class="km-sig-lease-chip__clear"
+              aria-label="Remover filtro de contrato"
+              (click)="clearLeaseFilter()"
+            >
+              <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+          </span>
+        }
+
+        @if (hasActiveFilters()) {
+          <p-button
+            type="button"
+            severity="secondary"
+            [text]="true"
+            size="small"
+            icon="pi pi-filter-slash"
+            label="Limpar filtros"
+            (onClick)="resetAllFilters()"
+          />
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Envelopes Table Card -->
+  <section class="km-card km-sig-table-card">
+    @if (loading()) {
+      <div class="km-sig-skeleton-stack">
+        @for (row of [1, 2, 3, 4, 5]; track row) {
+          <p-skeleton width="100%" height="2.75rem" />
+        }
+      </div>
+    } @else if (error(); as err) {
+      <div class="km-sig-error-box" role="alert">
+        <div>
+          <strong>{{ err.title }}</strong>
+          <p>{{ err.detail }}</p>
+        </div>
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          icon="pi pi-refresh"
+          label="Tentar novamente"
+          (onClick)="loadEnvelopes()"
+        />
+      </div>
+    } @else if (envelopes().length === 0) {
+      <km-empty-state
+        icon="pi pi-verified"
+        title="Nenhum envelope de assinatura encontrado"
+        [description]="
+          hasActiveFilters()
+            ? 'Nenhum envelope corresponde aos filtros selecionados. Ajuste ou limpe os filtros para ver outros registros.'
+            : 'Crie um novo envelope para coletar assinaturas eletrônicas avançadas com validação via WhatsApp.'
+        "
+      >
+        @if (hasActiveFilters()) {
+          <p-button
+            type="button"
+            severity="secondary"
+            [outlined]="true"
+            icon="pi pi-filter-slash"
+            label="Limpar filtros"
+            (onClick)="resetAllFilters()"
+          />
+        }
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <p-button
+            type="button"
+            icon="pi pi-plus"
+            label="Novo Envelope"
+            (onClick)="openCreateModal()"
+          />
+        </ng-container>
+      </km-empty-state>
+    } @else {
+      <p-table [value]="envelopes()" [rowHover]="true">
+        <ng-template #header>
+          <tr>
+            <th>Título</th>
+            <th>Tipo de Documento</th>
+            <th>Status</th>
+            <th>Progresso</th>
+            <th>Carimbo RFC 3161</th>
+            <th>Validade</th>
+            <th>Criado em</th>
+            <th class="km-col-right">Ações</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-envelope>
+          <tr>
+            <td>
+              <div class="km-sig-title-cell">
+                <strong>{{ envelope.title }}</strong>
+              </div>
+            </td>
+            <td>{{ signatureDocumentTypeLabel(envelope.document_type) }}</td>
+            <td>
+              <km-status-pill
+                [label]="signatureEnvelopeStatusBadge(envelope.status).label"
+                [tone]="signatureEnvelopeStatusBadge(envelope.status).tone"
+              />
+            </td>
+            <td class="km-numeric">{{ formatSignerProgress(envelope) }}</td>
+            <td>
+              @if (envelope.tsa_status === 'STAMPED') {
+                <km-status-pill label="RFC 3161" tone="success" icon="pi pi-verified" />
+              } @else if (envelope.tsa_status === 'FAILED') {
+                <km-status-pill label="Falha TSA" tone="danger" icon="pi pi-exclamation-circle" />
+              } @else {
+                <span class="km-sig-muted">—</span>
+              }
+            </td>
+            <td class="km-numeric">{{ envelope.expires_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td class="km-numeric">{{ envelope.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td class="km-col-right">
+              <p-button
+                type="button"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                icon="pi pi-eye"
+                label="Detalhes"
+                [routerLink]="['/signatures', envelope.id]"
+              />
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <div class="km-sig-paginator">
+        <span class="km-sig-paginator__total km-numeric">
+          Total: {{ total() }} {{ total() === 1 ? 'envelope' : 'envelopes' }}
+        </span>
+        <p-paginator
+          [first]="offset()"
+          [rows]="limit()"
+          [totalRecords]="total()"
+          [rowsPerPageOptions]="[10, 20, 50]"
+          (onPageChange)="onPageChange($event)"
+        />
+      </div>
+    }
+  </section>
+</div>
+
+<km-create-envelope-modal
+  [visible]="createModalVisible()"
+  [initialLeaseId]="leaseIdFilter()"
+  (visibleChange)="createModalVisible.set($event)"
+  (created)="onEnvelopeCreated()"
+/>

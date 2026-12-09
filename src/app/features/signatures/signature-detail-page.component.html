@@ -1,0 +1,497 @@
+<div class="km-page">
+  <div class="km-sig-back-row">
+    <a class="km-sig-back-link" routerLink="/signatures">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+      <span>Voltar para Assinaturas</span>
+    </a>
+  </div>
+
+  @if (loading() && !envelope()) {
+    <section class="km-card km-sig-loading-stack">
+      <p-skeleton width="45%" height="2rem" />
+      <p-skeleton width="100%" height="8rem" />
+      <p-skeleton width="100%" height="10rem" />
+    </section>
+  } @else if (error(); as err) {
+    <section class="km-card km-sig-error-card" role="alert">
+      <div>
+        <strong>{{ err.title }}</strong>
+        <p>{{ err.detail }}</p>
+      </div>
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        icon="pi pi-refresh"
+        label="Tentar novamente"
+        (onClick)="refreshEnvelope()"
+      />
+    </section>
+  } @else if (envelope(); as env) {
+    <km-page-header
+      [title]="env.title"
+      [subtitle]="
+        'Envelope de Assinatura Eletrônica Avançada · Validade até ' +
+        (env.expires_at | date: 'dd/MM/yyyy HH:mm')
+      "
+    >
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        icon="pi pi-refresh"
+        label="Atualizar"
+        [loading]="loading()"
+        (onClick)="refreshEnvelope()"
+      />
+      @if (env.status === 'PENDING') {
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <p-button
+            type="button"
+            severity="danger"
+            [outlined]="true"
+            icon="pi pi-ban"
+            label="Cancelar Envelope"
+            (onClick)="openCancelDialog()"
+          />
+        </ng-container>
+      }
+    </km-page-header>
+
+    <!-- Status & Primary Document Actions -->
+    <section class="km-card km-sig-summary-bar">
+      <div class="km-sig-summary-bar__badges">
+        <km-status-pill [label]="signatureDocumentTypeLabel(env.document_type)" tone="info" />
+        <km-status-pill
+          [label]="signatureEnvelopeStatusBadge(env.status).label"
+          [tone]="signatureEnvelopeStatusBadge(env.status).tone"
+        />
+        <km-status-pill
+          [label]="signatureTsaStatusBadge(env.tsa_status).label"
+          [tone]="signatureTsaStatusBadge(env.tsa_status).tone"
+          [icon]="env.tsa_status === 'STAMPED' ? 'pi pi-verified' : null"
+        />
+      </div>
+
+      <div class="km-sig-summary-bar__actions">
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          icon="pi pi-eye"
+          label="Visualizar PDF"
+          (onClick)="openPreview(env.status === 'COMPLETED' ? 'signed' : 'original')"
+        />
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          icon="pi pi-download"
+          label="Baixar PDF Original"
+          [loading]="downloadingVersion() === 'original'"
+          (onClick)="downloadPdf('original')"
+        />
+        <p-button
+          type="button"
+          size="small"
+          icon="pi pi-file-pdf"
+          label="Baixar PDF Assinado e Selado"
+          [disabled]="env.status !== 'COMPLETED'"
+          [loading]="downloadingVersion() === 'signed'"
+          (onClick)="downloadPdf('signed')"
+        />
+        @if (verifyFullUrl(); as verifyUrl) {
+          <p-button
+            type="button"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            [icon]="copiedKey() === 'verify' ? 'pi pi-check' : 'pi pi-link'"
+            [label]="copiedKey() === 'verify' ? 'Link copiado!' : 'Copiar Link de Verificação'"
+            (onClick)="copyText('verify', verifyUrl)"
+          />
+        }
+      </div>
+    </section>
+
+    <!-- SEALING Warning Banner -->
+    @if (env.status === 'SEALING') {
+      <section class="km-sig-banner km-sig-banner--warning" role="alert">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div class="km-sig-banner__body">
+          <strong>Todas as assinaturas foram registradas com segurança — selagem pendente</strong>
+          <p>
+            As evidências de assinatura de todos os participantes já estão gravadas com segurança. A
+            selagem criptográfica final do PDF (tentativas: {{ env.sealing_attempts }}) ainda não
+            foi concluída e pode ser reenviada manualmente.
+          </p>
+        </div>
+        <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+          <p-button
+            type="button"
+            severity="warn"
+            icon="pi pi-replay"
+            label="Tentar Selagem Novamente"
+            [loading]="retryingSeal()"
+            (onClick)="retrySealing()"
+          />
+        </ng-container>
+      </section>
+    }
+
+    @if (env.status === 'CANCELED' && env.canceled_reason) {
+      <section class="km-sig-banner km-sig-banner--neutral" role="status">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <div class="km-sig-banner__body">
+          <strong>Motivo do cancelamento</strong>
+          <p>{{ env.canceled_reason }}</p>
+        </div>
+      </section>
+    }
+
+    <div class="km-sig-detail-grid">
+      <!-- Signers Column -->
+      <section class="km-card km-sig-card">
+        <div class="km-sig-card__header">
+          <div>
+            <h2 class="km-section-title">Signatários</h2>
+            <p class="km-page-subtitle">
+              Verificação de identidade via CPF e código único enviado exclusivamente por WhatsApp.
+            </p>
+          </div>
+          @if (pendingLandlordSigner()) {
+            <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+              <p-button
+                type="button"
+                icon="pi pi-verified"
+                [label]="signingPanelOpen() ? 'Fechar Assinatura' : 'Assinar como Locador'"
+                (onClick)="toggleSigningPanel()"
+              />
+            </ng-container>
+          }
+        </div>
+
+        <!-- Inline Landlord Signing Form (ADMIN / MANAGER only) -->
+        @if (signingPanelOpen() && pendingLandlordSigner(); as landlord) {
+          <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+            <div class="km-sig-landlord-panel">
+              <h3 class="km-sig-landlord-panel__title">
+                Assinar como Locador — {{ landlord.full_name }}
+              </h3>
+              <km-signature-signing-form
+                [consentText]="env.consent_text"
+                [maskedPhone]="landlord.phone_masked"
+                [maskedCpf]="landlord.cpf_masked"
+                [requestOtpFn]="requestLandlordOtpFn()"
+                [signFn]="signAsLandlordFn()"
+                (signed)="onLandlordSigned()"
+              />
+            </div>
+          </ng-container>
+        }
+
+        <div class="km-sig-signers-list">
+          @for (signer of signers(); track signer.id) {
+            <article class="km-sig-signer-row">
+              <div class="km-sig-signer-row__top">
+                <div class="km-sig-signer-row__identity">
+                  <km-status-pill [label]="signatureSignerRoleLabel(signer.role)" tone="neutral" />
+                  <strong>{{ signer.full_name }}</strong>
+                  <km-status-pill
+                    [label]="signatureSignerStatusBadge(signer.status).label"
+                    [tone]="signatureSignerStatusBadge(signer.status).tone"
+                  />
+                </div>
+
+                @if (env.status === 'PENDING' && signer.status === 'PENDING') {
+                  <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+                    <p-button
+                      type="button"
+                      severity="secondary"
+                      [outlined]="true"
+                      size="small"
+                      icon="pi pi-refresh"
+                      label="Gerar Novo Link Público"
+                      [loading]="regeneratingSignerId() === signer.id"
+                      (onClick)="confirmRegenerateLink(signer)"
+                    />
+                  </ng-container>
+                }
+              </div>
+
+              <div class="km-sig-signer-row__meta">
+                <span
+                  >CPF: <strong class="km-numeric">{{ signer.cpf_masked }}</strong></span
+                >
+                <span
+                  >WhatsApp: <strong class="km-numeric">{{ signer.phone_masked }}</strong></span
+                >
+                @if (signer.email_masked) {
+                  <span
+                    >E-mail: <strong>{{ signer.email_masked }}</strong></span
+                  >
+                }
+              </div>
+
+              @if (signer.status === 'SIGNED') {
+                <div class="km-sig-signer-row__proof">
+                  @if (signer.signed_at) {
+                    <span>
+                      Assinado em
+                      <strong class="km-numeric">
+                        {{ signer.signed_at | date: 'dd/MM/yyyy HH:mm:ss' }}
+                      </strong>
+                    </span>
+                  }
+                  @if (signer.signed_via) {
+                    <span
+                      >Via: <strong>{{ signatureSignedViaLabel(signer.signed_via) }}</strong></span
+                    >
+                  }
+                  @if (signer.otp_provider_message_id) {
+                    <span>
+                      WhatsApp ID:
+                      <code class="km-sig-code-inline">{{ signer.otp_provider_message_id }}</code>
+                    </span>
+                  }
+                </div>
+              }
+            </article>
+          }
+        </div>
+      </section>
+
+      <!-- Integrity & TSA Column -->
+      <aside class="km-sig-side-col">
+        <section class="km-card km-sig-card">
+          <h2 class="km-section-title">Integridade Criptográfica &amp; Carimbo de Tempo</h2>
+
+          <div class="km-sig-kv-list">
+            <div class="km-sig-kv">
+              <div class="km-sig-kv__head">
+                <span class="km-sig-kv__label">SHA-256 Original</span>
+                <p-button
+                  type="button"
+                  severity="secondary"
+                  [text]="true"
+                  size="small"
+                  [icon]="copiedKey() === 'orig-hash' ? 'pi pi-check' : 'pi pi-copy'"
+                  [label]="copiedKey() === 'orig-hash' ? 'Copiado!' : 'Copiar'"
+                  (onClick)="copyText('orig-hash', env.original_sha256)"
+                />
+              </div>
+              <code class="km-sig-hash">{{ env.original_sha256 }}</code>
+            </div>
+
+            @if (env.final_sha256) {
+              <div class="km-sig-kv">
+                <div class="km-sig-kv__head">
+                  <span class="km-sig-kv__label">SHA-256 Final (Selado)</span>
+                  <p-button
+                    type="button"
+                    severity="secondary"
+                    [text]="true"
+                    size="small"
+                    [icon]="copiedKey() === 'final-hash' ? 'pi pi-check' : 'pi pi-copy'"
+                    [label]="copiedKey() === 'final-hash' ? 'Copiado!' : 'Copiar'"
+                    (onClick)="copyText('final-hash', env.final_sha256)"
+                  />
+                </div>
+                <code class="km-sig-hash">{{ env.final_sha256 }}</code>
+              </div>
+            }
+
+            <div class="km-sig-kv">
+              <span class="km-sig-kv__label">Status TSA (RFC 3161)</span>
+              <div>
+                <km-status-pill
+                  [label]="signatureTsaStatusBadge(env.tsa_status).label"
+                  [tone]="signatureTsaStatusBadge(env.tsa_status).tone"
+                />
+              </div>
+            </div>
+
+            @if (env.tsa_authority_url) {
+              <div class="km-sig-kv">
+                <span class="km-sig-kv__label">Autoridade Carimbadora (TSA)</span>
+                <code class="km-sig-hash">{{ env.tsa_authority_url }}</code>
+              </div>
+            }
+
+            @if (env.tsa_stamped_at) {
+              <div class="km-sig-kv">
+                <span class="km-sig-kv__label">Carimbo aplicado em (BRT)</span>
+                <strong class="km-numeric">
+                  {{ env.tsa_stamped_at | date: 'dd/MM/yyyy HH:mm:ss' : 'America/Sao_Paulo' }}
+                </strong>
+              </div>
+            }
+
+            @if (env.completed_at) {
+              <div class="km-sig-kv">
+                <span class="km-sig-kv__label">Concluído em</span>
+                <strong class="km-numeric">
+                  {{ env.completed_at | date: 'dd/MM/yyyy HH:mm:ss' }}
+                </strong>
+              </div>
+            }
+          </div>
+        </section>
+
+        <!-- Audit Timeline -->
+        <section class="km-card km-sig-card">
+          <h2 class="km-section-title">Trilha de Auditoria Imutável</h2>
+
+          @if (sortedEvents().length === 0) {
+            <p class="km-sig-empty-note">Nenhum evento registrado até o momento.</p>
+          } @else {
+            <ol class="km-sig-timeline">
+              @for (evt of sortedEvents(); track evt.id) {
+                <li class="km-sig-timeline__item">
+                  <span class="km-sig-timeline__dot" aria-hidden="true"></span>
+                  <div class="km-sig-timeline__content">
+                    <strong>{{ signatureEventTypeLabel(evt.event_type) }}</strong>
+                    <div class="km-sig-timeline__meta">
+                      <span>{{ actorTypeLabel(evt.actor_type) }}</span>
+                      <span>·</span>
+                      <span class="km-numeric">
+                        {{ evt.created_at | date: 'dd/MM/yyyy HH:mm:ss' }}
+                      </span>
+                      @if (evt.ip_address) {
+                        <span>·</span>
+                        <span class="km-numeric">IP {{ evt.ip_address }}</span>
+                      }
+                    </div>
+                  </div>
+                </li>
+              }
+            </ol>
+          }
+        </section>
+      </aside>
+    </div>
+  }
+</div>
+
+<!-- Safe Blob PDF Preview Dialog -->
+<p-dialog
+  [header]="
+    previewVersion() === 'signed'
+      ? 'Visualização — PDF Assinado e Selado'
+      : 'Visualização — PDF Original'
+  "
+  [visible]="previewVisible()"
+  (visibleChange)="!$event && closePreview()"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '64rem', maxWidth: '96vw' }"
+>
+  @if (previewLoading()) {
+    <p-skeleton width="100%" height="34rem" />
+  } @else if (previewSafeUrl(); as safeUrl) {
+    <iframe class="km-sig-pdf-frame" [src]="safeUrl" title="Visualização do documento PDF"></iframe>
+  }
+</p-dialog>
+
+<!-- Regenerated One-Time Link Dialog -->
+<p-dialog
+  header="Novo Link Público Gerado (Exibição Única)"
+  [visible]="regeneratedLink() !== null"
+  (visibleChange)="!$event && regeneratedLink.set(null)"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '38rem', maxWidth: '94vw' }"
+>
+  @if (regeneratedLink(); as linkInfo) {
+    <div class="km-sig-regen-body">
+      <div class="km-sig-banner km-sig-banner--warning" role="alert">
+        <i class="pi pi-shield" aria-hidden="true"></i>
+        <div class="km-sig-banner__body">
+          <strong>Exibição única por segurança</strong>
+          <p>
+            O link anterior de <strong>{{ linkInfo.signerName }}</strong> foi invalidado. Copie e
+            compartilhe o novo link abaixo antes de fechar esta janela.
+          </p>
+        </div>
+      </div>
+
+      <code class="km-sig-hash">{{ linkInfo.data.public_sign_url }}</code>
+
+      <div class="km-actions-row">
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          [icon]="copiedKey() === 'regen-link' ? 'pi pi-check' : 'pi pi-copy'"
+          [label]="copiedKey() === 'regen-link' ? 'Copiado!' : 'Copiar link'"
+          (onClick)="copyText('regen-link', linkInfo.data.public_sign_url)"
+        />
+        <p-button type="button" label="Fechar" (onClick)="regeneratedLink.set(null)" />
+      </div>
+    </div>
+  }
+</p-dialog>
+
+<!-- Cancel Envelope Confirmation Dialog -->
+<p-dialog
+  header="Cancelar Envelope de Assinatura"
+  [visible]="cancelDialogVisible()"
+  (visibleChange)="cancelDialogVisible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '34rem', maxWidth: '94vw' }"
+>
+  <div class="km-sig-cancel-body">
+    <p class="km-sig-cancel-copy">
+      Ao cancelar este envelope, nenhum signatário poderá mais assinar e todos os links públicos
+      ativos serão invalidados imediatamente.
+    </p>
+
+    <div class="km-sig-cancel-field">
+      <div class="km-sig-cancel-field__head">
+        <label for="sig-cancel-reason">Motivo do cancelamento (opcional)</label>
+        <span class="km-numeric">{{ cancelReason().length }}/300</span>
+      </div>
+      <textarea
+        id="sig-cancel-reason"
+        pTextarea
+        rows="3"
+        maxlength="300"
+        placeholder="Ex.: Correção de dados cadastrais no contrato..."
+        [ngModel]="cancelReason()"
+        (ngModelChange)="cancelReason.set($event)"
+      ></textarea>
+    </div>
+
+    @if (cancelError(); as err) {
+      <div class="km-sig-banner km-sig-banner--danger" role="alert">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div class="km-sig-banner__body">
+          <strong>{{ err.title }}</strong>
+          <p>{{ err.detail }}</p>
+        </div>
+      </div>
+    }
+
+    <div class="km-actions-row">
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        label="Voltar"
+        [disabled]="canceling()"
+        (onClick)="cancelDialogVisible.set(false)"
+      />
+      <p-button
+        type="button"
+        severity="danger"
+        icon="pi pi-ban"
+        label="Confirmar Cancelamento"
+        [loading]="canceling()"
+        (onClick)="submitCancel()"
+      />
+    </div>
+  </div>
+</p-dialog>
