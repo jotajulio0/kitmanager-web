@@ -100,7 +100,10 @@ describe('NotificationsHistoryPageComponent', () => {
     fixture.detectChanges();
 
     const req = httpTesting.expectOne(
-      (r) => r.url === '/api/v1/notifications' && r.params.get('limit') === '20' && r.params.get('offset') === '0'
+      (r) =>
+        r.url === '/api/v1/notifications' &&
+        r.params.get('limit') === '20' &&
+        r.params.get('offset') === '0',
     );
     req.flush({ data: SAMPLE_DELIVERIES, limit: 20, offset: 0 });
     fixture.detectChanges();
@@ -114,7 +117,7 @@ describe('NotificationsHistoryPageComponent', () => {
     expect(text).toContain('Falhou');
     expect(text).toContain('3 / 3');
     expect(text).toContain(
-      'O serviço de envio do WhatsApp está temporariamente indisponível. Tente novamente em alguns minutos.'
+      'O serviço de envio do WhatsApp está temporariamente indisponível. Tente novamente em alguns minutos.',
     );
     expect(text).not.toContain('Configurar WhatsApp');
   });
@@ -135,7 +138,7 @@ describe('NotificationsHistoryPageComponent', () => {
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent ?? '').toContain(
-      'Configurar WhatsApp'
+      'Configurar WhatsApp',
     );
 
     const cmp = fixture.componentInstance as unknown as {
@@ -158,7 +161,7 @@ describe('NotificationsHistoryPageComponent', () => {
         (r) =>
           r.url === '/api/v1/notifications' &&
           r.params.get('status') === 'FAILED' &&
-          r.params.get('offset') === '0'
+          r.params.get('offset') === '0',
       )
       .flush({ data: [SAMPLE_DELIVERIES[1]], limit: 20, offset: 0 });
 
@@ -168,7 +171,7 @@ describe('NotificationsHistoryPageComponent', () => {
         (r) =>
           r.url === '/api/v1/notifications' &&
           r.params.get('status') === 'FAILED' &&
-          r.params.get('event_type') === 'TEST_NOTIFICATION'
+          r.params.get('event_type') === 'TEST_NOTIFICATION',
       )
       .flush({ data: [], limit: 20, offset: 0 });
 
@@ -179,7 +182,7 @@ describe('NotificationsHistoryPageComponent', () => {
           r.url === '/api/v1/notifications' &&
           r.params.get('status') === 'FAILED' &&
           r.params.get('event_type') === 'TEST_NOTIFICATION' &&
-          r.params.get('recipient_type') === 'ADMIN'
+          r.params.get('recipient_type') === 'ADMIN',
       )
       .flush({ data: [], limit: 20, offset: 0 });
   });
@@ -211,5 +214,60 @@ describe('NotificationsHistoryPageComponent', () => {
     expect(host.textContent).toContain('Pix');
     expect(host.textContent).toContain('Cobrança Pix <img src=x onerror=alert(1)>');
     expect(host.querySelector('img[src="x"]')).toBeNull();
+  });
+
+  it('renders pt-BR labels for SIGNATURE_REQUESTED, SIGNATURE_COMPLETED, SIGNATURE_ENVELOPE, and redacted previews', () => {
+    loginAs('VIEWER');
+    const fixture = TestBed.createComponent(NotificationsHistoryPageComponent);
+    fixture.detectChanges();
+
+    const sigRequested = {
+      ...SAMPLE_DELIVERIES[0],
+      id: 'del-sig-1',
+      event_type: 'SIGNATURE_REQUESTED',
+      entity_type: 'SIGNATURE_ENVELOPE',
+      template_name: 'kitmanager_signature_requested',
+      preview:
+        'Você tem um contrato para assinar em https://app.kitmanager.com.br/sign/[REDACTED].',
+    } as unknown as NotificationDeliveryResponse;
+
+    const sigCompleted = {
+      ...SAMPLE_DELIVERIES[0],
+      id: 'del-sig-2',
+      event_type: 'SIGNATURE_COMPLETED',
+      entity_type: 'SIGNATURE_ENVELOPE',
+      template_name: 'kitmanager_signature_completed',
+      preview: 'Todas as partes assinaram o contrato. PDF selado disponível no portal.',
+    } as unknown as NotificationDeliveryResponse;
+
+    httpTesting
+      .expectOne((r) => r.url === '/api/v1/notifications')
+      .flush({ data: [sigRequested, sigCompleted], limit: 20, offset: 0 });
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).toContain('Convite de assinatura eletrônica');
+    expect(host.textContent).toContain('Assinatura eletrônica concluída');
+    expect(host.textContent).toContain('Assinatura');
+    expect(host.textContent).toContain('/sign/[REDACTED]');
+    expect(host.textContent).not.toContain('SIGNATURE_REQUESTED');
+    expect(host.textContent).not.toContain('SIGNATURE_COMPLETED');
+
+    const cmp = fixture.componentInstance as unknown as {
+      openDetail: (d: NotificationDeliveryResponse) => void;
+      onEventTypeFilterChange: (e: string | null) => void;
+    };
+    cmp.openDetail(sigRequested);
+    fixture.detectChanges();
+    expect(host.textContent).toContain('Envelope de Assinatura');
+    expect(host.textContent).not.toContain('SIGNATURE_ENVELOPE');
+
+    cmp.onEventTypeFilterChange('SIGNATURE_REQUESTED');
+    httpTesting
+      .expectOne(
+        (r) =>
+          r.url === '/api/v1/notifications' && r.params.get('event_type') === 'SIGNATURE_REQUESTED',
+      )
+      .flush({ data: [sigRequested], limit: 20, offset: 0 });
   });
 });

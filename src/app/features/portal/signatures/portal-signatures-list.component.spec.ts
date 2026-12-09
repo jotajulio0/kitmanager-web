@@ -1,5 +1,5 @@
 import { registerLocaleData } from '@angular/common';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpHeaders, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import localePt from '@angular/common/locales/pt';
 import { LOCALE_ID } from '@angular/core';
@@ -99,5 +99,56 @@ describe('PortalSignaturesListComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'Nenhum documento para assinatura no momento.',
     );
+  });
+
+  it('handles 429 rate limiting without auto-retry and revokes Blob URL when downloading sealed PDF', () => {
+    vi.useFakeTimers();
+    const createSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:portal-list-pdf');
+    const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+
+    try {
+      const fixture = TestBed.createComponent(PortalSignaturesListComponent);
+      fixture.detectChanges();
+
+      httpTesting
+        .expectOne((r) => r.url === '/api/v1/portal/signatures')
+        .flush(
+          { status: 429, title: 'Too Many Requests', detail: 'Rate limit exceeded' },
+          {
+            status: 429,
+            statusText: 'Too Many Requests',
+            headers: new HttpHeaders({ 'Retry-After': '25' }),
+          },
+        );
+      fixture.detectChanges();
+
+      expect(httpTesting.match('/api/v1/portal/signatures').length).toBe(0);
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('25 segundos');
+
+      const cmp = fixture.componentInstance as unknown as {
+        downloadSignedPdf: (env: PortalEnvelopeResponse) => void;
+      };
+      cmp.downloadSignedPdf(COMPLETED_ENV);
+
+      const docReq = httpTesting.expectOne(
+        (r) =>
+          r.url === '/api/v1/portal/signatures/env-p2/document' &&
+          r.params.get('version') === 'signed',
+      );
+      expect(docReq.request.responseType).toBe('blob');
+      docReq.flush(new Blob(['%PDF-1.7'], { type: 'application/pdf' }));
+
+      expect(createSpy).toHaveBeenCalledTimes(1);
+      vi.runAllTimers();
+      expect(revokeSpy).toHaveBeenCalledWith('blob:portal-list-pdf');
+    } finally {
+      createSpy.mockRestore();
+      revokeSpy.mockRestore();
+      clickSpy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

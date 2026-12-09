@@ -111,7 +111,11 @@
                         ? 'pi pi-pencil'
                         : 'pi pi-eye'
                     "
-                    label="Abrir / Assinar"
+                    [label]="
+                      env.status === 'PENDING' && env.my_status === 'PENDING'
+                        ? 'Abrir / Assinar'
+                        : 'Ver Detalhes'
+                    "
                     [routerLink]="['/portal/signatures', env.id]"
                   />
                   @if (env.signed_pdf_ready) {
@@ -165,8 +169,16 @@
                   env.status === 'PENDING' && env.my_status === 'PENDING' ? 'primary' : 'secondary'
                 "
                 [outlined]="!(env.status === 'PENDING' && env.my_status === 'PENDING')"
-                icon="pi pi-pencil"
-                label="Abrir / Assinar"
+                [icon]="
+                  env.status === 'PENDING' && env.my_status === 'PENDING'
+                    ? 'pi pi-pencil'
+                    : 'pi pi-eye'
+                "
+                [label]="
+                  env.status === 'PENDING' && env.my_status === 'PENDING'
+                    ? 'Abrir / Assinar'
+                    : 'Ver Detalhes'
+                "
                 [routerLink]="['/portal/signatures', env.id]"
               />
               @if (env.signed_pdf_ready) {

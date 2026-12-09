@@ -19,7 +19,6 @@ import { finalize } from 'rxjs';
 import {
   NotificationDeliveryResponse,
   NotificationDeliveryStatus,
-  NotificationEventType,
   NotificationRecipientType,
 } from '../../core/api/api-types';
 import {
@@ -32,6 +31,7 @@ import { KmPageHeaderComponent } from '../../shared/components/page-header/km-pa
 import { KmStatusPillComponent } from '../../shared/components/status-pill/km-status-pill.component';
 import { HasRoleDirective } from '../../shared/directives/has-role.directive';
 import {
+  KnownNotificationEventType,
   NotificationsService,
   chargeTemplateBadgeLabel,
   notificationDeliveryStatusMeta,
@@ -44,10 +44,14 @@ interface FilterOption<T> {
   value: T;
 }
 
-const ENTITY_TYPE_LABELS: Readonly<Record<NotificationDeliveryResponse['entity_type'], string>> = {
+type KnownNotificationEntityType =
+  NotificationDeliveryResponse['entity_type'] | 'SIGNATURE_ENVELOPE';
+
+const ENTITY_TYPE_LABELS: Readonly<Record<KnownNotificationEntityType, string>> = {
   INVOICE: 'Fatura',
   LEASE: 'Contrato',
   ORGANIZATION: 'Organização',
+  SIGNATURE_ENVELOPE: 'Envelope de Assinatura',
 };
 
 @Component({
@@ -80,7 +84,7 @@ export class NotificationsHistoryPageComponent implements OnInit {
 
   // Filters & offset pagination
   protected readonly statusFilter = signal<NotificationDeliveryStatus | null>(null);
-  protected readonly eventTypeFilter = signal<NotificationEventType | null>(null);
+  protected readonly eventTypeFilter = signal<KnownNotificationEventType | null>(null);
   protected readonly recipientTypeFilter = signal<NotificationRecipientType | null>(null);
   protected readonly pageSize = signal<number>(20);
   protected readonly offset = signal<number>(0);
@@ -103,7 +107,7 @@ export class NotificationsHistoryPageComponent implements OnInit {
     { label: 'Cancelada', value: 'CANCELED' },
   ];
 
-  protected readonly eventTypeOptions: FilterOption<NotificationEventType>[] = [
+  protected readonly eventTypeOptions: FilterOption<KnownNotificationEventType>[] = [
     { label: 'Fatura emitida', value: 'INVOICE_ISSUED' },
     { label: 'Cobrança enviada (Pix/Boleto)', value: 'CHARGE_ISSUED' },
     { label: 'Lembrete de vencimento', value: 'INVOICE_DUE_REMINDER' },
@@ -113,6 +117,8 @@ export class NotificationsHistoryPageComponent implements OnInit {
     { label: 'Alerta de reajuste', value: 'LEASE_READJUSTMENT_ALERT' },
     { label: 'Reajuste de aluguel', value: 'LEASE_READJUSTED' },
     { label: 'Contrato vencendo', value: 'LEASE_EXPIRING_ALERT' },
+    { label: 'Convite de assinatura eletrônica', value: 'SIGNATURE_REQUESTED' },
+    { label: 'Assinatura eletrônica concluída', value: 'SIGNATURE_COMPLETED' },
     { label: 'Mensagem de teste', value: 'TEST_NOTIFICATION' },
   ];
 
@@ -182,7 +188,7 @@ export class NotificationsHistoryPageComponent implements OnInit {
     this.loadDeliveries();
   }
 
-  protected onEventTypeFilterChange(value: NotificationEventType | null): void {
+  protected onEventTypeFilterChange(value: KnownNotificationEventType | null): void {
     this.eventTypeFilter.set(value);
     this.offset.set(0);
     this.loadDeliveries();
@@ -233,7 +239,9 @@ export class NotificationsHistoryPageComponent implements OnInit {
     return preview.includes('anonimizado sob LGPD');
   }
 
-  protected entityTypeLabel(entityType: NotificationDeliveryResponse['entity_type']): string {
-    return ENTITY_TYPE_LABELS[entityType] ?? entityType;
+  protected entityTypeLabel(entityType: KnownNotificationEntityType | string): string {
+    return Object.prototype.hasOwnProperty.call(ENTITY_TYPE_LABELS, entityType)
+      ? ENTITY_TYPE_LABELS[entityType as KnownNotificationEntityType]
+      : entityType;
   }
 }

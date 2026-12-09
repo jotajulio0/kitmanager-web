@@ -1,5 +1,5 @@
 import { registerLocaleData } from '@angular/common';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpHeaders, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import localePt from '@angular/common/locales/pt';
 import { LOCALE_ID } from '@angular/core';
@@ -202,5 +202,57 @@ describe('PublicVerifyPageComponent', () => {
     const notFoundText = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(notFoundText).toContain('Documento não encontrado ou alterado');
     expect(notFoundText).toContain('Qualquer alteração de 1 byte no arquivo invalida o hash.');
+  });
+
+  it('rejects malformed hashes, non-PDF and >15 MiB files locally, deduplicates :hash params, and handles 429 without auto-retry', async () => {
+    setup('not-a-valid-sha256');
+    const fixture = TestBed.createComponent(PublicVerifyPageComponent);
+    fixture.detectChanges();
+
+    // Malformed route hash must NOT issue an HTTP call
+    expect(httpTesting.match((r) => r.url.startsWith('/api/v1/signatures/verify/')).length).toBe(0);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Hash SHA-256 malformado');
+
+    const cmp = fixture.componentInstance as unknown as {
+      processLocalPdfFile: (file: File) => Promise<void>;
+    };
+
+    // Non-PDF file rejected client-side
+    const txtFile = new File(['hello'], 'notes.txt', { type: 'text/plain' });
+    await cmp.processLocalPdfFile(txtFile);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Selecione apenas arquivos no formato PDF',
+    );
+
+    // Oversized (> 15 MiB) PDF rejected client-side without hashing or uploading
+    const fakeLargePdf = {
+      name: 'gigante.pdf',
+      type: 'application/pdf',
+      size: 16 * 1024 * 1024,
+    } as File;
+    await cmp.processLocalPdfFile(fakeLargePdf);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('limite máximo de 15 MiB');
+    expect(httpTesting.match((r) => r.url.startsWith('/api/v1/signatures/verify/')).length).toBe(0);
+
+    // Valid hash -> 429 without auto-retry and duplicate param emission triggers 0 extra GETs
+    paramMap$.next(convertToParamMap({ hash: HELLO_SHA256 }));
+    fixture.detectChanges();
+    const rateReq = httpTesting.expectOne(`/api/v1/signatures/verify/${HELLO_SHA256}`);
+    rateReq.flush(
+      { status: 429, title: 'Too Many Requests', detail: 'Rate limit exceeded' },
+      {
+        status: 429,
+        statusText: 'Too Many Requests',
+        headers: new HttpHeaders({ 'Retry-After': '50' }),
+      },
+    );
+    fixture.detectChanges();
+
+    paramMap$.next(convertToParamMap({ hash: HELLO_SHA256 }));
+    fixture.detectChanges();
+    expect(httpTesting.match(`/api/v1/signatures/verify/${HELLO_SHA256}`).length).toBe(0);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('50 segundos');
   });
 });

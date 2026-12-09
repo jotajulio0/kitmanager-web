@@ -80,6 +80,16 @@ const strictCpfValidator: ValidatorFn = (control: AbstractControl): ValidationEr
   return isValidSignatureCpf(raw) ? null : { invalidCpf: true };
 };
 
+const optionalTrimmedEmailValidator: ValidatorFn = (
+  control: AbstractControl,
+): ValidationErrors | null => {
+  const raw = typeof control.value === 'string' ? control.value.trim() : '';
+  if (!raw) {
+    return null;
+  }
+  return Validators.email({ value: raw } as AbstractControl);
+};
+
 @Component({
   selector: 'km-create-envelope-modal',
   imports: [
@@ -175,7 +185,10 @@ export class CreateEnvelopeModalComponent {
         Validators.required,
         brazilianPhoneValidator,
       ]),
-      email: this.fb.nonNullable.control<string>('', [Validators.email, Validators.maxLength(160)]),
+      email: this.fb.nonNullable.control<string>('', [
+        optionalTrimmedEmailValidator,
+        Validators.maxLength(160),
+      ]),
     }),
     additional_signers: this.fb.array<FormGroup>([]),
   });
@@ -386,7 +399,7 @@ export class CreateEnvelopeModalComponent {
           brazilianPhoneValidator,
         ]),
         email: this.fb.nonNullable.control<string>('', [
-          Validators.email,
+          optionalTrimmedEmailValidator,
           Validators.maxLength(160),
         ]),
       }),

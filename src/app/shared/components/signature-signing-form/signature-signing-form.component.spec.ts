@@ -235,4 +235,61 @@ describe('SignatureSigningFormComponent', () => {
       '';
     expect(unavailableAlert).toContain('Envio via WhatsApp indisponível');
   });
+
+  it('displays clear inline pt-BR errors for 409 already signed, 410 expired, and 422 CPF mismatch on signFn', () => {
+    const cases = [
+      {
+        status: 409,
+        detail: 'Signer has already signed this envelope',
+        expected: 'Documento já assinado',
+      },
+      {
+        status: 410,
+        detail: 'Envelope expired',
+        expected: 'Link expirado',
+      },
+      {
+        status: 422,
+        detail: 'CPF does not match signer record',
+        expected: 'CPF não confere',
+      },
+    ];
+
+    for (const tc of cases) {
+      const fixture = createFixture();
+      fixture.componentRef.setInput('signFn', () =>
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: tc.status,
+              error: { status: tc.status, detail: tc.detail },
+            }),
+        ),
+      );
+      fixture.detectChanges();
+
+      const otpInput = fixture.nativeElement.querySelector('#km-sig-otp-input') as HTMLInputElement;
+      const cpfInput = fixture.nativeElement.querySelector('#km-sig-cpf-input') as HTMLInputElement;
+      const checkboxInput = fixture.nativeElement.querySelector(
+        '#km-sig-accept-terms',
+      ) as HTMLInputElement;
+      const submitBtn = fixture.nativeElement.querySelector(
+        '.km-sig-actions button[type="submit"]',
+      ) as HTMLButtonElement;
+
+      setNativeInput(otpInput, '123456');
+      setNativeInput(cpfInput, '52998224725');
+      checkboxInput.click();
+      fixture.detectChanges();
+
+      submitBtn.click();
+      fixture.detectChanges();
+
+      const alertText =
+        (fixture.nativeElement.querySelector('.km-sig-notice--danger') as HTMLElement)
+          ?.textContent ?? '';
+      expect(alertText).toContain(tc.expected);
+      fixture.destroy();
+    }
+  });
 });

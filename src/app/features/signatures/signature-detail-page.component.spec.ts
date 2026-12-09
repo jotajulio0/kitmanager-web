@@ -286,4 +286,65 @@ describe('SignatureDetailPageComponent', () => {
     fixture.detectChanges();
     expect(cmp.envelope()?.status).toBe('COMPLETED');
   });
+
+  it('recovers route navigation after an error, renders Abrir Verificação, and revokes Blob preview URL on close/destroy', () => {
+    const createSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:staff-preview-1');
+    const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+
+    try {
+      setup('VIEWER', 'env-missing');
+      const fixture = TestBed.createComponent(SignatureDetailPageComponent);
+      fixture.detectChanges();
+
+      httpTesting
+        .expectOne('/api/v1/signatures/env-missing')
+        .flush(
+          { status: 404, detail: 'Envelope not found' },
+          { status: 404, statusText: 'Not Found' },
+        );
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+        'Envelope não encontrado',
+      );
+
+      // Navigating to another envelope ID MUST still work after a 404 error
+      paramMap$.next(convertToParamMap({ id: 'env-200' }));
+      fixture.detectChanges();
+
+      httpTesting.expectOne('/api/v1/signatures/env-200').flush(
+        makeEnvelope({
+          id: 'env-200',
+          status: 'COMPLETED',
+          final_sha256: 'd'.repeat(64),
+          verify_url: `https://app.kitmanager.com.br/verify/${'d'.repeat(64)}`,
+        }),
+      );
+      fixture.detectChanges();
+
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(text).toContain('Abrir Verificação');
+      expect(text).toContain(`https://app.kitmanager.com.br/verify/${'d'.repeat(64)}`);
+
+      const cmp = fixture.componentInstance as unknown as {
+        openPreview: (v: 'original' | 'signed') => void;
+        closePreview: () => void;
+      };
+      cmp.openPreview('signed');
+      const docReq = httpTesting.expectOne(
+        (r) =>
+          r.url === '/api/v1/signatures/env-200/document' && r.params.get('version') === 'signed',
+      );
+      expect(docReq.request.responseType).toBe('blob');
+      docReq.flush(new Blob(['%PDF-1.7'], { type: 'application/pdf' }));
+      fixture.detectChanges();
+
+      expect(createSpy).toHaveBeenCalledTimes(1);
+      cmp.closePreview();
+      expect(revokeSpy).toHaveBeenCalledWith('blob:staff-preview-1');
+      fixture.destroy();
+    } finally {
+      createSpy.mockRestore();
+      revokeSpy.mockRestore();
+    }
+  });
 });

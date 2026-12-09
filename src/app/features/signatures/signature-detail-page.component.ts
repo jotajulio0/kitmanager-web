@@ -19,10 +19,12 @@ import { TextareaModule } from 'primeng/textarea';
 import {
   Observable,
   Subscription,
+  catchError,
   distinctUntilChanged,
   filter,
   finalize,
   map,
+  of,
   switchMap,
   tap,
 } from 'rxjs';
@@ -208,18 +210,22 @@ export class SignatureDetailPageComponent {
           this.signingPanelOpen.set(false);
           this.closePreview();
         }),
-        switchMap((id) => this.signatureApi.getEnvelope(id)),
+        switchMap((id) =>
+          this.signatureApi.getEnvelope(id).pipe(
+            catchError((err: unknown) => {
+              this.error.set(mapSignatureError(err));
+              this.envelope.set(null);
+              return of(null);
+            }),
+          ),
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe({
-        next: (env) => {
+      .subscribe((env) => {
+        if (env) {
           this.envelope.set(env);
-          this.loading.set(false);
-        },
-        error: (err: unknown) => {
-          this.error.set(mapSignatureError(err));
-          this.loading.set(false);
-        },
+        }
+        this.loading.set(false);
       });
 
     this.destroyRef.onDestroy(() => {

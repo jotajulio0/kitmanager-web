@@ -15,9 +15,12 @@ import { SKIP_ERROR_TOAST } from '../../core/api/http-context.tokens';
 import { ParsedProblemDetail, parseProblemDetail } from '../../core/api/problem-detail.util';
 import { KmPillTone } from '../../shared/components/status-pill/km-status-pill.component';
 
+export type KnownNotificationEventType =
+  NotificationEventType | 'SIGNATURE_REQUESTED' | 'SIGNATURE_COMPLETED';
+
 export interface NotificationDeliveryFilters {
   status?: NotificationDeliveryStatus | null;
-  eventType?: NotificationEventType | null;
+  eventType?: KnownNotificationEventType | null;
   recipientType?: NotificationRecipientType | null;
   limit?: number;
   offset?: number;
@@ -28,7 +31,7 @@ export interface DeliveryStatusDescriptor {
   tone: KmPillTone;
 }
 
-export const NOTIFICATION_EVENT_LABELS: Readonly<Record<NotificationEventType, string>> = {
+export const NOTIFICATION_EVENT_LABELS: Readonly<Record<KnownNotificationEventType, string>> = {
   INVOICE_ISSUED: 'Fatura emitida',
   CHARGE_ISSUED: 'Cobrança enviada (Pix/Boleto)',
   INVOICE_DUE_REMINDER: 'Lembrete de vencimento',
@@ -39,6 +42,8 @@ export const NOTIFICATION_EVENT_LABELS: Readonly<Record<NotificationEventType, s
   LEASE_READJUSTED: 'Reajuste de aluguel',
   LEASE_EXPIRING_ALERT: 'Contrato vencendo',
   TEST_NOTIFICATION: 'Mensagem de teste',
+  SIGNATURE_REQUESTED: 'Convite de assinatura eletrônica',
+  SIGNATURE_COMPLETED: 'Assinatura eletrônica concluída',
 };
 
 export const NOTIFICATION_RECIPIENT_LABELS: Readonly<Record<NotificationRecipientType, string>> = {
@@ -56,8 +61,10 @@ export const NOTIFICATION_STATUS_META: Readonly<
   CANCELED: { label: 'Cancelada', tone: 'neutral' },
 };
 
-export function notificationEventLabel(type: NotificationEventType): string {
-  return NOTIFICATION_EVENT_LABELS[type] ?? type;
+export function notificationEventLabel(type: KnownNotificationEventType | string): string {
+  return Object.prototype.hasOwnProperty.call(NOTIFICATION_EVENT_LABELS, type)
+    ? NOTIFICATION_EVENT_LABELS[type as KnownNotificationEventType]
+    : type;
 }
 
 export function notificationRecipientLabel(type: NotificationRecipientType): string {
@@ -79,6 +86,12 @@ export function chargeTemplateBadgeLabel(templateName: string | null | undefined
   }
   if (templateName === 'kitmanager_lease_readjusted') {
     return 'Reajuste';
+  }
+  if (
+    templateName === 'kitmanager_signature_requested' ||
+    templateName === 'kitmanager_signature_completed'
+  ) {
+    return 'Assinatura';
   }
   return null;
 }

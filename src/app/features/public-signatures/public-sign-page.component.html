@@ -297,6 +297,23 @@
           }
         </div>
       </section>
+    } @else if (env.status === 'CANCELED' || env.status === 'EXPIRED') {
+      <section class="km-card km-pub-alert km-pub-alert--warning" role="status">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <div>
+          <strong>
+            {{
+              env.status === 'CANCELED'
+                ? 'Envelope cancelado pelo locador'
+                : 'Prazo de assinatura expirado'
+            }}
+          </strong>
+          <p>
+            Este documento não está mais disponível para assinatura. Entre em contato com
+            {{ env.organization_name }} caso precise de um novo envio.
+          </p>
+        </div>
+      </section>
     }
   }
 </km-public-signature-layout>

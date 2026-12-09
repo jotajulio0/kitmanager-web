@@ -180,7 +180,10 @@
                     <km-status-pill
                       [label]="chargeChannel"
                       [tone]="
-                        row.template_name === 'kitmanager_lease_readjusted' ? 'info' : 'success'
+                        row.template_name === 'kitmanager_lease_readjusted' ||
+                        row.template_name === 'kitmanager_signature_requested'
+                          ? 'info'
+                          : 'success'
                       "
                     />
                   }
@@ -300,7 +303,12 @@
         @if (chargeTemplateBadgeLabel(item.template_name); as chargeChannel) {
           <km-status-pill
             [label]="chargeChannel"
-            [tone]="item.template_name === 'kitmanager_lease_readjusted' ? 'info' : 'success'"
+            [tone]="
+              item.template_name === 'kitmanager_lease_readjusted' ||
+              item.template_name === 'kitmanager_signature_requested'
+                ? 'info'
+                : 'success'
+            "
           />
         }
       </div>

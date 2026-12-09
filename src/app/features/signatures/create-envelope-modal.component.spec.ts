@@ -307,4 +307,82 @@ describe('CreateEnvelopeModalComponent', () => {
     expect(text).toContain('Copiar link');
     expect(text).toContain('Ir para Detalhes do Envelope');
   });
+
+  it('omits empty optional email strings and blocks duplicate CPFs across landlord, tenant, and additional signers', () => {
+    const fixture = TestBed.createComponent(CreateEnvelopeModalComponent);
+    fixture.componentRef.setInput('visible', true);
+    fixture.componentRef.setInput('initialDocumentType', 'INSPECTION_REPORT');
+    fixture.componentRef.setInput('initialLeaseId', 'lease-1');
+    fixture.componentRef.setInput('initialAttachmentId', 'att-pdf-in');
+    fixture.detectChanges();
+    flushCatalog();
+    httpTesting.expectOne('/api/v1/units/unit-1/attachments').flush({ data: SAMPLE_ATTACHMENTS });
+    fixture.detectChanges();
+
+    const cmp = fixture.componentInstance as unknown as {
+      form: CreateEnvelopeModalComponent['form'];
+      additionalSignersArray: CreateEnvelopeModalComponent['additionalSignersArray'];
+      hasDuplicateCpfs: () => boolean;
+      addAdditionalSigner: () => void;
+      submit: () => void;
+    };
+
+    // Duplicate CPF with tenant (11144477735) must block submission
+    cmp.form.controls.landlord_signer.patchValue({
+      full_name: 'Ana Locadora',
+      cpf: '111.444.777-35',
+      phone: '(11) 98765-4321',
+      email: '   ',
+    });
+    expect(cmp.hasDuplicateCpfs()).toBe(true);
+    cmp.submit();
+    expect(httpTesting.match('/api/v1/signatures').length).toBe(0);
+
+    // Fix landlord CPF to unique valid CPF, add witness with blank email -> email omitted in payload
+    cmp.form.controls.landlord_signer.patchValue({
+      cpf: '529.982.247-25',
+      email: '   ',
+    });
+    cmp.addAdditionalSigner();
+    cmp.additionalSignersArray.at(0).patchValue({
+      role: 'WITNESS',
+      full_name: 'Jo',
+      cpf: '987.654.321-00',
+      phone: '(11) 91234-5678',
+      email: '  ',
+    });
+    // Use valid mod-11 CPF for witness (39053344705)
+    cmp.additionalSignersArray.at(0).patchValue({ cpf: '390.533.447-05' });
+    expect(cmp.hasDuplicateCpfs()).toBe(false);
+
+    cmp.submit();
+
+    const postReq = httpTesting.expectOne('/api/v1/signatures');
+    const body = postReq.request.body as Record<string, unknown>;
+    expect(body).toEqual({
+      document_type: 'INSPECTION_REPORT',
+      lease_id: 'lease-1',
+      attachment_id: 'att-pdf-in',
+      expires_in_days: 15,
+      landlord_signer: {
+        full_name: 'Ana Locadora',
+        cpf: '52998224725',
+        phone: '11987654321',
+      },
+      additional_signers: [
+        {
+          role: 'WITNESS',
+          full_name: 'Jo',
+          cpf: '39053344705',
+          phone: '11912345678',
+        },
+      ],
+    });
+    expect('readjustment_id' in body).toBe(false);
+    expect('email' in (body['landlord_signer'] as Record<string, unknown>)).toBe(false);
+    expect('email' in ((body['additional_signers'] as Record<string, unknown>[])[0] ?? {})).toBe(
+      false,
+    );
+    postReq.flush({ id: 'env-insp', title: 'Laudo', expires_at: '2026-12-23T15:00:00Z' });
+  });
 });
