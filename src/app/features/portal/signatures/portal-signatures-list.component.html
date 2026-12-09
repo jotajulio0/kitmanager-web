@@ -1,0 +1,207 @@
+<div class="km-portal-signatures">
+  <header class="km-portal-page-head">
+    <div>
+      <h1 class="km-page-title">Minhas Assinaturas</h1>
+      <p class="km-page-subtitle">
+        Revise, assine via código no WhatsApp e baixe seus contratos, aditivos e laudos selados.
+      </p>
+    </div>
+
+    <p-button
+      type="button"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      icon="pi pi-refresh"
+      label="Atualizar"
+      [loading]="loading()"
+      (onClick)="loadEnvelopes()"
+    />
+  </header>
+
+  <section class="km-portal-filters" aria-label="Filtrar assinaturas por status">
+    <p-selectbutton
+      [ngModel]="statusFilter()"
+      (ngModelChange)="onFilterChange($event)"
+      [options]="filterOptions"
+      optionLabel="label"
+      optionValue="value"
+      [allowEmpty]="false"
+      aria-label="Filtrar documentos para assinatura"
+    />
+  </section>
+
+  <section class="km-card km-portal-sig-surface">
+    @if (loading()) {
+      <div class="km-portal-sig-skeleton">
+        <p-skeleton width="100%" height="2.75rem" />
+        <p-skeleton width="100%" height="2.75rem" />
+        <p-skeleton width="100%" height="2.75rem" />
+      </div>
+    } @else if (error(); as err) {
+      <div class="km-portal-sig-error" role="alert">
+        <div>
+          <strong>{{ err.title }}</strong>
+          <p>{{ err.detail }}</p>
+        </div>
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          icon="pi pi-refresh"
+          label="Tentar novamente"
+          (onClick)="loadEnvelopes()"
+        />
+      </div>
+    } @else if (visibleEnvelopes().length === 0) {
+      <km-empty-state
+        icon="pi pi-verified"
+        title="Nenhum documento para assinatura no momento."
+        description="Quando houver um contrato, termo aditivo ou laudo de vistoria disponível, ele aparecerá aqui."
+      />
+    } @else {
+      <!-- Desktop Table -->
+      <div class="km-portal-sig-desktop">
+        <p-table [value]="visibleEnvelopes()" [rowHover]="true">
+          <ng-template #header>
+            <tr>
+              <th>Documento</th>
+              <th>Tipo</th>
+              <th>Situação</th>
+              <th>Data</th>
+              <th class="km-col-right">Ações</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-env>
+            @let badge = resolveActionBadge(env);
+            <tr>
+              <td>
+                <strong class="km-portal-sig-title">{{ env.title }}</strong>
+              </td>
+              <td>
+                <km-status-pill
+                  [label]="signatureDocumentTypeLabel(env.document_type)"
+                  tone="neutral"
+                />
+              </td>
+              <td>
+                <km-status-pill [label]="badge.label" [tone]="badge.tone" [icon]="badge.icon" />
+              </td>
+              <td class="km-numeric">
+                @if (env.status === 'COMPLETED' && env.completed_at) {
+                  <span>Concluído em {{ env.completed_at | date: 'dd/MM/yyyy' }}</span>
+                } @else {
+                  <span>Validade: {{ env.expires_at | date: 'dd/MM/yyyy' }}</span>
+                }
+              </td>
+              <td class="km-col-right">
+                <div class="km-row-actions">
+                  <p-button
+                    type="button"
+                    size="small"
+                    [severity]="
+                      env.status === 'PENDING' && env.my_status === 'PENDING'
+                        ? 'primary'
+                        : 'secondary'
+                    "
+                    [outlined]="!(env.status === 'PENDING' && env.my_status === 'PENDING')"
+                    [icon]="
+                      env.status === 'PENDING' && env.my_status === 'PENDING'
+                        ? 'pi pi-pencil'
+                        : 'pi pi-eye'
+                    "
+                    label="Abrir / Assinar"
+                    [routerLink]="['/portal/signatures', env.id]"
+                  />
+                  @if (env.signed_pdf_ready) {
+                    <p-button
+                      type="button"
+                      severity="secondary"
+                      [outlined]="true"
+                      size="small"
+                      icon="pi pi-file-pdf"
+                      label="Baixar PDF Assinado"
+                      [loading]="downloadingId() === env.id"
+                      (onClick)="downloadSignedPdf(env)"
+                    />
+                  }
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+
+      <!-- Mobile Card List -->
+      <div class="km-portal-sig-mobile">
+        @for (env of visibleEnvelopes(); track env.id) {
+          @let badge = resolveActionBadge(env);
+          <article class="km-mobile-sig-card">
+            <div class="km-mobile-sig-card__top">
+              <div>
+                <strong class="km-portal-sig-title">{{ env.title }}</strong>
+                <span class="km-mobile-sig-card__sub">
+                  {{ signatureDocumentTypeLabel(env.document_type) }}
+                </span>
+              </div>
+              <km-status-pill [label]="badge.label" [tone]="badge.tone" [icon]="badge.icon" />
+            </div>
+
+            <div class="km-mobile-sig-card__date km-numeric">
+              @if (env.status === 'COMPLETED' && env.completed_at) {
+                Concluído em {{ env.completed_at | date: 'dd/MM/yyyy HH:mm' }}
+              } @else {
+                Validade até {{ env.expires_at | date: 'dd/MM/yyyy HH:mm' }}
+              }
+            </div>
+
+            <div class="km-mobile-sig-card__actions">
+              <p-button
+                type="button"
+                size="small"
+                [fluid]="true"
+                [severity]="
+                  env.status === 'PENDING' && env.my_status === 'PENDING' ? 'primary' : 'secondary'
+                "
+                [outlined]="!(env.status === 'PENDING' && env.my_status === 'PENDING')"
+                icon="pi pi-pencil"
+                label="Abrir / Assinar"
+                [routerLink]="['/portal/signatures', env.id]"
+              />
+              @if (env.signed_pdf_ready) {
+                <p-button
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  [fluid]="true"
+                  icon="pi pi-file-pdf"
+                  label="Baixar PDF Assinado"
+                  [loading]="downloadingId() === env.id"
+                  (onClick)="downloadSignedPdf(env)"
+                />
+              }
+            </div>
+          </article>
+        }
+      </div>
+
+      @if (statusFilter() !== 'CLOSED' && total() > limit()) {
+        <div class="km-portal-sig-paginator">
+          <span class="km-portal-sig-paginator__total km-numeric">
+            Total: {{ effectiveTotal() }}
+            {{ effectiveTotal() === 1 ? 'documento' : 'documentos' }}
+          </span>
+          <p-paginator
+            [first]="offset()"
+            [rows]="limit()"
+            [totalRecords]="total()"
+            [rowsPerPageOptions]="[10, 20, 50]"
+            (onPageChange)="onPageChange($event)"
+          />
+        </div>
+      }
+    }
+  </section>
+</div>

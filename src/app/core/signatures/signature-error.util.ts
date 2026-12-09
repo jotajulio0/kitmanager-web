@@ -271,7 +271,11 @@ export function mapSignatureError(error: unknown, nowMs = Date.now()): MappedSig
   }
 
   if (status === 429) {
-    if (/attempt|max.*(tries|attempts)|too many (failed|invalid)|locked|exceeded/i.test(combined)) {
+    if (
+      /attempt|max.*(tries|attempts)|too many (failed|invalid)|otp.*(locked|exceeded|limit)|verification.*(locked|exceeded)/i.test(
+        combined,
+      )
+    ) {
       const suffix = retryAfterSeconds
         ? ` Tente novamente em ${formatWaitDurationPtBr(retryAfterSeconds)}.`
         : ' Solicite um novo código via WhatsApp para continuar.';

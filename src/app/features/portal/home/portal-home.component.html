@@ -122,6 +122,35 @@
       }
     }
 
+    <!-- Pending Signatures CTA Banner (fetched once on init, zero polling) -->
+    @if (pendingMySignaturesCount() > 0) {
+      <section class="km-sig-cta-card" aria-label="Documentos aguardando sua assinatura">
+        <div class="km-sig-cta-card__body">
+          <span class="km-sig-cta-card__icon" aria-hidden="true">
+            <i class="pi pi-verified"></i>
+          </span>
+          <div>
+            <strong class="km-sig-cta-card__title">
+              Você tem {{ pendingMySignaturesCount() }}
+              {{ pendingMySignaturesCount() === 1 ? 'documento' : 'documentos' }} aguardando sua
+              assinatura
+            </strong>
+            <p class="km-sig-cta-card__desc">
+              Revise o documento e assine eletronicamente com código de verificação via WhatsApp.
+            </p>
+          </div>
+        </div>
+        <p-button
+          type="button"
+          icon="pi pi-arrow-right"
+          iconPos="right"
+          size="small"
+          label="Ver Assinaturas"
+          routerLink="/portal/signatures"
+        />
+      </section>
+    }
+
     <!-- 3 Compact Summary Cards -->
     <section class="km-home-cards-grid" aria-label="Resumo do portal">
       <!-- 1. Meu Contrato -->
@@ -177,7 +206,9 @@
         <div class="km-summary-card__body">
           <div class="km-summary-counts km-numeric">
             <div class="km-summary-count-item">
-              <strong class="km-summary-card__value">{{ summary()?.unpaid_invoices_count ?? 0 }}</strong>
+              <strong class="km-summary-card__value">{{
+                summary()?.unpaid_invoices_count ?? 0
+              }}</strong>
               <span>em aberto</span>
             </div>
             <div class="km-summary-count-divider" aria-hidden="true"></div>

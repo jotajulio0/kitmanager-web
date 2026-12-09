@@ -1,0 +1,335 @@
+<div class="km-portal-sig-detail">
+  <div class="km-portal-back-row">
+    <a class="km-portal-back-link" routerLink="/portal/signatures">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+      <span>Voltar para Minhas Assinaturas</span>
+    </a>
+  </div>
+
+  @if (loading() && !envelope()) {
+    <section class="km-card km-portal-sig-loading">
+      <p-skeleton width="55%" height="2rem" />
+      <p-skeleton width="100%" height="7rem" />
+      <p-skeleton width="100%" height="12rem" />
+    </section>
+  } @else if (error(); as err) {
+    <section class="km-card km-portal-sig-alert km-portal-sig-alert--danger" role="alert">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <div class="km-portal-sig-alert__body">
+        <strong>{{ err.title }}</strong>
+        <p>{{ err.detail }}</p>
+      </div>
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-refresh"
+        label="Tentar novamente"
+        (onClick)="refreshStatus()"
+      />
+    </section>
+  } @else if (envelope(); as env) {
+    <!-- Document Overview Card -->
+    <section class="km-card km-portal-sig-card">
+      <div class="km-portal-sig-card__head">
+        <div>
+          <div class="km-portal-sig-badges">
+            <km-status-pill [label]="signatureDocumentTypeLabel(env.document_type)" tone="info" />
+            <km-status-pill
+              [label]="signatureEnvelopeStatusBadge(env.status).label"
+              [tone]="signatureEnvelopeStatusBadge(env.status).tone"
+            />
+            @if (env.status === 'COMPLETED' && env.tsa_status === 'STAMPED') {
+              <km-status-pill
+                [label]="signatureTsaStatusBadge(env.tsa_status).label"
+                tone="success"
+                icon="pi pi-verified"
+              />
+            }
+          </div>
+          <h1 class="km-page-title km-portal-sig-title">{{ env.title }}</h1>
+          <p class="km-page-subtitle km-numeric">
+            @if (env.status === 'COMPLETED' && env.completed_at) {
+              Concluído e selado em {{ env.completed_at | date: 'dd/MM/yyyy HH:mm' }}
+            } @else {
+              Validade até {{ env.expires_at | date: 'dd/MM/yyyy HH:mm' }}
+            }
+          </p>
+        </div>
+
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          icon="pi pi-refresh"
+          label="Atualizar status"
+          [loading]="loading()"
+          (onClick)="refreshStatus()"
+        />
+      </div>
+
+      <!-- Cryptographic Hashes -->
+      <div class="km-portal-hash-grid">
+        <div class="km-portal-hash-box">
+          <div class="km-portal-hash-box__head">
+            <span>SHA-256 Original</span>
+            <p-button
+              type="button"
+              severity="secondary"
+              [text]="true"
+              size="small"
+              [icon]="copiedKey() === 'orig' ? 'pi pi-check' : 'pi pi-copy'"
+              [label]="copiedKey() === 'orig' ? 'Copiado!' : 'Copiar'"
+              (onClick)="copyHash('orig', env.original_sha256)"
+            />
+          </div>
+          <code>{{ env.original_sha256 }}</code>
+        </div>
+
+        @if (env.final_sha256) {
+          <div class="km-portal-hash-box">
+            <div class="km-portal-hash-box__head">
+              <span>SHA-256 Final (Documento Selado)</span>
+              <p-button
+                type="button"
+                severity="secondary"
+                [text]="true"
+                size="small"
+                [icon]="copiedKey() === 'final' ? 'pi pi-check' : 'pi pi-copy'"
+                [label]="copiedKey() === 'final' ? 'Copiado!' : 'Copiar'"
+                (onClick)="copyHash('final', env.final_sha256)"
+              />
+            </div>
+            <code>{{ env.final_sha256 }}</code>
+          </div>
+        }
+      </div>
+
+      <!-- Co-signers (LGPD data minimization) -->
+      @if (env.other_signers && env.other_signers.length > 0) {
+        <div class="km-portal-cosigners">
+          <h2 class="km-portal-subhead">Demais Signatários</h2>
+          <ul class="km-portal-cosigners__list">
+            @for (other of env.other_signers; track other.role + '-' + other.masked_name) {
+              <li class="km-portal-cosigners__item">
+                <div class="km-portal-cosigners__who">
+                  <km-status-pill [label]="signatureSignerRoleLabel(other.role)" tone="neutral" />
+                  <strong>{{ other.masked_name }}</strong>
+                </div>
+                <div class="km-portal-cosigners__status">
+                  <km-status-pill
+                    [label]="signatureSignerStatusBadge(other.status).label"
+                    [tone]="signatureSignerStatusBadge(other.status).tone"
+                  />
+                  @if (other.signed_at) {
+                    <span class="km-numeric">
+                      {{ other.signed_at | date: 'dd/MM/yyyy HH:mm' }}
+                    </span>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+
+    <!-- Document Reader & Download Card -->
+    <section class="km-card km-portal-sig-card" aria-label="Leitura e download do documento">
+      <div class="km-portal-sig-card__head">
+        <div>
+          <h2 class="km-section-title">Documento em PDF</h2>
+          <p class="km-page-subtitle">
+            Leia atentamente o documento completo antes de confirmar sua assinatura eletrônica.
+          </p>
+        </div>
+
+        <div class="km-portal-pdf-actions">
+          @if (previewOpen()) {
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-eye-slash"
+              label="Fechar Visualização"
+              (onClick)="closePreview()"
+            />
+          } @else {
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-eye"
+              label="Visualizar Documento (PDF)"
+              [loading]="previewLoading()"
+              (onClick)="loadPdfPreview()"
+            />
+          }
+
+          @if (env.signed_pdf_ready) {
+            <p-button
+              type="button"
+              size="small"
+              icon="pi pi-file-pdf"
+              label="Baixar PDF Assinado e Selado"
+              [loading]="downloadingVersion() === 'signed'"
+              (onClick)="downloadPdf('signed')"
+            />
+          } @else {
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-download"
+              label="Baixar PDF Original"
+              [loading]="downloadingVersion() === 'original'"
+              (onClick)="downloadPdf('original')"
+            />
+          }
+        </div>
+      </div>
+
+      @if (previewOpen()) {
+        @if (previewLoading()) {
+          <p-skeleton width="100%" height="26rem" />
+        } @else if (previewError(); as pErr) {
+          <div class="km-portal-sig-alert km-portal-sig-alert--danger" role="alert">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            <div class="km-portal-sig-alert__body">
+              <strong>{{ pErr.title }}</strong>
+              <p>{{ pErr.detail }}</p>
+            </div>
+          </div>
+        } @else if (previewSafeUrl(); as safeUrl) {
+          <iframe
+            class="km-portal-pdf-frame"
+            [src]="safeUrl"
+            title="Pré-visualização do documento PDF"
+          ></iframe>
+        }
+      }
+    </section>
+
+    <!-- Post-sign success feedback -->
+    @if (justSignedSuccess()) {
+      <section class="km-portal-sig-alert km-portal-sig-alert--success" role="status">
+        <i class="pi pi-check-circle" aria-hidden="true"></i>
+        <div class="km-portal-sig-alert__body">
+          <strong>Assinatura eletrônica registrada com sucesso!</strong>
+          <p>
+            Sua validação via WhatsApp e CPF foi gravada na trilha de auditoria deste documento.
+          </p>
+        </div>
+      </section>
+    }
+
+    <!-- Interactive Signing / Status Section -->
+    @if (canSignNow()) {
+      <section class="km-card km-portal-sig-card" aria-label="Assinar documento eletronicamente">
+        <div>
+          <h2 class="km-section-title">Assinar Documento Eletronicamente</h2>
+          <p class="km-page-subtitle">
+            Solicite o código no seu WhatsApp cadastrado, informe seu CPF e aceite os termos abaixo.
+          </p>
+        </div>
+
+        <km-signature-signing-form
+          [consentText]="env.consent_text"
+          [maskedPhone]="env.my_phone_masked"
+          [requestOtpFn]="requestOtpFn()"
+          [signFn]="signDocumentFn()"
+          (signed)="onSigned($event)"
+        />
+      </section>
+    } @else if (isWaitingOthersOrSealing()) {
+      <section class="km-card km-portal-sig-alert km-portal-sig-alert--success" role="status">
+        <i class="pi pi-check-circle" aria-hidden="true"></i>
+        <div class="km-portal-sig-alert__body">
+          <strong>
+            Sua assinatura foi registrada
+            @if (env.my_signed_at) {
+              em {{ env.my_signed_at | date: 'dd/MM/yyyy HH:mm' }}
+            }
+            !
+          </strong>
+          @if (env.status === 'SEALING') {
+            <p>
+              Todas as assinaturas foram coletadas e o documento está em processo de selagem
+              criptográfica final. Clique em "Atualizar status" em instantes para baixar o PDF
+              selado.
+            </p>
+          } @else {
+            <p>
+              Aguardando a assinatura das demais partes para gerar o PDF final selado com manifesto
+              de integridade.
+            </p>
+          }
+        </div>
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          icon="pi pi-refresh"
+          label="Atualizar status"
+          [loading]="loading()"
+          (onClick)="refreshStatus()"
+        />
+      </section>
+    } @else if (isCompletedAndReady()) {
+      <section class="km-card km-portal-sig-alert km-portal-sig-alert--success" role="status">
+        <i class="pi pi-verified" aria-hidden="true"></i>
+        <div class="km-portal-sig-alert__body">
+          <strong>Documento Assinado e Selado</strong>
+          <p>
+            Todas as partes assinaram este documento. Você pode baixar o PDF final com o manifesto
+            de evidências e verificar sua autenticidade publicamente a qualquer momento.
+          </p>
+        </div>
+        <div class="km-portal-completed-actions">
+          <p-button
+            type="button"
+            size="small"
+            icon="pi pi-file-pdf"
+            label="Baixar PDF Assinado (com Manifesto)"
+            [loading]="downloadingVersion() === 'signed'"
+            (onClick)="downloadPdf('signed')"
+          />
+          @if (env.final_sha256) {
+            <a
+              class="km-portal-verify-link"
+              [routerLink]="['/verify', env.final_sha256]"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <i class="pi pi-shield" aria-hidden="true"></i>
+              <span>Verificar autenticidade</span>
+            </a>
+          }
+        </div>
+      </section>
+    } @else if (isClosed()) {
+      <section class="km-card km-portal-sig-alert km-portal-sig-alert--warning" role="status">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <div class="km-portal-sig-alert__body">
+          <strong>
+            {{
+              env.status === 'CANCELED'
+                ? 'Envelope cancelado pela administração'
+                : 'Prazo de assinatura expirado'
+            }}
+          </strong>
+          <p>
+            Este documento não está mais aberto para assinatura. Caso precise assinar uma nova via,
+            entre em contato com a administração.
+          </p>
+        </div>
+      </section>
+    }
+  }
+</div>

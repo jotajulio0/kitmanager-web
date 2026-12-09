@@ -15,6 +15,7 @@ import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { PortalInvoiceResponse, PortalSummaryResponse } from '../../../core/api/api-types';
 import { parseProblemDetail } from '../../../core/api/problem-detail.util';
 import { PortalAuthStore } from '../../../core/portal-auth/portal-auth.store';
+import { PortalSignatureApiService } from '../../../core/signatures/portal-signature-api.service';
 import { sanitizeFilenameSegment, triggerBlobDownload } from '../../../core/utils/download.util';
 import { KmStatusPillComponent } from '../../../shared/components/status-pill/km-status-pill.component';
 import { CentsToBrlPipe } from '../../../shared/pipes/cents-to-brl.pipe';
@@ -40,6 +41,7 @@ import { PortalPreferencesCardComponent } from './portal-preferences-card.compon
 })
 export class PortalHomeComponent implements OnInit {
   private readonly portalService = inject(PortalService);
+  private readonly portalSignatureApi = inject(PortalSignatureApiService);
   protected readonly portalAuthStore = inject(PortalAuthStore);
   private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
@@ -47,6 +49,7 @@ export class PortalHomeComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly summary = signal<PortalSummaryResponse | null>(null);
   protected readonly paidInvoicesCount = signal(0);
+  protected readonly pendingMySignaturesCount = signal(0);
   protected readonly downloadingContract = signal(false);
 
   // Payment Drawer opened directly from the Priority Payment Banner
@@ -62,7 +65,7 @@ export class PortalHomeComponent implements OnInit {
   });
 
   protected readonly organizationName = computed(
-    () => this.portalAuthStore.tenantProfile()?.organizationName ?? ''
+    () => this.portalAuthStore.tenantProfile()?.organizationName ?? '',
   );
 
   protected readonly activeLease = computed(() => this.summary()?.active_lease ?? null);
@@ -98,6 +101,9 @@ export class PortalHomeComponent implements OnInit {
       paid: this.portalService
         .listInvoices({ status: 'PAID', limit: 100, offset: 0 })
         .pipe(catchError(() => of({ data: [], limit: 100, offset: 0 }))),
+      pendingSignatures: this.portalSignatureApi
+        .listEnvelopes({ status: 'PENDING', limit: 20, offset: 0 })
+        .pipe(catchError(() => of({ data: [], total: 0, limit: 20, offset: 0 }))),
       profile:
         this.portalAuthStore.tenantProfile()?.organizationName &&
         this.portalAuthStore.tenantProfile()?.whatsappNotificationsEnabled !== null
@@ -106,12 +112,17 @@ export class PortalHomeComponent implements OnInit {
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: ({ summary, paid }) => {
+        next: ({ summary, paid, pendingSignatures }) => {
           this.summary.set(summary);
           this.paidInvoicesCount.set(paid.data.length);
+          const pendingForMe = (pendingSignatures.data ?? []).filter(
+            (env) => env.status === 'PENDING' && env.my_status === 'PENDING',
+          ).length;
+          this.pendingMySignaturesCount.set(pendingForMe);
         },
         error: () => {
           this.summary.set(null);
+          this.pendingMySignaturesCount.set(0);
         },
       });
   }
@@ -128,7 +139,7 @@ export class PortalHomeComponent implements OnInit {
   protected onInvoiceUpdated(updated: PortalInvoiceResponse): void {
     this.drawerInvoice.set(updated);
     this.summary.update((curr) =>
-      curr && curr.next_invoice?.id === updated.id ? { ...curr, next_invoice: updated } : curr
+      curr && curr.next_invoice?.id === updated.id ? { ...curr, next_invoice: updated } : curr,
     );
   }
 

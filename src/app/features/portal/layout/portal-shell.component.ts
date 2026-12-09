@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -40,6 +47,7 @@ export class PortalShellComponent implements OnInit {
     { label: 'Início', route: '/portal/home', icon: 'pi pi-home' },
     { label: 'Faturas', route: '/portal/invoices', icon: 'pi pi-receipt' },
     { label: 'Contrato', route: '/portal/leases', icon: 'pi pi-file-edit' },
+    { label: 'Assinaturas', route: '/portal/signatures', icon: 'pi pi-verified' },
     { label: 'Manutenção', route: '/portal/maintenance', icon: 'pi pi-wrench' },
   ];
 

@@ -112,6 +112,37 @@ describe('PortalHomeComponent', () => {
     httpTesting
       .expectOne((r) => r.url === '/api/v1/portal/invoices' && r.params.get('status') === 'PAID')
       .flush({ data: [], limit: 100, offset: 0 });
+    httpTesting
+      .expectOne(
+        (r) => r.url === '/api/v1/portal/signatures' && r.params.get('status') === 'PENDING',
+      )
+      .flush({
+        data: [
+          {
+            id: 'env-pending-1',
+            signature_mode: 'NATIVE_ADVANCED',
+            document_type: 'LEASE_CONTRACT',
+            lease_id: 'lease-1',
+            title: 'Contrato Apto 204',
+            status: 'PENDING',
+            original_sha256: 'a'.repeat(64),
+            tsa_status: 'NONE',
+            expires_at: '2026-12-23T15:00:00Z',
+            signed_pdf_ready: false,
+            consent_version: 'v1',
+            consent_text: 'Termo.',
+            my_signer_id: 's1',
+            my_role: 'TENANT',
+            my_status: 'PENDING',
+            my_phone_masked: '+55 ** *****-1234',
+            otp_channel: 'WHATSAPP',
+            created_at: '2026-12-08T10:00:00Z',
+          },
+        ],
+        total: 1,
+        limit: 20,
+        offset: 0,
+      });
     httpTesting.expectOne('/api/v1/portal/me').flush({
       account_id: 'acc-1',
       tenant_id: 'ten-1',
@@ -134,6 +165,7 @@ describe('PortalHomeComponent', () => {
     expect(text).toContain('1.381,50');
     expect(text).toContain('1.350,00');
     expect(text).toContain('Notificações por WhatsApp');
+    expect(text).toContain('Você tem 1 documento aguardando sua assinatura');
   });
 
   it('renders calm all-clear banner when there are no pending or overdue invoices', () => {
@@ -150,6 +182,11 @@ describe('PortalHomeComponent', () => {
     httpTesting
       .expectOne((r) => r.url === '/api/v1/portal/invoices' && r.params.get('status') === 'PAID')
       .flush({ data: [], limit: 100, offset: 0 });
+    httpTesting
+      .expectOne(
+        (r) => r.url === '/api/v1/portal/signatures' && r.params.get('status') === 'PENDING',
+      )
+      .flush({ data: [], total: 0, limit: 20, offset: 0 });
     httpTesting.expectOne('/api/v1/portal/me').flush({
       account_id: 'acc-1',
       tenant_id: 'ten-1',
@@ -165,5 +202,6 @@ describe('PortalHomeComponent', () => {
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Tudo em dia! Nenhuma fatura pendente.');
+    expect(text).not.toContain('aguardando sua assinatura');
   });
 });

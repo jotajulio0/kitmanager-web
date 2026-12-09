@@ -58,6 +58,22 @@ export const routes: Routes = [
         title: 'Portal do Inquilino · Contrato',
       },
       {
+        path: 'signatures',
+        loadComponent: () =>
+          import('./features/portal/signatures/portal-signatures-list.component').then(
+            (m) => m.PortalSignaturesListComponent,
+          ),
+        title: 'Portal do Inquilino · Assinaturas',
+      },
+      {
+        path: 'signatures/:id',
+        loadComponent: () =>
+          import('./features/portal/signatures/portal-signature-detail.component').then(
+            (m) => m.PortalSignatureDetailComponent,
+          ),
+        title: 'Portal do Inquilino · Assinatura de Documento',
+      },
+      {
         path: 'maintenance',
         loadComponent: () =>
           import('./features/portal/maintenance/portal-maintenance.component').then(

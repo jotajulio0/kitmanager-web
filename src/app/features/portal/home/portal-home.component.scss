@@ -57,6 +57,50 @@
   background: var(--km-status-success-bg);
 }
 
+.km-sig-cta-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.125rem 1.25rem;
+  border-radius: var(--km-radius-lg);
+  border: 1px solid var(--km-status-warning-border);
+  background: var(--km-status-warning-bg);
+}
+
+.km-sig-cta-card__body {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.km-sig-cta-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--km-bg-surface);
+  border: 1px solid var(--km-status-warning-border);
+  color: var(--km-status-warning-text);
+}
+
+.km-sig-cta-card__title {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--km-text-primary);
+}
+
+.km-sig-cta-card__desc {
+  margin: 0.2rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--km-text-secondary);
+}
+
 .km-hero-card__content {
   display: flex;
   flex-direction: column;
