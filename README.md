@@ -1,91 +1,80 @@
 # KitnetManager Web
 
-Frontend open-source em **Angular + PrimeNG** para o **KitnetManager** — SaaS multi-tenant de gestão de imóveis, unidades (casas, apartamentos, salas comerciais e kitnets), inquilinos, contratos, faturas com Pix/Boleto via Asaas, despesas e manutenção.
+Frontend open-source SPA em **Angular 22 + PrimeNG 21** para o **KitnetManager** — plataforma SaaS multi-tenant para gestão de kitnets, imóveis residenciais e pequenas propriedades no Brasil, integrada via contrato **OpenAPI 3.0** ao backend Go.
 
 ---
 
-## Arquitetura & Design System
+## Funcionalidades (Fases 1 a 5 Parte 2)
 
-- **Angular 22** (Standalone Components, Signals, `ChangeDetectionStrategy.OnPush`, SPA estática sem SSR, todas as rotas sob `features/*` com lazy loading).
-- **Zero Tailwind / PrimeFlex / Bootstrap:** Toda a estilização vem exclusivamente dos **PrimeNG Design Tokens** + **SCSS semântico e modular**.
-- **Fonte única de verdade de componentes (`src/app/core/theme/kitmanager.preset.ts`):**
-  - Estende `@primeng/themes/aura` via `definePreset` com a estética **Crisp White / Aura Noir Light** (`#f8fafc` canvas, superfícies `#ffffff`, bordas sutis `1px solid #e2e8f0`, botões primários charcoal `#18181b`, paginação ativa circular escura).
-  - Para ajustar globalmente raio de borda, padding, tipografia ou cores de `button`, `card`, `datatable`, `paginator`, `inputtext`, `select`, `datepicker`, `dialog`, `drawer`, `tabs`, `accordion`, `tag`, `toast` ou `menu`, edite **apenas** [`src/app/core/theme/kitmanager.preset.ts`](src/app/core/theme/kitmanager.preset.ts).
-- **Preparação para Modo Escuro (`Dark Mode`):**
-  - O `providePrimeNG` em [`src/app/app.config.ts`](src/app/app.config.ts) já está configurado com `darkModeSelector: '.km-dark'`.
-  - As variáveis CSS semânticas (`--km-*`) e os tokens de gráfico (`--km-chart-*`) estão em [`src/styles/_tokens.scss`](src/styles/_tokens.scss) com o bloco `.km-dark` pré-estruturado — basta ativar a classe `.km-dark` no `<html>` sem refatorar componentes.
-- **Segurança & Finanças:**
-  - `access_token` mantido **exclusivamente em memória** (nunca em `localStorage`/`sessionStorage`), com restauração silenciosa no boot via cookie `HttpOnly` e **Refresh Token Lock** single-flight contra revogação por Reuse Detection.
-  - Matemática financeira 100% em **centavos inteiros** (`parseBrlInputToCents` / `formatCentsToBrl`), eliminando erros de ponto flutuante.
-  - Baixa manual de faturas protegida por `Idempotency-Key` (`crypto.randomUUID()`) persistente entre retentativas.
-
-Consulte [`FRONTEND_ARCHITECTURE.md`](FRONTEND_ARCHITECTURE.md) para todas as diretrizes técnicas.
+- **Fase 1 — Core MVP:** Autenticação Staff (JWT em memória + cookie `HttpOnly` com Refresh Token Lock), RBAC (`ADMIN`/`MANAGER`/`VIEWER`), dashboard com gráficos e alertas, imóveis/unidades (ViaCEP + anexos), inquilinos com anonimização LGPD, contratos com minuta PDF, faturas em centavos inteiros (`int64`) com baixa idempotente e recibo PDF, despesas e chamados de manutenção.
+- **Fase 2 — Pagamentos Multi-tenant:** Configuração `ADMIN` de **Asaas API v3** e **Mercado Pago (OAuth 2.0 + PKCE)**, emissão de cobranças Pix (QR Code validado + Copia e Cola) e Boleto diretamente nas faturas.
+- **Fase 4 (Parte 1) — Portal do Inquilino Isolado (`/portal/*`):** Sessão estruturalmente separada (`TENANT_PORTAL`), troca obrigatória de senha temporária, resumo inicial, contrato PDF, faturas + 2ª via Pix/Boleto + recibos, preferências de WhatsApp e chamados com anexos.
+- **Fase 4 (Parte 2) — Notificações via WhatsApp:** Preferências de lembretes/alertas (`ADMIN`), cota mensal, envio de teste e histórico auditável (`/notifications`) com máscaras LGPD e suporte aos eventos de assinatura eletrônica.
+- **Fase 5 (Parte 1) — Inteligência Financeira & IRPF:** Reajuste anual IPCA/IGP-M/Fixo com guarda antideflação e **Termo Aditivo PDF**, índices BCB SGS, fluxo de caixa, rentabilidade/ROI, aging de inadimplência, demonstrativo financeiro e **IRPF / Carnê-Leão** (JSON, PDF e CSV).
+- **Fase 5 (Parte 2) — Assinatura Eletrônica Nativa Avançada:** Gestão pela equipe (`/signatures`, `/signatures/:id`), wizard para contratos/aditivos/vistorias com links públicos de exibição única, assinatura no Portal (`/portal/signatures`), link público não autenticado (`/sign/:token`) com **OTP exclusivo via WhatsApp** e verificador público (`/verify`, `/verify/:hash`) com cálculo **SHA-256 local no navegador** (zero upload de PDF).
 
 ---
 
-## Sincronização do Contrato OpenAPI
+## Stack Tecnológica
 
-O frontend deriva todos os tipos de endpoints, DTOs e enums diretamente do contrato OpenAPI 3.0 do backend:
+| Camada | Tecnologia (verificada em [`package.json`](./package.json)) |
+| :--- | :--- |
+| **Framework & Reatividade** | Angular `^22.3.0` (Standalone, `OnPush`, Signals, SPA estática sem SSR) · RxJS `~7.8.0` |
+| **Linguagem & Tipagem** | TypeScript `~6.0.2` (`strict` + `strictTemplates`) |
+| **UI & Design System** | PrimeNG `21.1.10` · `@primeng/themes` `21.0.4` (Aura preset) · `primeicons` `7.0.0` · `chart.js` `^4.6.2` · SCSS modular semântico (zero Tailwind/Bootstrap) |
+| **Contrato OpenAPI** | `openapi-typescript` `^7.13.0` (`scripts/sync-openapi.mjs` → `openapi/openapi.yaml` → `src/app/core/api/schema.d.ts`) |
+| **Testes & Formatação** | Vitest `^5.0.0` + `jsdom` `^31.0.0` (`@angular/build:unit-test`) · Prettier `^3.8.1` |
+
+---
+
+## Quickstart Local
+
+Pré-requisitos: **Node.js 22+**, **npm 10+** e o backend Go do KitnetManager em execução em `http://localhost:8080`.
 
 ```bash
-# Copia o openapi.yaml do backend irmão (ou usa ./openapi/openapi.yaml) e regenera os tipos
+# 1. Instale as dependências
+npm install
+
+# 2. (Opcional) Sincronize o OpenAPI do backend irmão e gere os tipos TypeScript
 npm run api:sync
 
-# Apontando explicitamente para outro caminho de especificação
-OPENAPI_SOURCE=/caminho/para/openapi.yaml npm run api:sync
-
-# Regenera apenas src/app/core/api/schema.d.ts a partir do ./openapi/openapi.yaml local
-npm run api:types
+# 3. Inicie o servidor de desenvolvimento (proxy.conf.json encaminha /api e /healthz para :8080)
+npm start
 ```
 
----
+Acesse `http://localhost:4200` (Staff), `http://localhost:4200/portal/login` (Portal do Inquilino) ou `http://localhost:4200/verify` (Verificador Público).
 
-## Como Rodar Localmente com o Backend Go
-
-### Pré-requisitos
-- **Node.js 22+** e **npm 10+**
-- Backend Go do KitnetManager executando em `http://localhost:8080`
-
-### Passo a passo
-1. Instale as dependências:
-   ```bash
-   npm install
-   ```
-2. Inicie o servidor de desenvolvimento (o arquivo [`proxy.conf.json`](proxy.conf.json) encaminha automaticamente `/api/*` e `/healthz` para `http://localhost:8080` em `same-origin`, permitindo cookies `HttpOnly` em `http://localhost:4200`):
-   ```bash
-   npm start
-   ```
-3. Acesse `http://localhost:4200`.
+> Para deploy estático em produção (VPS Linux + Caddy) e troubleshooting completo, consulte [`docs/SETUP_AND_WORKFLOW.md`](./docs/SETUP_AND_WORKFLOW.md) e [`deploy/Caddyfile.example`](./deploy/Caddyfile.example).
 
 ---
 
-## Scripts Disponíveis
+## Scripts Essenciais
 
-| Script | Descrição |
-| --- | --- |
-| `npm start` | Inicia o dev server em `http://localhost:4200` com `proxy.conf.json` |
-| `npm run build` | Gera o bundle estático de produção em `dist/kitmanager-web/browser` |
-| `npm test -- --watch=false` | Executa a suíte completa de testes unitários com Vitest |
+| Comando | Descrição |
+| :--- | :--- |
+| `npm start` | Inicia o dev server em `http://localhost:4200` com [`proxy.conf.json`](./proxy.conf.json) |
 | `npm run api:sync` | Sincroniza `./openapi/openapi.yaml` e regenera `./src/app/core/api/schema.d.ts` |
-| `npm run api:types` | Regenera `./src/app/core/api/schema.d.ts` a partir do spec local |
+| `npm run api:types` | Regenera `./src/app/core/api/schema.d.ts` a partir do `./openapi/openapi.yaml` local |
+| `npx tsc --noEmit -p tsconfig.app.json && npx tsc --noEmit -p tsconfig.spec.json` | Checagem estrita de tipos TypeScript (aplicação + testes) |
+| `npm test -- --watch=false` | Executa toda a suíte de testes unitários com Vitest |
+| `npm run build` | Gera o bundle estático de produção em `dist/kitmanager-web/browser/` |
 
 ---
 
-## Deploy Estático em Produção (VPS Linux + Caddy)
+## Mapa da Documentação
 
-O build gera apenas arquivos estáticos — **zero consumo de RAM com Node.js em produção**:
-
-1. Gere o build de produção:
-   ```bash
-   npm run build -- --configuration=production
-   ```
-2. Copie o conteúdo de `dist/kitmanager-web/browser/` para `/var/www/kitmanager-web/` na VPS.
-3. Use o modelo [`deploy/Caddyfile.example`](deploy/Caddyfile.example) em `/etc/caddy/Caddyfile`:
-   - Serve os assets estáticos com `encode zstd gzip`, cache imutável para chunks com hash e fallback SPA `try_files {path} /index.html`.
-   - Faz reverse-proxy de `/api/*` e `/healthz` para `127.0.0.1:8080` no mesmo domínio com HTTPS automático, mantendo cookies `HttpOnly; Secure; SameSite=Strict` íntegros.
+| Documento | Idioma | Conteúdo |
+| :--- | :---: | :--- |
+| [`docs/PROJECT.md`](./docs/PROJECT.md) | `pt-BR` | Escopo do produto, perfis de acesso (Staff RBAC, Portal e Público) e telas de todas as fases |
+| [`docs/SETUP_AND_WORKFLOW.md`](./docs/SETUP_AND_WORKFLOW.md) | `pt-BR` | Setup local, proxy `same-origin`, sincronização OpenAPI, testes locais e troubleshooting |
+| [`ARCHITECTURE.md`](./ARCHITECTURE.md) | `en` | Arquitetura Angular, árvore de rotas, isolamento de sessão/interceptors, estado e módulos |
+| [`AGENTS.md`](./AGENTS.md) | `en` | Manual operacional para agentes de IA, 10 invariantes obrigatórios, workflow e *Known Gotchas* |
+| [`docs/SECURITY_CHECKLIST.md`](./docs/SECURITY_CHECKLIST.md) | `en` | Checklist executável de segurança, isolamento auth, XSS/Blob, anti-loop, rate limit e LGPD |
+| [`docs/TESTING_GUIDE.md`](./docs/TESTING_GUIDE.md) | `en` | Comandos obrigatórios de verificação, camadas de teste e matriz de cobertura por módulo |
+| [`FRONTEND_ARCHITECTURE.md`](./FRONTEND_ARCHITECTURE.md) | `en` | Regras de design system PrimeNG (`kitmanager.preset.ts`) e tokens SCSS semânticos |
 
 ---
 
 ## Licença
 
-Distribuído sob a licença MIT. Veja [`LICENSE`](LICENSE).
+Distribuído sob a licença MIT. Veja [`LICENSE`](./LICENSE).
