@@ -1,0 +1,302 @@
+<km-public-signature-layout subtitle="Assinatura Eletrônica de Documento">
+  @if (loading()) {
+    <section class="km-card km-pub-stack">
+      <p-skeleton width="55%" height="2rem" />
+      <p-skeleton width="100%" height="6rem" />
+      <p-skeleton width="100%" height="12rem" />
+    </section>
+  } @else if (loadError(); as err) {
+    <section class="km-card km-pub-error-state" role="alert">
+      <span class="km-pub-error-state__icon" aria-hidden="true">
+        <i [class]="err.status === 429 ? 'pi pi-clock' : 'pi pi-exclamation-triangle'"></i>
+      </span>
+      <h1>{{ err.title }}</h1>
+      <p>{{ err.detail }}</p>
+      @if (err.canRetry) {
+        <p-button
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          icon="pi pi-refresh"
+          label="Tentar novamente"
+          (onClick)="retryLoad()"
+        />
+      }
+    </section>
+  } @else if (envelope(); as env) {
+    <!-- Envelope Header -->
+    <section class="km-card km-pub-stack">
+      <div class="km-pub-badges">
+        <km-status-pill [label]="signatureDocumentTypeLabel(env.document_type)" tone="info" />
+        <km-status-pill
+          [label]="signatureEnvelopeStatusBadge(env.status).label"
+          [tone]="signatureEnvelopeStatusBadge(env.status).tone"
+        />
+      </div>
+
+      <div>
+        <span class="km-pub-org">{{ env.organization_name }}</span>
+        <h1 class="km-page-title km-pub-title">{{ env.title }}</h1>
+        <p class="km-page-subtitle km-numeric">
+          @if (env.status === 'COMPLETED' && env.completed_at) {
+            Concluído e selado em {{ env.completed_at | date: 'dd/MM/yyyy HH:mm' }}
+          } @else {
+            Validade até {{ env.expires_at | date: 'dd/MM/yyyy HH:mm' }}
+          }
+        </p>
+      </div>
+    </section>
+
+    <!-- Signer Identity Card (LGPD Masked Data) -->
+    <section class="km-card km-pub-stack" aria-label="Identificação do signatário">
+      <div class="km-pub-section-head">
+        <h2 class="km-section-title">Seus Dados como Signatário</h2>
+        <km-status-pill
+          [label]="signatureSignerStatusBadge(env.signer_status).label"
+          [tone]="signatureSignerStatusBadge(env.signer_status).tone"
+        />
+      </div>
+
+      <div class="km-pub-identity-grid">
+        <div class="km-pub-kv">
+          <span>Nome</span>
+          <strong>{{ env.signer_name }}</strong>
+        </div>
+        <div class="km-pub-kv">
+          <span>Papel</span>
+          <div>
+            <km-status-pill [label]="signatureSignerRoleLabel(env.signer_role)" tone="neutral" />
+          </div>
+        </div>
+        <div class="km-pub-kv">
+          <span>CPF cadastrado</span>
+          <strong class="km-numeric">{{ env.signer_cpf_masked }}</strong>
+        </div>
+        <div class="km-pub-kv">
+          <span>WhatsApp para verificação</span>
+          <strong class="km-numeric">{{ env.signer_phone_masked }}</strong>
+        </div>
+      </div>
+
+      @if (env.other_signers.length > 0) {
+        <div class="km-pub-others">
+          <h3 class="km-pub-subhead">Progresso dos Demais Participantes</h3>
+          <ul class="km-pub-others__list">
+            @for (other of env.other_signers; track other.role + '-' + other.masked_name) {
+              <li class="km-pub-others__item">
+                <div class="km-pub-others__who">
+                  <km-status-pill [label]="signatureSignerRoleLabel(other.role)" tone="neutral" />
+                  <strong>{{ other.masked_name }}</strong>
+                </div>
+                <div class="km-pub-others__status">
+                  <km-status-pill
+                    [label]="signatureSignerStatusBadge(other.status).label"
+                    [tone]="signatureSignerStatusBadge(other.status).tone"
+                  />
+                  @if (other.signed_at) {
+                    <span class="km-numeric">
+                      {{ other.signed_at | date: 'dd/MM/yyyy HH:mm' }}
+                    </span>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+
+    <!-- Document Reading Card -->
+    <section class="km-card km-pub-stack" aria-label="Leitura do documento">
+      <div class="km-pub-section-head">
+        <div>
+          <h2 class="km-section-title">Leitura do Documento</h2>
+          <p class="km-page-subtitle">
+            Confira o conteúdo completo do PDF e seu código criptográfico SHA-256 antes de assinar.
+          </p>
+        </div>
+
+        <div class="km-pub-actions">
+          @if (previewOpen()) {
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-eye-slash"
+              label="Fechar Visualização"
+              (onClick)="closePreview()"
+            />
+          } @else {
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              icon="pi pi-eye"
+              label="Visualizar PDF do Documento"
+              [loading]="previewLoading()"
+              (onClick)="loadPdfPreview()"
+            />
+          }
+          <p-button
+            type="button"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            icon="pi pi-download"
+            label="Baixar PDF"
+            [loading]="downloading()"
+            (onClick)="downloadPdf()"
+          />
+        </div>
+      </div>
+
+      <div class="km-pub-hash-box">
+        <div class="km-pub-hash-box__head">
+          <span>SHA-256 do Documento Original</span>
+          <p-button
+            type="button"
+            severity="secondary"
+            [text]="true"
+            size="small"
+            [icon]="copiedKey() === 'orig' ? 'pi pi-check' : 'pi pi-copy'"
+            [label]="copiedKey() === 'orig' ? 'Copiado!' : 'Copiar'"
+            (onClick)="copyText('orig', env.original_sha256)"
+          />
+        </div>
+        <code>{{ env.original_sha256 }}</code>
+      </div>
+
+      @if (downloadError(); as dErr) {
+        <div class="km-pub-alert km-pub-alert--danger" role="alert">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <div>
+            <strong>{{ dErr.title }}</strong>
+            <p>{{ dErr.detail }}</p>
+          </div>
+        </div>
+      }
+
+      @if (previewOpen()) {
+        @if (previewLoading()) {
+          <p-skeleton width="100%" height="26rem" />
+        } @else if (previewError(); as pErr) {
+          <div class="km-pub-alert km-pub-alert--danger" role="alert">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            <div>
+              <strong>{{ pErr.title }}</strong>
+              <p>{{ pErr.detail }}</p>
+            </div>
+          </div>
+        } @else if (previewSafeUrl(); as safeUrl) {
+          <iframe
+            class="km-pub-pdf-frame"
+            [src]="safeUrl"
+            title="Visualização do documento PDF"
+          ></iframe>
+        }
+      }
+    </section>
+
+    <!-- State-Driven Signing Panel -->
+    @if (canSignNow()) {
+      <section class="km-card km-pub-stack" aria-label="Formulário de assinatura eletrônica">
+        <div>
+          <h2 class="km-section-title">Assinar Documento via WhatsApp</h2>
+          <p class="km-page-subtitle">
+            Valide sua identidade com o código enviado para o seu WhatsApp e confirme seu CPF.
+          </p>
+        </div>
+
+        <km-signature-signing-form
+          [consentText]="env.consent_text"
+          [maskedPhone]="env.signer_phone_masked"
+          [maskedCpf]="env.signer_cpf_masked"
+          [requestOtpFn]="requestOtpFn()"
+          [signFn]="signDocumentFn()"
+          (signed)="onSigned($event)"
+        />
+      </section>
+    } @else if (otpNotReadyPending()) {
+      <section class="km-card km-pub-alert km-pub-alert--warning" role="alert">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div>
+          <strong>Envio de código via WhatsApp indisponível</strong>
+          <p>
+            No momento não foi possível habilitar o envio de código de verificação para este
+            envelope. Entre em contato com o locador ({{ env.organization_name }}).
+          </p>
+        </div>
+      </section>
+    } @else if (signedWaitingCompletion()) {
+      <section class="km-card km-pub-alert km-pub-alert--success" role="status">
+        <i class="pi pi-check-circle" aria-hidden="true"></i>
+        <div>
+          <strong>Assinatura registrada com sucesso!</strong>
+          <p>
+            @if (env.signer_signed_at) {
+              Registrada em
+              <span class="km-numeric">{{ env.signer_signed_at | date: 'dd/MM/yyyy HH:mm' }}</span>.
+            }
+            Assim que todas as partes assinarem, o PDF final selado ficará disponível para download
+            neste link até
+            <span class="km-numeric">{{ env.expires_at | date: 'dd/MM/yyyy HH:mm' }}</span> e também
+            no Portal do Inquilino.
+          </p>
+        </div>
+      </section>
+    } @else if (completedAndReady()) {
+      <section class="km-card km-pub-completed" role="status">
+        <div class="km-pub-alert km-pub-alert--success">
+          <i class="pi pi-verified" aria-hidden="true"></i>
+          <div>
+            <strong>Documento Assinado e Criptograficamente Selado</strong>
+            <p>
+              Todas as partes concluíram a assinatura. Baixe abaixo o PDF final com o manifesto de
+              evidências ou verifique sua autenticidade publicamente.
+            </p>
+          </div>
+        </div>
+
+        @if (env.final_sha256) {
+          <div class="km-pub-hash-box">
+            <div class="km-pub-hash-box__head">
+              <span>SHA-256 Final (PDF Selado)</span>
+              <p-button
+                type="button"
+                severity="secondary"
+                [text]="true"
+                size="small"
+                [icon]="copiedKey() === 'final' ? 'pi pi-check' : 'pi pi-copy'"
+                [label]="copiedKey() === 'final' ? 'Copiado!' : 'Copiar'"
+                (onClick)="copyText('final', env.final_sha256)"
+              />
+            </div>
+            <code>{{ env.final_sha256 }}</code>
+          </div>
+        }
+
+        <div class="km-pub-actions">
+          <p-button
+            type="button"
+            icon="pi pi-file-pdf"
+            label="Baixar PDF Assinado e Selado"
+            [loading]="downloading()"
+            (onClick)="downloadPdf()"
+          />
+          @if (env.final_sha256) {
+            <p-button
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              icon="pi pi-shield"
+              label="Verificar Autenticidade"
+              [routerLink]="['/verify', env.final_sha256]"
+            />
+          }
+        </div>
+      </section>
+    }
+  }
+</km-public-signature-layout>

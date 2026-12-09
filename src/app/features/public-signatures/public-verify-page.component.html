@@ -1,0 +1,288 @@
+<km-public-signature-layout subtitle="Verificador Público de Autenticidade">
+  <section class="km-card km-ver-intro">
+    <h1 class="km-page-title">Verificar Autenticidade de Documento</h1>
+    <p class="km-page-subtitle">
+      Confirme se um contrato, termo aditivo ou laudo de vistoria assinado eletronicamente no
+      KitnetManager é autêntico e não sofreu nenhuma alteração.
+    </p>
+
+    <!-- Mode A: Manual SHA-256 Hash Input -->
+    <form class="km-ver-form" novalidate (submit)="submitManualHash($event)">
+      <label class="km-ver-label" for="km-verify-hash-input">
+        Hash criptográfico SHA-256 (64 caracteres hexadecimais)
+      </label>
+      <div class="km-ver-input-row">
+        <input
+          pInputText
+          id="km-verify-hash-input"
+          name="hash"
+          type="text"
+          class="km-ver-hash-input km-numeric"
+          maxlength="64"
+          autocomplete="off"
+          placeholder="Ex.: b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"
+          [ngModel]="hashInput()"
+          (ngModelChange)="onHashInputChange($event)"
+        />
+        <p-button
+          type="submit"
+          icon="pi pi-shield"
+          label="Verificar Hash"
+          [loading]="loading()"
+          [disabled]="loading() || hashingFile() || !hashInput().trim()"
+        />
+      </div>
+      @if (hashInputError(); as err) {
+        <small class="km-ver-field-error" role="alert">{{ err }}</small>
+      }
+    </form>
+
+    <!-- Mode B: Local PDF Dropzone (Web Crypto SHA-256 — Zero Upload) -->
+    <div class="km-ver-dropzone-wrap">
+      <span class="km-ver-label">Ou selecione o arquivo PDF para conferir localmente</span>
+      <label
+        class="km-ver-dropzone"
+        [class.km-ver-dropzone--active]="dragActive()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onFileDrop($event)"
+      >
+        <input
+          type="file"
+          class="km-ver-sr-only"
+          accept=".pdf,application/pdf"
+          [disabled]="hashingFile() || loading()"
+          (change)="onFileSelected($event)"
+        />
+        <i class="pi pi-file-pdf km-ver-dropzone__icon" aria-hidden="true"></i>
+        <strong>
+          @if (hashingFile()) {
+            Calculando hash SHA-256 localmente...
+          } @else if (selectedFileName(); as fname) {
+            Arquivo selecionado: {{ fname }}
+          } @else {
+            Arraste seu arquivo PDF aqui ou clique para selecionar
+          }
+        </strong>
+        <span class="km-ver-dropzone__hint">Arquivos .pdf até 15 MiB</span>
+      </label>
+
+      <p class="km-ver-privacy-note">
+        <i class="pi pi-lock" aria-hidden="true"></i>
+        <span>
+          O cálculo do hash SHA-256 é feito localmente no seu navegador; o conteúdo do seu PDF não é
+          enviado ao servidor.
+        </span>
+      </p>
+
+      @if (fileError(); as fErr) {
+        <small class="km-ver-field-error" role="alert">{{ fErr }}</small>
+      }
+    </div>
+  </section>
+
+  <!-- Verification Loading -->
+  @if (loading()) {
+    <section class="km-card km-ver-stack">
+      <p-skeleton width="50%" height="2rem" />
+      <p-skeleton width="100%" height="6rem" />
+      <p-skeleton width="100%" height="8rem" />
+    </section>
+  } @else if (verifyError(); as err) {
+    <section
+      class="km-card km-ver-alert"
+      [class.km-ver-alert--danger]="err.kind === 'not_found' || err.kind === 'generic'"
+      [class.km-ver-alert--warning]="err.kind === 'bad_request' || err.kind === 'rate_limited'"
+      role="alert"
+    >
+      <i
+        [class]="err.kind === 'rate_limited' ? 'pi pi-clock' : 'pi pi-times-circle'"
+        aria-hidden="true"
+      ></i>
+      <div>
+        <strong>{{ err.title }}</strong>
+        <p>{{ err.detail }}</p>
+      </div>
+    </section>
+  } @else if (result(); as res) {
+    <!-- Result Banner -->
+    @if (res.valid) {
+      <section class="km-card km-ver-alert km-ver-alert--success" role="status">
+        <i class="pi pi-verified" aria-hidden="true"></i>
+        <div>
+          <strong>Documento Autêntico e Criptograficamente Selado</strong>
+          <p>
+            O hash SHA-256 confere integralmente com o registro oficial deste documento no
+            KitnetManager.
+            @if (matchedHashTarget() === 'final') {
+              <strong>Correspondência exata com o PDF Final Selado (com Manifesto).</strong>
+            } @else if (matchedHashTarget() === 'original') {
+              <strong>Correspondência exata com o PDF Original pré-selagem.</strong>
+            }
+          </p>
+        </div>
+      </section>
+    } @else {
+      <section class="km-card km-ver-alert km-ver-alert--warning" role="status">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div>
+          <strong>Documento registrado, mas ainda não concluído/selado</strong>
+          <p>
+            O hash informado pertence a um envelope registrado na plataforma, porém seu status atual
+            é <strong>{{ signatureEnvelopeStatusBadge(res.status).label }}</strong> e ainda não
+            possui selagem final válida.
+          </p>
+        </div>
+      </section>
+    }
+
+    <!-- Document Metadata & Hashes -->
+    <section class="km-card km-ver-stack">
+      <div class="km-ver-badges">
+        <km-status-pill [label]="signatureDocumentTypeLabel(res.document_type)" tone="info" />
+        <km-status-pill
+          [label]="signatureEnvelopeStatusBadge(res.status).label"
+          [tone]="signatureEnvelopeStatusBadge(res.status).tone"
+        />
+      </div>
+
+      <div class="km-ver-meta-grid">
+        <div class="km-ver-kv">
+          <span>Título do Documento</span>
+          <strong>{{ res.title }}</strong>
+        </div>
+        <div class="km-ver-kv">
+          <span>Organização Emissora</span>
+          <strong>{{ res.organization_name }}</strong>
+        </div>
+        @if (res.completed_at) {
+          <div class="km-ver-kv">
+            <span>Concluído em (BRT)</span>
+            <strong class="km-numeric">
+              {{ res.completed_at | date: 'dd/MM/yyyy HH:mm:ss' : 'America/Sao_Paulo' }}
+            </strong>
+          </div>
+        }
+      </div>
+
+      <div class="km-ver-hashes-grid">
+        <div
+          class="km-ver-hash-card"
+          [class.km-ver-hash-card--matched]="matchedHashTarget() === 'original'"
+        >
+          <div class="km-ver-hash-card__head">
+            <span>SHA-256 Original</span>
+            @if (matchedHashTarget() === 'original') {
+              <km-status-pill label="Hash conferido" tone="success" icon="pi pi-check" />
+            }
+          </div>
+          <code>{{ res.original_sha256 }}</code>
+        </div>
+
+        @if (res.final_sha256) {
+          <div
+            class="km-ver-hash-card"
+            [class.km-ver-hash-card--matched]="matchedHashTarget() === 'final'"
+          >
+            <div class="km-ver-hash-card__head">
+              <span>SHA-256 Final (Selado)</span>
+              @if (matchedHashTarget() === 'final') {
+                <km-status-pill label="Hash conferido" tone="success" icon="pi pi-check" />
+              }
+            </div>
+            <code>{{ res.final_sha256 }}</code>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- RFC 3161 Timestamp Card -->
+    <section class="km-card km-ver-stack" aria-label="Carimbo de tempo RFC 3161">
+      <div class="km-ver-section-head">
+        <h2 class="km-section-title">Carimbo de Tempo (RFC 3161)</h2>
+        <km-status-pill
+          [label]="signatureTsaStatusBadge(res.tsa_status).label"
+          [tone]="signatureTsaStatusBadge(res.tsa_status).tone"
+          [icon]="res.tsa_status === 'STAMPED' ? 'pi pi-verified' : null"
+        />
+      </div>
+
+      <div class="km-ver-meta-grid">
+        @if (res.tsa_authority_url) {
+          <div class="km-ver-kv">
+            <span>Autoridade Carimbadora (TSA)</span>
+            <code class="km-ver-code-inline">{{ res.tsa_authority_url }}</code>
+          </div>
+        }
+        @if (res.tsa_stamped_at) {
+          <div class="km-ver-kv">
+            <span>Data/Hora do Carimbo (BRT)</span>
+            <strong class="km-numeric">
+              {{ res.tsa_stamped_at | date: 'dd/MM/yyyy HH:mm:ss' : 'America/Sao_Paulo' }}
+            </strong>
+          </div>
+          <div class="km-ver-kv">
+            <span>Data/Hora do Carimbo (UTC)</span>
+            <strong class="km-numeric">
+              {{ res.tsa_stamped_at | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC
+            </strong>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- LGPD-Masked Signers Table -->
+    <section class="km-card km-ver-table-card" aria-label="Signatários verificados">
+      <div class="km-ver-table-head">
+        <h2 class="km-section-title">Signatários (Dados Mascarados — LGPD)</h2>
+      </div>
+
+      <p-table [value]="res.signers" [rowHover]="true">
+        <ng-template #header>
+          <tr>
+            <th>Papel</th>
+            <th>Nome</th>
+            <th>CPF</th>
+            <th>Status</th>
+            <th>Assinado em (BRT)</th>
+            <th>Origem / Canal OTP</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-signer>
+          <tr>
+            <td>
+              <km-status-pill [label]="signatureSignerRoleLabel(signer.role)" tone="neutral" />
+            </td>
+            <td>
+              <strong>{{ signer.masked_name }}</strong>
+            </td>
+            <td class="km-numeric">{{ signer.masked_cpf }}</td>
+            <td>
+              <km-status-pill
+                [label]="signatureSignerStatusBadge(signer.status).label"
+                [tone]="signatureSignerStatusBadge(signer.status).tone"
+              />
+            </td>
+            <td class="km-numeric">
+              @if (signer.signed_at) {
+                {{ signer.signed_at | date: 'dd/MM/yyyy HH:mm:ss' : 'America/Sao_Paulo' }}
+              } @else {
+                —
+              }
+            </td>
+            <td>
+              @if (signer.signed_via) {
+                <span>{{ signatureSignedViaLabel(signer.signed_via) }}</span>
+                @if (signer.otp_channel === 'WHATSAPP') {
+                  <span> · WhatsApp</span>
+                }
+              } @else {
+                —
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </section>
+  }
+</km-public-signature-layout>

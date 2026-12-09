@@ -7,6 +7,31 @@ import { portalGuestGuard } from './core/portal-auth/portal-guest.guard';
 import { portalPasswordChangedGuard } from './core/portal-auth/portal-password-changed.guard';
 
 export const routes: Routes = [
+  // Unauthenticated Public Electronic Signature routes (strictly outside Staff & Portal guards)
+  {
+    path: 'sign/:token',
+    loadComponent: () =>
+      import('./features/public-signatures/public-sign-page.component').then(
+        (m) => m.PublicSignPageComponent,
+      ),
+    title: 'Assinatura Eletrônica',
+  },
+  {
+    path: 'verify',
+    loadComponent: () =>
+      import('./features/public-signatures/public-verify-page.component').then(
+        (m) => m.PublicVerifyPageComponent,
+      ),
+    title: 'Verificar Autenticidade',
+  },
+  {
+    path: 'verify/:hash',
+    loadComponent: () =>
+      import('./features/public-signatures/public-verify-page.component').then(
+        (m) => m.PublicVerifyPageComponent,
+      ),
+    title: 'Verificar Autenticidade',
+  },
   // Isolated Tenant Portal routes (strictly separated from staff auth)
   {
     path: 'portal/login',

@@ -1,0 +1,129 @@
+.km-pub-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--km-bg-canvas);
+  color: var(--km-text-primary);
+}
+
+.km-pub-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--km-border-subtle);
+  background-color: var(--km-bg-surface);
+}
+
+.km-pub-header__inner {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.km-pub-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.km-pub-brand__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--km-radius-md);
+  background-color: var(--km-accent-bg);
+  color: var(--km-accent-text);
+  font-size: 1rem;
+}
+
+.km-pub-brand__copy {
+  display: flex;
+  flex-direction: column;
+
+  strong {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--km-text-primary);
+  }
+
+  span {
+    font-size: 0.75rem;
+    color: var(--km-text-muted);
+  }
+}
+
+.km-pub-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.km-pub-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--km-border-subtle);
+  border-radius: var(--km-radius-md);
+  background-color: var(--km-bg-subtle);
+  color: var(--km-text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--km-border-strong);
+  }
+}
+
+.km-pub-main {
+  flex: 1;
+  padding: 1.5rem 1.25rem 2.5rem;
+}
+
+.km-pub-container {
+  max-width: 60rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.km-pub-footer {
+  border-top: 1px solid var(--km-border-subtle);
+  background-color: var(--km-bg-surface);
+}
+
+.km-pub-footer__inner {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--km-text-muted);
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+}
+
+.km-pub-footer__legal {
+  color: var(--km-text-secondary);
+}
+
+@media (max-width: 639px) {
+  .km-pub-main {
+    padding: 1rem 0.875rem 2rem;
+  }
+}

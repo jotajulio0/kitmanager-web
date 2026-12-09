@@ -32,6 +32,19 @@ function isPortalPathname(): boolean {
   return path === '/portal' || path.startsWith('/portal/');
 }
 
+function isPublicSignaturePathname(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  const path = window.location.pathname;
+  return (
+    path === '/sign' ||
+    path.startsWith('/sign/') ||
+    path === '/verify' ||
+    path.startsWith('/verify/')
+  );
+}
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
@@ -43,6 +56,9 @@ export const appConfig: ApplicationConfig = {
     ConfirmationService,
     provideAppInitializer(() => {
       inject(ThemeStore).initialize();
+      if (isPublicSignaturePathname()) {
+        return;
+      }
       if (isPortalPathname()) {
         return inject(PortalAuthStore).refreshSession();
       }
