@@ -372,7 +372,7 @@ function loadMercadoPagoSdk(): Promise<MercadoPagoConstructor> {
               } @else {
                 Período de teste gratuito de 14 dias · restam
                 <strong>{{ sub.trial_days_remaining }}</strong>
-                {{ sub.trial_days_remaining === 1 ? 'dia' : 'dias' }} (1 imóvel liberado).
+                {{ sub.trial_days_remaining === 1 ? 'dia' : 'dias' }} (1 imóvel, contratos e faturas liberados).
               }
             </p>
           </div>

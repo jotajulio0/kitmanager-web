@@ -165,7 +165,7 @@ export class KmPaywallGateComponent {
   readonly feature = input.required<PaidFeatureKey>();
   readonly title = input<string>('Recurso disponível nos planos pagos');
   readonly description = input<string>(
-    'No período de teste gratuito de 14 dias você pode cadastrar 1 imóvel. Assine um plano para liberar gestão de contratos, cobranças, notificações no WhatsApp e equipe.',
+    'No período de teste gratuito de 14 dias você pode cadastrar 1 imóvel com contratos e cobranças. Assine um plano para liberar WhatsApp, equipe, assinaturas eletrônicas e mais unidades.',
   );
   readonly forceLocked = input<boolean>(false);
   readonly compact = input<boolean>(false);
