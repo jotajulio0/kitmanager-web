@@ -1,0 +1,63 @@
+# KitManager Web — Vertra Cloud Caddyfile (Starter 2 / 256 MB RAM)
+#
+# Vertra Cloud terminates HTTPS at its edge router and forwards HTTP traffic to
+# the container on the dynamic $PORT environment variable.
+#
+# This Caddy instance serves the static Angular SPA bundle and reverse-proxies
+# /api/* and /healthz to the KitManager Go API ($API_UPSTREAM_URL) on the exact
+# same public origin so HttpOnly; Secure; SameSite=Strict refresh cookies work
+# seamlessly without cross-origin cookie weakening.
+
+{
+	auto_https off
+	admin off
+}
+
+:{$PORT:80} {
+	encode zstd gzip
+
+	# Reverse-proxy backend API on the exact same origin
+	handle /api/* {
+		reverse_proxy {$API_UPSTREAM_URL} {
+			header_up Host {upstream_hostport}
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-Host {host}
+		}
+	}
+
+	# Reverse-proxy backend health check for end-to-end verification
+	handle /healthz {
+		reverse_proxy {$API_UPSTREAM_URL} {
+			header_up Host {upstream_hostport}
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	# Static Angular SPA bundle
+	handle {
+		root * /srv/web
+
+		# Immutable long-lived cache for content-hashed JS/CSS/font/image assets
+		@hashed path_regexp hashed \.[0-9A-Za-z_-]{8,}\.(js|css|woff2?|svg|png|webp|ico)$
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+		# Never cache index.html so new releases activate immediately
+		@index path / /index.html
+		header @index Cache-Control "no-cache"
+
+		# Security headers for the SPA origin
+		header {
+			X-Content-Type-Options "nosniff"
+			X-Frame-Options "DENY"
+			Referrer-Policy "strict-origin-when-cross-origin"
+			Permissions-Policy "geolocation=(), microphone=(), camera=()"
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.mercadopago.com https://http2.mlstatic.com https://*.mercadopago.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://*.r2.cloudflarestorage.com https://*.mlstatic.com; connect-src 'self' https://api.mercadopago.com https://*.mercadopago.com https://*.mercadolibre.com https://viacep.com.br https://*.r2.cloudflarestorage.com; frame-src 'self' blob: https://*.mercadopago.com https://*.mercadolibre.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+			-Server
+		}
+
+		try_files {path} /index.html
+		file_server
+	}
+}
