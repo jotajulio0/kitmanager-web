@@ -5,9 +5,15 @@ import { TabsModule } from 'primeng/tabs';
 import { filter, map, startWith } from 'rxjs';
 import { KmPageHeaderComponent } from '../../shared/components/page-header/km-page-header.component';
 
-type SettingsTabValue = 'team' | 'payments' | 'notifications';
+type SettingsTabValue = 'plan' | 'company' | 'team' | 'payments' | 'notifications';
 
 function resolveSettingsTab(url: string): SettingsTabValue {
+  if (url.includes('/settings/plan')) {
+    return 'plan';
+  }
+  if (url.includes('/settings/company')) {
+    return 'company';
+  }
   if (url.includes('/settings/notifications')) {
     return 'notifications';
   }
@@ -44,6 +50,18 @@ function resolveSettingsTab(url: string): SettingsTabValue {
         styleClass="km-settings-tabs"
       >
         <p-tablist>
+          <p-tab value="plan">
+            <span class="km-tab-label">
+              <i class="pi pi-sparkles" aria-hidden="true"></i>
+              Plano e Assinatura
+            </span>
+          </p-tab>
+          <p-tab value="company">
+            <span class="km-tab-label">
+              <i class="pi pi-building" aria-hidden="true"></i>
+              Empresa e Marca
+            </span>
+          </p-tab>
           <p-tab value="team">
             <span class="km-tab-label">
               <i class="pi pi-users" aria-hidden="true"></i>
@@ -84,7 +102,13 @@ export class SettingsShellComponent {
   );
 
   protected onTabChange(nextValue: string | number | undefined): void {
-    if (nextValue === 'team' || nextValue === 'payments' || nextValue === 'notifications') {
+    if (
+      nextValue === 'plan' ||
+      nextValue === 'company' ||
+      nextValue === 'team' ||
+      nextValue === 'payments' ||
+      nextValue === 'notifications'
+    ) {
       void this.router.navigate(['/settings', nextValue]);
     }
   }

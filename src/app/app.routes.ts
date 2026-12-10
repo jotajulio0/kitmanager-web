@@ -304,7 +304,25 @@ export const routes: Routes = [
           {
             path: '',
             pathMatch: 'full',
-            redirectTo: 'team',
+            redirectTo: 'plan',
+          },
+          {
+            path: 'plan',
+            loadComponent: () =>
+              import('./features/settings/plan-settings.component').then(
+                (m) => m.PlanSettingsComponent,
+              ),
+            title: 'Plano e Assinatura',
+            data: { sectionTitle: 'Configurações · Plano e Assinatura' },
+          },
+          {
+            path: 'company',
+            loadComponent: () =>
+              import('./features/settings/company-settings.component').then(
+                (m) => m.CompanySettingsComponent,
+              ),
+            title: 'Empresa e Marca',
+            data: { sectionTitle: 'Configurações · Empresa' },
           },
           {
             path: 'team',
