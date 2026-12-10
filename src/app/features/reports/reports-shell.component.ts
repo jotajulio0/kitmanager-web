@@ -10,6 +10,7 @@ import { ReportsFilterStore } from './reports-filter.store';
 
 export type ReportsTabValue =
   | 'cashflow'
+  | 'projections'
   | 'profitability'
   | 'delinquency'
   | 'financial-statement'
@@ -18,6 +19,7 @@ export type ReportsTabValue =
 
 const VALID_TABS: readonly ReportsTabValue[] = [
   'cashflow',
+  'projections',
   'profitability',
   'delinquency',
   'financial-statement',
@@ -27,6 +29,9 @@ const VALID_TABS: readonly ReportsTabValue[] = [
 
 function resolveReportsTab(url: string): ReportsTabValue {
   const clean = url.split(/[?#]/)[0] ?? '';
+  if (clean.includes('/reports/projections')) {
+    return 'projections';
+  }
   if (clean.includes('/reports/profitability')) {
     return 'profitability';
   }
@@ -115,6 +120,12 @@ function resolveReportsTab(url: string): ReportsTabValue {
               Fluxo de Caixa
             </span>
           </p-tab>
+          <p-tab value="projections">
+            <span class="km-tab-label">
+              <i class="pi pi-sparkles" aria-hidden="true"></i>
+              Projeções (12m)
+            </span>
+          </p-tab>
           <p-tab value="profitability">
             <span class="km-tab-label">
               <i class="pi pi-percentage" aria-hidden="true"></i>
@@ -171,6 +182,7 @@ export class ReportsShellComponent implements OnInit {
     const tab = this.activeTab();
     return (
       tab === 'cashflow' ||
+      tab === 'projections' ||
       tab === 'profitability' ||
       tab === 'delinquency' ||
       tab === 'financial-statement'

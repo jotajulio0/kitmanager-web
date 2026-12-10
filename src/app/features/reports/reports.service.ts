@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClientService } from '../../core/api/api-client.service';
 import {
+  CashflowProjectionResponse,
   CashflowReportResponse,
   DelinquencyReportResponse,
   ExpenseCategory,
@@ -18,6 +19,7 @@ const STATEMENT_EXTRA_CATEGORY_LABELS: Readonly<Record<string, string>> = {
   INVOICE: 'Recebimento de fatura',
   INVOICE_PAYMENT: 'Recebimento de fatura',
   CONDO: 'Condomínio',
+  IPTU: 'IPTU',
   WATER: 'Água',
   ELECTRICITY: 'Energia',
   GAS: 'Gás',
@@ -80,6 +82,41 @@ export class ReportsService {
       params,
       context: new HttpContext().set(SKIP_ERROR_TOAST, true),
     });
+  }
+
+  getCashflowProjection(
+    months: number,
+    includeEstimatedExpenses: boolean,
+    propertyId?: string | null,
+  ): Observable<CashflowProjectionResponse> {
+    const params: Record<string, string | number | boolean> = {
+      months,
+      include_estimated_expenses: includeEstimatedExpenses,
+      format: 'json',
+    };
+    if (propertyId) {
+      params['property_id'] = propertyId;
+    }
+    return this.api.get<CashflowProjectionResponse>('/reports/cashflow-projection', {
+      params,
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  downloadCashflowProjectionCsv(
+    months: number,
+    includeEstimatedExpenses: boolean,
+    propertyId?: string | null,
+  ): Observable<Blob> {
+    const params: Record<string, string | number | boolean> = {
+      months,
+      include_estimated_expenses: includeEstimatedExpenses,
+      format: 'csv',
+    };
+    if (propertyId) {
+      params['property_id'] = propertyId;
+    }
+    return this.api.getBlob('/reports/cashflow-projection', { params });
   }
 
   getProfitability(

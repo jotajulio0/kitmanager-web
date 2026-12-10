@@ -230,6 +230,15 @@ export const routes: Routes = [
             data: { sectionTitle: 'Inteligência Financeira · Fluxo de Caixa' },
           },
           {
+            path: 'projections',
+            loadComponent: () =>
+              import('./features/reports/cashflow-projection-report.component').then(
+                (m) => m.CashflowProjectionReportComponent,
+              ),
+            title: 'Projeções (12 meses)',
+            data: { sectionTitle: 'Inteligência Financeira · Projeções (12 meses)' },
+          },
+          {
             path: 'profitability',
             loadComponent: () =>
               import('./features/reports/profitability-report.component').then(
