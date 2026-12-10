@@ -5,6 +5,8 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "build:netlify": "ng build --configuration=production && node scripts/generate-netlify-redirects.mjs",
+    "netlify:prepare": "node scripts/generate-netlify-redirects.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "api:sync": "node scripts/sync-openapi.mjs",
