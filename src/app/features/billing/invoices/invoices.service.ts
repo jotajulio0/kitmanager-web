@@ -4,11 +4,16 @@ import { Observable, map } from 'rxjs';
 import { ApiClientService } from '../../../core/api/api-client.service';
 import {
   AddInvoiceItemRequest,
+  CreateDebtAgreementRequest,
   CreateInvoiceChargeRequest,
+  CreateInvoiceRequest,
+  DebtAgreementResponse,
+  InvoiceChargeKind,
   InvoiceChargeResponse,
   InvoiceItemType,
   InvoiceResponse,
   InvoiceStatus,
+  ListDebtAgreementsResponse,
   ListInvoicesResponse,
   PayInvoiceRequest,
   PaymentBillingType,
@@ -19,6 +24,8 @@ import { SKIP_ERROR_TOAST } from '../../../core/api/http-context.tokens';
 export interface InvoiceListFilters {
   status?: InvoiceStatus | null;
   referenceMonth?: string | null;
+  chargeKind?: InvoiceChargeKind | null;
+  dueWithinDays?: number | null;
   limit?: number;
   offset?: number;
 }
@@ -82,7 +89,33 @@ export class InvoicesService {
     if (filters.referenceMonth) {
       params['reference_month'] = filters.referenceMonth;
     }
+    if (filters.chargeKind) {
+      params['charge_kind'] = filters.chargeKind;
+    }
+    if (filters.dueWithinDays && filters.dueWithinDays > 0) {
+      params['due_within_days'] = filters.dueWithinDays;
+    }
     return this.api.get<ListInvoicesResponse>('/invoices', { params });
+  }
+
+  createInvoice(payload: CreateInvoiceRequest): Observable<InvoiceResponse> {
+    return this.api.post<InvoiceResponse>('/invoices', payload, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  listDebtAgreements(tenantId?: string): Observable<ListDebtAgreementsResponse> {
+    const params: Record<string, string | number> = { limit: 100, offset: 0 };
+    if (tenantId) {
+      params['tenant_id'] = tenantId;
+    }
+    return this.api.get<ListDebtAgreementsResponse>('/invoices/agreements', { params });
+  }
+
+  createDebtAgreement(payload: CreateDebtAgreementRequest): Observable<DebtAgreementResponse> {
+    return this.api.post<DebtAgreementResponse>('/invoices/agreements', payload, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
   }
 
   getInvoice(id: string): Observable<InvoiceResponse> {

@@ -25,6 +25,7 @@ import {
   InvoiceChargeResponse,
   InvoiceResponse,
   InvoiceStatus,
+  LeaseResponse,
   PaymentBillingType,
   PaymentGatewayConfigResponse,
   PaymentGatewayProvider,
@@ -48,9 +49,12 @@ import { KmStatusPillComponent } from '../../../shared/components/status-pill/km
 import { KmBrlMoneyInputDirective } from '../../../shared/directives/brl-money-input.directive';
 import { HasRoleDirective } from '../../../shared/directives/has-role.directive';
 import { CentsToBrlPipe } from '../../../shared/pipes/cents-to-brl.pipe';
+import { LeasesService } from '../../leases/leases.service';
 import { PropertiesService } from '../../properties/properties.service';
 import { SettingsService, paymentProviderLabel } from '../../settings/settings.service';
 import { TenantsService } from '../../tenants/tenants.service';
+import { CreateInvoiceDialogComponent } from './create-invoice-dialog.component';
+import { DebtAgreementDialogComponent } from './debt-agreement-dialog.component';
 import {
   InvoicesService,
   billingTypeLabel,
@@ -93,6 +97,8 @@ interface InvoiceRowView {
     KmPaywallGateComponent,
     KmEmptyStateComponent,
     KmStatusPillComponent,
+    CreateInvoiceDialogComponent,
+    DebtAgreementDialogComponent,
     ManualSettlementDialogComponent,
   ],
   templateUrl: './invoices-page.component.html',
@@ -104,6 +110,7 @@ export class InvoicesPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly authStore = inject(AuthStore);
   private readonly invoicesService = inject(InvoicesService);
+  private readonly leasesService = inject(LeasesService);
   private readonly propertiesService = inject(PropertiesService);
   private readonly tenantsService = inject(TenantsService);
   private readonly settingsService = inject(SettingsService);
@@ -122,6 +129,7 @@ export class InvoicesPageComponent implements OnInit {
 
   protected readonly loading = signal(true);
   protected readonly invoices = signal<readonly InvoiceResponse[]>([]);
+  protected readonly leases = signal<readonly LeaseResponse[]>([]);
   protected readonly units = signal<readonly UnitResponse[]>([]);
   protected readonly tenants = signal<readonly TenantResponse[]>([]);
   protected readonly chargeCache = signal<ReadonlyMap<string, InvoiceChargeResponse>>(new Map());
@@ -129,8 +137,13 @@ export class InvoicesPageComponent implements OnInit {
 
   // Filters
   protected readonly statusFilter = signal<InvoiceFilterStatus>('ALL');
+  protected readonly dueWithinDaysFilter = signal<number | null>(null);
   protected readonly referenceMonthDate = signal<Date | null>(null);
   protected readonly searchTerm = signal('');
+
+  // Manual Invoice & Debt Agreement dialogs
+  protected readonly createInvoiceDialogVisible = signal(false);
+  protected readonly agreementDialogVisible = signal(false);
 
   // Detail Drawer
   protected readonly drawerVisible = signal(false);
@@ -164,10 +177,19 @@ export class InvoicesPageComponent implements OnInit {
     { label: 'Pendentes', value: 'PENDING' as InvoiceFilterStatus },
     { label: 'Em atraso', value: 'OVERDUE' as InvoiceFilterStatus },
     { label: 'Pagas', value: 'PAID' as InvoiceFilterStatus },
+    { label: 'Renegociadas', value: 'RENEGOTIATED' as InvoiceFilterStatus },
     { label: 'Canceladas', value: 'CANCELED' as InvoiceFilterStatus },
   ];
 
+  protected readonly dueWithinOptions: { label: string; value: number | null }[] = [
+    { label: 'Qualquer vencimento', value: null },
+    { label: 'Vence em 5 dias', value: 5 },
+    { label: 'Vence em 10 dias', value: 10 },
+    { label: 'Vence em 30 dias', value: 30 },
+  ];
+
   protected readonly itemTypeOptions: { label: string; value: AddableItemType }[] = [
+    { label: 'IPTU', value: 'IPTU' },
     { label: 'Água', value: 'WATER' },
     { label: 'Energia', value: 'ELECTRICITY' },
     { label: 'Extra', value: 'EXTRA' },
@@ -338,7 +360,14 @@ export class InvoicesPageComponent implements OnInit {
   protected loadInvoices(focusInvoiceId?: string | null): void {
     this.loading.set(true);
     forkJoin({
-      invoices: this.invoicesService.listInvoices({ limit: 100, offset: 0 }),
+      invoices: this.invoicesService.listInvoices({
+        limit: 100,
+        offset: 0,
+        dueWithinDays: this.dueWithinDaysFilter(),
+      }),
+      leases: this.leasesService
+        .listLeases('ACTIVE', 100, 0)
+        .pipe(catchError(() => of({ data: [], limit: 100, offset: 0 }))),
       units: this.propertiesService
         .listAllUnits(100, 0)
         .pipe(catchError(() => of({ data: [], limit: 100, offset: 0 }))),
@@ -348,8 +377,9 @@ export class InvoicesPageComponent implements OnInit {
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: ({ invoices, units, tenants }) => {
+        next: ({ invoices, leases, units, tenants }) => {
           this.invoices.set(invoices.data);
+          this.leases.set(leases.data);
           this.units.set(units.data);
           this.tenants.set(tenants.data);
 

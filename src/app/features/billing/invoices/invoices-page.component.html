@@ -16,6 +16,22 @@
       [loading]="loading()"
       (onClick)="loadInvoices()"
     />
+    <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
+      <p-button
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        icon="pi pi-handshake"
+        label="Renegociar / Acordo"
+        (onClick)="agreementDialogVisible.set(true)"
+      />
+      <p-button
+        type="button"
+        icon="pi pi-plus"
+        label="Nova Cobrança"
+        (onClick)="createInvoiceDialogVisible.set(true)"
+      />
+    </ng-container>
   </km-page-header>
 
   <!-- Filters Bar -->
@@ -31,6 +47,15 @@
     />
 
     <div class="km-invoices-filters__right">
+      <p-select
+        [ngModel]="dueWithinDaysFilter()"
+        (ngModelChange)="dueWithinDaysFilter.set($event); loadInvoices()"
+        [options]="dueWithinOptions"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+        aria-label="Filtrar por janela de vencimento"
+      />
       <p-datepicker
         [ngModel]="referenceMonthDate()"
         (ngModelChange)="referenceMonthDate.set($event)"
@@ -544,4 +569,22 @@
   [invoice]="selectedInvoice()"
   (visibleChange)="settleDialogVisible.set($event)"
   (settled)="onInvoiceSettled($event)"
+/>
+
+<km-create-invoice-dialog
+  [visible]="createInvoiceDialogVisible()"
+  [leases]="leases()"
+  [units]="units()"
+  [tenants]="tenants()"
+  (visibleChange)="createInvoiceDialogVisible.set($event)"
+  (created)="loadInvoices($event.id)"
+/>
+
+<km-debt-agreement-dialog
+  [visible]="agreementDialogVisible()"
+  [invoices]="invoices()"
+  [units]="units()"
+  [tenants]="tenants()"
+  (visibleChange)="agreementDialogVisible.set($event)"
+  (created)="loadInvoices()"
 />
