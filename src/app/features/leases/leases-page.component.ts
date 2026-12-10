@@ -37,6 +37,7 @@ import {
 import { sanitizeFilenameSegment, triggerBlobDownload } from '../../core/utils/download.util';
 import { KmEmptyStateComponent } from '../../shared/components/empty-state/km-empty-state.component';
 import { KmPageHeaderComponent } from '../../shared/components/page-header/km-page-header.component';
+import { KmPaywallGateComponent } from '../../shared/components/paywall-gate/km-paywall-gate.component';
 import { KmStatusPillComponent } from '../../shared/components/status-pill/km-status-pill.component';
 import { HasRoleDirective } from '../../shared/directives/has-role.directive';
 import { CentsToBrlPipe } from '../../shared/pipes/cents-to-brl.pipe';
@@ -72,6 +73,7 @@ interface LeaseRowView {
     HasRoleDirective,
     CentsToBrlPipe,
     KmPageHeaderComponent,
+    KmPaywallGateComponent,
     KmEmptyStateComponent,
     KmStatusPillComponent,
     CreateLeaseDialogComponent,

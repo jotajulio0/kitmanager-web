@@ -898,6 +898,122 @@ paths:
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
 
+  /api/v1/organization/profile:
+    get:
+      tags: [Organization]
+      operationId: getOrganizationProfile
+      summary: Get commercial profile and branding settings for the current organization
+      responses:
+        "200":
+          description: Organization commercial profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationProfileResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+    put:
+      tags: [Organization]
+      operationId: updateOrganizationProfile
+      summary: Update organization commercial profile and document preferences (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrganizationProfileRequest"
+      responses:
+        "200":
+          description: Updated organization profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationProfileResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/organization/logo:
+    get:
+      tags: [Organization]
+      operationId: getOrganizationLogoURL
+      summary: Generate a short-lived presigned URL to preview the organization's branding logo
+      responses:
+        "200":
+          description: Presigned logo download URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationLogoURLResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+    post:
+      tags: [Organization]
+      operationId: uploadOrganizationLogo
+      summary: Upload or replace the organization's PNG/JPEG branding logo (ADMIN, max 2 MiB)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Updated organization profile with has_logo=true
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationProfileResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "413":
+          $ref: "#/components/responses/ProblemPayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+    delete:
+      tags: [Organization]
+      operationId: deleteOrganizationLogo
+      summary: Remove the organization's branding logo (ADMIN)
+      responses:
+        "200":
+          description: Updated organization profile with has_logo=false
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationProfileResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
   # ==========================================================================
   # Properties & Nested Units
   # ==========================================================================
@@ -1963,6 +2079,16 @@ paths:
           schema:
             type: string
             format: date
+        - name: charge_kind
+          in: query
+          schema:
+            $ref: "#/components/schemas/InvoiceChargeKind"
+        - name: due_within_days
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 365
         - $ref: "#/components/parameters/LimitParam"
         - $ref: "#/components/parameters/OffsetParam"
       responses:
@@ -1976,6 +2102,101 @@ paths:
           $ref: "#/components/responses/ProblemBadRequest"
         "401":
           $ref: "#/components/responses/ProblemUnauthorized"
+        "402":
+          $ref: "#/components/responses/ProblemPaymentRequired"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+    post:
+      tags: [Invoices]
+      operationId: createInvoice
+      summary: Create a manual MONTHLY, EXTRA, or DEPOSIT invoice (optionally already paid) (ADMIN, MANAGER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInvoiceRequest"
+      responses:
+        "201":
+          description: Created invoice with itemized line items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "402":
+          $ref: "#/components/responses/ProblemPaymentRequired"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "409":
+          $ref: "#/components/responses/ProblemConflict"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/invoices/agreements:
+    get:
+      tags: [Invoices]
+      operationId: listDebtAgreements
+      summary: List debt renegotiation agreements for the organization
+      parameters:
+        - name: tenant_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/LimitParam"
+        - $ref: "#/components/parameters/OffsetParam"
+      responses:
+        "200":
+          description: Paginated debt agreements
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListDebtAgreementsResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "402":
+          $ref: "#/components/responses/ProblemPaymentRequired"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+    post:
+      tags: [Invoices]
+      operationId: createDebtAgreement
+      summary: Renegotiate open/overdue invoices of a single lease into exact-cent installment invoices (ADMIN, MANAGER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDebtAgreementRequest"
+      responses:
+        "201":
+          description: Created debt agreement and generated installment invoices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DebtAgreementResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "402":
+          $ref: "#/components/responses/ProblemPaymentRequired"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "409":
+          $ref: "#/components/responses/ProblemConflict"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
 
@@ -3905,6 +4126,193 @@ paths:
         "500":
           $ref: "#/components/responses/ProblemInternalServerError"
 
+  # ==========================================================================
+  # SaaS Subscriptions, Portfolio Imports & Cashflow Projections
+  # ==========================================================================
+  /api/v1/subscription:
+    get:
+      tags: [Subscription]
+      operationId: getSubscriptionStatus
+      summary: Get current SaaS subscription status, trial countdown, usage quotas, feature locks, and plan catalog
+      responses:
+        "200":
+          description: Organization subscription status and authoritative plan catalog
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionStatusResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/subscription/checkout:
+    post:
+      tags: [Subscription]
+      operationId: checkoutSubscription
+      summary: Subscribe to a paid KitManager SaaS plan via in-app Mercado Pago Preapproval checkout (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutSubscriptionRequest"
+      responses:
+        "200":
+          description: Activated or pending recurring subscription status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionStatusResponse"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "502":
+          $ref: "#/components/responses/ProblemServiceUnavailable"
+        "503":
+          $ref: "#/components/responses/ProblemServiceUnavailable"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/subscription/cancel:
+    post:
+      tags: [Subscription]
+      operationId: cancelSubscription
+      summary: Cancel the organization's active Mercado Pago SaaS subscription (ADMIN)
+      responses:
+        "200":
+          description: Canceled subscription status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionStatusResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "409":
+          $ref: "#/components/responses/ProblemConflict"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/webhooks/mercadopago/subscriptions:
+    post:
+      tags: [Webhooks]
+      operationId: handleMercadoPagoSubscriptionWebhook
+      summary: Receive Mercado Pago Preapproval subscription lifecycle notifications (HMAC-SHA256 verified)
+      security: []
+      responses:
+        "200":
+          description: Webhook acknowledged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookAckResponse"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "429":
+          $ref: "#/components/responses/ProblemTooManyRequests"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/imports/portfolio:
+    post:
+      tags: [Imports]
+      operationId: importPortfolioCSV
+      summary: Validate (dry_run=true) or bulk import properties, units, tenants, and leases from CSV (ADMIN, MANAGER)
+      parameters:
+        - name: dry_run
+          in: query
+          schema:
+            type: boolean
+            default: false
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: CSV import report with created counts and row-level errors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioImportReport"
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "402":
+          $ref: "#/components/responses/ProblemPaymentRequired"
+        "403":
+          $ref: "#/components/responses/ProblemForbidden"
+        "413":
+          $ref: "#/components/responses/ProblemPayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/ProblemValidation"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
+  /api/v1/reports/cashflow-projection:
+    get:
+      tags: [Reports]
+      operationId: getCashflowProjectionReport
+      summary: Forecast 6-24 months of rental cashflow with anniversary index readjustments and optional estimated expenses
+      parameters:
+        - name: months
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 24
+            default: 12
+        - name: property_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: include_estimated_expenses
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [json, csv]
+            default: json
+      responses:
+        "200":
+          description: Cashflow projection JSON or semicolon UTF-8 BOM CSV
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CashflowProjectionResponse"
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/ProblemBadRequest"
+        "401":
+          $ref: "#/components/responses/ProblemUnauthorized"
+        "404":
+          $ref: "#/components/responses/ProblemNotFound"
+        "500":
+          $ref: "#/components/responses/ProblemInternalServerError"
+
 components:
   securitySchemes:
     BearerAuth:
@@ -3973,6 +4381,12 @@ components:
             $ref: "#/components/schemas/ProblemDetail"
     ProblemUnauthorized:
       description: Unauthorized (RFC 7807)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+    ProblemPaymentRequired:
+      description: Payment Required — active paid subscription or higher plan quota required (RFC 7807)
       content:
         application/problem+json:
           schema:
@@ -4097,7 +4511,7 @@ components:
 
     UnitStatus:
       type: string
-      enum: [AVAILABLE, OCCUPIED, MAINTENANCE, RESERVED]
+      enum: [AVAILABLE, OCCUPIED, NOTICE_PERIOD, MAINTENANCE, RESERVED]
 
     AttachmentCategory:
       type: string
@@ -4109,7 +4523,7 @@ components:
 
     ReadjustmentIndex:
       type: string
-      enum: [IPCA, IGPM, FIXED]
+      enum: [IPCA, IGPM, INPC, FIXED]
 
     GuaranteeType:
       type: string
@@ -4117,11 +4531,15 @@ components:
 
     InvoiceStatus:
       type: string
-      enum: [PENDING, PAID, OVERDUE, CANCELED]
+      enum: [PENDING, PAID, OVERDUE, CANCELED, RENEGOTIATED]
+
+    InvoiceChargeKind:
+      type: string
+      enum: [MONTHLY, EXTRA, DEPOSIT, AGREEMENT]
 
     InvoiceItemType:
       type: string
-      enum: [RENT, CONDO, WATER, ELECTRICITY, DISCOUNT, EXTRA]
+      enum: [RENT, CONDO, IPTU, WATER, ELECTRICITY, DISCOUNT, EXTRA]
 
     PaymentMethod:
       type: string
@@ -4353,31 +4771,67 @@ components:
       required: [full_name, cpf, phone]
       properties:
         full_name: { type: string, minLength: 2, maxLength: 150 }
-        cpf: { type: string, minLength: 11, maxLength: 14 }
+        cpf: { type: string, minLength: 11, maxLength: 18 }
+        document_type: { $ref: "#/components/schemas/DocumentType" }
+        internal_code: { type: string, maxLength: 40, nullable: true }
         rg: { type: string, maxLength: 30, nullable: true }
+        rg_issuer: { type: string, maxLength: 30, nullable: true }
+        birth_date: { type: string, format: date, nullable: true }
+        nationality: { type: string, maxLength: 80, nullable: true }
+        marital_status: { type: string, maxLength: 40, nullable: true }
         phone: { type: string, minLength: 8, maxLength: 30 }
         email: { type: string, format: email, maxLength: 255, nullable: true }
+        zip_code: { type: string, maxLength: 10, nullable: true }
+        street: { type: string, maxLength: 200, nullable: true }
+        number: { type: string, maxLength: 30, nullable: true }
+        complement: { type: string, maxLength: 120, nullable: true }
+        neighborhood: { type: string, maxLength: 120, nullable: true }
+        city: { type: string, maxLength: 120, nullable: true }
+        state: { type: string, minLength: 2, maxLength: 2, nullable: true }
         emergency_contact_name: { type: string, maxLength: 150, nullable: true }
         emergency_contact_phone: { type: string, maxLength: 30, nullable: true }
         profession: { type: string, maxLength: 120, nullable: true }
         monthly_income_cents: { type: integer, format: int64, minimum: 0, default: 0 }
+        guarantor_name: { type: string, maxLength: 150, nullable: true }
+        guarantor_document: { type: string, maxLength: 18, nullable: true }
+        guarantor_phone: { type: string, maxLength: 30, nullable: true }
+        guarantor_email: { type: string, format: email, maxLength: 255, nullable: true }
+        notes: { type: string, maxLength: 2000, nullable: true }
         whatsapp_notifications_enabled: { type: boolean, default: true, description: "Optional; defaults to true on creation" }
 
     TenantResponse:
       type: object
-      required: [id, organization_id, full_name, cpf, phone, monthly_income_cents, whatsapp_notifications_enabled, created_at, updated_at]
+      required: [id, organization_id, full_name, cpf, document_type, phone, monthly_income_cents, whatsapp_notifications_enabled, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         organization_id: { type: string, format: uuid }
         full_name: { type: string }
         cpf: { type: string }
+        document_type: { $ref: "#/components/schemas/DocumentType" }
+        internal_code: { type: string, nullable: true }
         rg: { type: string, nullable: true }
+        rg_issuer: { type: string, nullable: true }
+        birth_date: { type: string, format: date, nullable: true }
+        nationality: { type: string, nullable: true }
+        marital_status: { type: string, nullable: true }
         phone: { type: string }
         email: { type: string, nullable: true }
+        zip_code: { type: string, nullable: true }
+        street: { type: string, nullable: true }
+        number: { type: string, nullable: true }
+        complement: { type: string, nullable: true }
+        neighborhood: { type: string, nullable: true }
+        city: { type: string, nullable: true }
+        state: { type: string, nullable: true }
         emergency_contact_name: { type: string, nullable: true }
         emergency_contact_phone: { type: string, nullable: true }
         profession: { type: string, nullable: true }
         monthly_income_cents: { type: integer, format: int64 }
+        guarantor_name: { type: string, nullable: true }
+        guarantor_document: { type: string, nullable: true }
+        guarantor_phone: { type: string, nullable: true }
+        guarantor_email: { type: string, nullable: true }
+        notes: { type: string, nullable: true }
         whatsapp_notifications_enabled: { type: boolean }
         whatsapp_opt_in_at: { type: string, format: date-time, nullable: true }
         anonymized_at: { type: string, format: date-time, nullable: true }
@@ -4445,10 +4899,12 @@ components:
         due_day: { type: integer, minimum: 1, maximum: 28 }
         rent_amount_cents: { type: integer, format: int64, minimum: 1 }
         condo_fee_cents: { type: integer, format: int64, minimum: 0, default: 0 }
+        iptu_fee_cents: { type: integer, format: int64, minimum: 0, default: 0 }
         readjustment_index: { $ref: "#/components/schemas/ReadjustmentIndex" }
         guarantee_type: { $ref: "#/components/schemas/GuaranteeType" }
         deposit_amount_cents: { type: integer, format: int64, minimum: 0, default: 0 }
         generate_deposit_invoice: { type: boolean, default: false }
+        additional_clauses: { type: string, maxLength: 5000, nullable: true }
 
     TerminateLeaseRequest:
       type: object
@@ -4459,7 +4915,7 @@ components:
 
     LeaseResponse:
       type: object
-      required: [id, organization_id, unit_id, tenant_id, start_date, end_date, due_day, rent_amount_cents, condo_fee_cents, readjustment_index, guarantee_type, deposit_amount_cents, status, created_at, updated_at]
+      required: [id, organization_id, unit_id, tenant_id, start_date, end_date, due_day, rent_amount_cents, condo_fee_cents, iptu_fee_cents, readjustment_index, guarantee_type, deposit_amount_cents, status, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         organization_id: { type: string, format: uuid }
@@ -4470,10 +4926,12 @@ components:
         due_day: { type: integer }
         rent_amount_cents: { type: integer, format: int64 }
         condo_fee_cents: { type: integer, format: int64 }
+        iptu_fee_cents: { type: integer, format: int64 }
         readjustment_index: { $ref: "#/components/schemas/ReadjustmentIndex" }
         guarantee_type: { $ref: "#/components/schemas/GuaranteeType" }
         deposit_amount_cents: { type: integer, format: int64 }
         deposit_returned_at: { type: string, format: date-time, nullable: true }
+        additional_clauses: { type: string, nullable: true }
         status: { $ref: "#/components/schemas/LeaseStatus" }
         termination_reason: { type: string, nullable: true }
         created_at: { type: string, format: date-time }
@@ -4524,7 +4982,7 @@ components:
       properties:
         item_type:
           type: string
-          enum: [WATER, ELECTRICITY, DISCOUNT, EXTRA]
+          enum: [IPTU, WATER, ELECTRICITY, DISCOUNT, EXTRA]
         description: { type: string, minLength: 2, maxLength: 250 }
         amount_cents:
           type: integer
@@ -4552,7 +5010,7 @@ components:
 
     InvoiceResponse:
       type: object
-      required: [id, organization_id, lease_id, unit_id, tenant_id, reference_month, due_date, total_amount_cents, fine_cents, interest_cents, total_due_cents, paid_amount_cents, status, created_at, updated_at]
+      required: [id, organization_id, lease_id, unit_id, tenant_id, reference_month, due_date, total_amount_cents, fine_cents, interest_cents, total_due_cents, paid_amount_cents, status, charge_kind, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         organization_id: { type: string, format: uuid }
@@ -4567,6 +5025,10 @@ components:
         total_due_cents: { type: integer, format: int64 }
         paid_amount_cents: { type: integer, format: int64 }
         status: { $ref: "#/components/schemas/InvoiceStatus" }
+        charge_kind: { $ref: "#/components/schemas/InvoiceChargeKind" }
+        billing_note: { type: string, nullable: true }
+        internal_notes: { type: string, nullable: true }
+        agreement_id: { type: string, format: uuid, nullable: true }
         paid_at: { type: string, format: date-time, nullable: true }
         payment_method:
           allOf:
@@ -4715,19 +5177,35 @@ components:
     # --- Dashboard ---
     DashboardSummaryResponse:
       type: object
-      required: [units, financials, alerts]
+      required: [units, financials, alerts, onboarding]
       properties:
         units: { $ref: "#/components/schemas/UnitMetrics" }
         financials: { $ref: "#/components/schemas/FinancialSummary" }
         alerts: { $ref: "#/components/schemas/DashboardAlerts" }
+        onboarding: { $ref: "#/components/schemas/OnboardingProgress" }
+
+    OnboardingProgress:
+      type: object
+      required: [has_property, has_unit, has_tenant, has_lease, has_payment_gateway, has_invoice, has_signature, completed_steps, total_steps]
+      properties:
+        has_property: { type: boolean }
+        has_unit: { type: boolean }
+        has_tenant: { type: boolean }
+        has_lease: { type: boolean }
+        has_payment_gateway: { type: boolean }
+        has_invoice: { type: boolean }
+        has_signature: { type: boolean }
+        completed_steps: { type: integer }
+        total_steps: { type: integer }
 
     UnitMetrics:
       type: object
-      required: [total, available, occupied, maintenance, reserved, occupancy_rate_percent]
+      required: [total, available, occupied, notice_period, maintenance, reserved, occupancy_rate_percent]
       properties:
         total: { type: integer, format: int64 }
         available: { type: integer, format: int64 }
         occupied: { type: integer, format: int64 }
+        notice_period: { type: integer, format: int64 }
         maintenance: { type: integer, format: int64 }
         reserved: { type: integer, format: int64 }
         occupancy_rate_percent: { type: number, format: double }
@@ -6094,3 +6572,255 @@ components:
         signers:
           type: array
           items: { $ref: "#/components/schemas/PublicVerifiedSigner" }
+
+    # --- Launch Readiness: Organization Profile, Manual Invoices, Agreements, Subscriptions, Imports, Projections ---
+    OrganizationProfileResponse:
+      type: object
+      required: [id, name, document, document_type, has_logo, show_logo_in_documents, hide_contact_in_contract, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        document: { type: string }
+        document_type: { $ref: "#/components/schemas/DocumentType" }
+        email: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+        creci: { type: string, nullable: true }
+        zip_code: { type: string, nullable: true }
+        street: { type: string, nullable: true }
+        number: { type: string, nullable: true }
+        complement: { type: string, nullable: true }
+        neighborhood: { type: string, nullable: true }
+        city: { type: string, nullable: true }
+        state: { type: string, nullable: true }
+        has_logo: { type: boolean }
+        show_logo_in_documents: { type: boolean }
+        hide_contact_in_contract: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    UpdateOrganizationProfileRequest:
+      type: object
+      required: [name, show_logo_in_documents, hide_contact_in_contract]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 150 }
+        email: { type: string, format: email, maxLength: 255, nullable: true }
+        phone: { type: string, maxLength: 30, nullable: true }
+        creci: { type: string, maxLength: 40, nullable: true }
+        zip_code: { type: string, maxLength: 10, nullable: true }
+        street: { type: string, maxLength: 200, nullable: true }
+        number: { type: string, maxLength: 30, nullable: true }
+        complement: { type: string, maxLength: 120, nullable: true }
+        neighborhood: { type: string, maxLength: 120, nullable: true }
+        city: { type: string, maxLength: 120, nullable: true }
+        state: { type: string, minLength: 2, maxLength: 2, nullable: true }
+        show_logo_in_documents: { type: boolean }
+        hide_contact_in_contract: { type: boolean }
+
+    OrganizationLogoURLResponse:
+      type: object
+      required: [url, expires_at]
+      properties:
+        url: { type: string, format: uri }
+        expires_at: { type: string, format: date-time }
+
+    CreateInvoiceRequest:
+      type: object
+      required: [lease_id, charge_kind, reference_month, due_date]
+      properties:
+        lease_id: { type: string, format: uuid }
+        charge_kind: { type: string, enum: [MONTHLY, EXTRA, DEPOSIT] }
+        reference_month: { type: string, format: date }
+        due_date: { type: string, format: date }
+        rent_cents: { type: integer, format: int64, minimum: 0, default: 0 }
+        condo_cents: { type: integer, format: int64, minimum: 0, default: 0 }
+        iptu_cents: { type: integer, format: int64, minimum: 0, default: 0 }
+        extra_cents: { type: integer, format: int64, minimum: 0, default: 0 }
+        extra_description: { type: string, maxLength: 250, nullable: true }
+        deposit_cents: { type: integer, format: int64, minimum: 0, default: 0 }
+        discount_cents: { type: integer, format: int64, minimum: 0, default: 0 }
+        billing_note: { type: string, maxLength: 300, nullable: true }
+        internal_notes: { type: string, maxLength: 500, nullable: true }
+        already_paid: { type: boolean, default: false }
+        payment_method:
+          allOf:
+            - $ref: "#/components/schemas/PaymentMethod"
+          nullable: true
+        paid_at: { type: string, format: date-time, nullable: true }
+        issue_gateway_charge: { type: boolean, default: false }
+
+    CreateDebtAgreementRequest:
+      type: object
+      required: [invoice_ids, negotiated_total_cents, installments_count, first_due_date]
+      properties:
+        invoice_ids:
+          type: array
+          minItems: 1
+          maxItems: 24
+          items: { type: string, format: uuid }
+        negotiated_total_cents: { type: integer, format: int64, minimum: 1 }
+        down_payment_cents: { type: integer, format: int64, minimum: 0, default: 0 }
+        installments_count: { type: integer, minimum: 1, maximum: 24 }
+        first_due_date: { type: string, format: date }
+        notes: { type: string, maxLength: 500, nullable: true }
+
+    DebtAgreementResponse:
+      type: object
+      required: [id, organization_id, lease_id, tenant_id, original_total_cents, negotiated_total_cents, down_payment_cents, installments_count, first_due_date, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        lease_id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        original_total_cents: { type: integer, format: int64 }
+        negotiated_total_cents: { type: integer, format: int64 }
+        down_payment_cents: { type: integer, format: int64 }
+        installments_count: { type: integer }
+        first_due_date: { type: string, format: date }
+        notes: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        generated_invoices:
+          type: array
+          items: { $ref: "#/components/schemas/InvoiceResponse" }
+
+    ListDebtAgreementsResponse:
+      type: object
+      required: [data, limit, offset]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/DebtAgreementResponse" }
+        limit: { type: integer, format: int32 }
+        offset: { type: integer, format: int32 }
+
+    SubscriptionPlanSpec:
+      type: object
+      required: [code, name, description, price_cents, is_popular, contact_only, features]
+      properties:
+        code: { type: string, enum: [TRIAL, STARTER, PRO, GROWTH, ENTERPRISE] }
+        name: { type: string }
+        description: { type: string }
+        price_cents: { type: integer, format: int64 }
+        max_properties: { type: integer, format: int32, nullable: true }
+        max_units: { type: integer, format: int32, nullable: true }
+        monthly_whatsapp_quota: { type: integer, format: int32, nullable: true }
+        is_popular: { type: boolean }
+        contact_only: { type: boolean }
+        features:
+          type: array
+          items: { type: string }
+
+    SubscriptionUsageMetrics:
+      type: object
+      required: [properties_used, units_used, max_units, whatsapp_used_month, monthly_whatsapp_quota]
+      properties:
+        properties_used: { type: integer, format: int64 }
+        max_properties: { type: integer, format: int32, nullable: true }
+        units_used: { type: integer, format: int64 }
+        max_units: { type: integer, format: int32 }
+        whatsapp_used_month: { type: integer, format: int64 }
+        monthly_whatsapp_quota: { type: integer, format: int32 }
+
+    SubscriptionFeatureAccess:
+      type: object
+      required: [leases, signatures, billing, whatsapp, team_invite, imports, agreements, projections]
+      properties:
+        leases: { type: boolean }
+        signatures: { type: boolean }
+        billing: { type: boolean }
+        whatsapp: { type: boolean }
+        team_invite: { type: boolean }
+        imports: { type: boolean }
+        agreements: { type: boolean }
+        projections: { type: boolean }
+
+    SubscriptionStatusResponse:
+      type: object
+      required: [id, organization_id, plan_code, billing_cycle, status, is_paid_active, price_cents, trial_days_remaining, trial_expired, usage, features, plans, checkout_enabled]
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        plan_code: { type: string, enum: [TRIAL, STARTER, PRO, GROWTH, ENTERPRISE] }
+        billing_cycle: { type: string, enum: [MONTHLY, ANNUAL] }
+        status: { type: string, enum: [TRIALING, ACTIVE, PAST_DUE, CANCELED] }
+        is_paid_active: { type: boolean }
+        price_cents: { type: integer, format: int64 }
+        trial_ends_at: { type: string, format: date-time, nullable: true }
+        trial_days_remaining: { type: integer }
+        trial_expired: { type: boolean }
+        current_period_start: { type: string, format: date-time, nullable: true }
+        current_period_end: { type: string, format: date-time, nullable: true }
+        canceled_at: { type: string, format: date-time, nullable: true }
+        external_provider: { type: string, nullable: true }
+        usage: { $ref: "#/components/schemas/SubscriptionUsageMetrics" }
+        features: { $ref: "#/components/schemas/SubscriptionFeatureAccess" }
+        plans:
+          type: array
+          items: { $ref: "#/components/schemas/SubscriptionPlanSpec" }
+        checkout_enabled: { type: boolean }
+        checkout_public_key: { type: string, nullable: true }
+        enterprise_contact_url: { type: string, nullable: true }
+
+    CheckoutSubscriptionRequest:
+      type: object
+      required: [plan_code, card_token_id, payer_email, payer_document]
+      properties:
+        plan_code: { type: string, enum: [STARTER, PRO, GROWTH] }
+        card_token_id: { type: string, minLength: 10, maxLength: 128 }
+        payer_email: { type: string, format: email, maxLength: 255 }
+        payer_document: { type: string, minLength: 11, maxLength: 18 }
+
+    PortfolioImportRowError:
+      type: object
+      required: [row, message]
+      properties:
+        row: { type: integer }
+        field: { type: string }
+        message: { type: string }
+
+    PortfolioImportReport:
+      type: object
+      required: [dry_run, total_rows, processed_rows, created_properties, created_units, created_tenants, created_leases, errors]
+      properties:
+        dry_run: { type: boolean }
+        total_rows: { type: integer }
+        processed_rows: { type: integer }
+        created_properties: { type: integer }
+        created_units: { type: integer }
+        created_tenants: { type: integer }
+        created_leases: { type: integer }
+        errors:
+          type: array
+          items: { $ref: "#/components/schemas/PortfolioImportRowError" }
+
+    CashflowProjectionMonth:
+      type: object
+      required: [month, active_leases_count, projected_revenue_cents, estimated_expenses_cents, projected_net_cents, cumulative_net_cents, readjusted_leases_count]
+      properties:
+        month: { type: string }
+        active_leases_count: { type: integer }
+        projected_revenue_cents: { type: integer, format: int64 }
+        estimated_expenses_cents: { type: integer, format: int64 }
+        projected_net_cents: { type: integer, format: int64 }
+        cumulative_net_cents: { type: integer, format: int64 }
+        readjusted_leases_count: { type: integer }
+
+    CashflowProjectionTotals:
+      type: object
+      required: [projected_revenue_cents, estimated_expenses_cents, projected_net_cents]
+      properties:
+        projected_revenue_cents: { type: integer, format: int64 }
+        estimated_expenses_cents: { type: integer, format: int64 }
+        projected_net_cents: { type: integer, format: int64 }
+
+    CashflowProjectionResponse:
+      type: object
+      required: [months, include_estimated_expenses, estimated_monthly_expense_cents, series, totals]
+      properties:
+        months: { type: integer }
+        property_id: { type: string, format: uuid, nullable: true }
+        include_estimated_expenses: { type: boolean }
+        estimated_monthly_expense_cents: { type: integer, format: int64 }
+        series:
+          type: array
+          items: { $ref: "#/components/schemas/CashflowProjectionMonth" }
+        totals: { $ref: "#/components/schemas/CashflowProjectionTotals" }

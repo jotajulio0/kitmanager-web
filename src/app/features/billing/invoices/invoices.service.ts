@@ -31,6 +31,7 @@ export interface InvoiceChargeIssueResult {
 const ITEM_TYPE_LABELS: Readonly<Record<InvoiceItemType, string>> = {
   RENT: 'Aluguel',
   CONDO: 'Condomínio',
+  IPTU: 'IPTU',
   WATER: 'Água',
   ELECTRICITY: 'Energia',
   DISCOUNT: 'Desconto',

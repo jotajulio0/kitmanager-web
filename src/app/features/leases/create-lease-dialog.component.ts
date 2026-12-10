@@ -480,6 +480,7 @@ export class CreateLeaseDialogComponent {
       due_day: Math.trunc(Number(raw.due_day)),
       rent_amount_cents: parseBrlInputToCents(raw.rent_brl),
       condo_fee_cents: Math.max(0, parseBrlInputToCents(raw.condo_brl)),
+      iptu_fee_cents: 0,
       readjustment_index: raw.readjustment_index,
       guarantee_type: raw.guarantee_type,
       deposit_amount_cents: isDeposit ? Math.max(0, parseBrlInputToCents(raw.deposit_brl)) : 0,

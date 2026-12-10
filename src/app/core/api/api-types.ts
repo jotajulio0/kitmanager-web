@@ -14,6 +14,7 @@ export type LeaseStatus = ApiSchemas['LeaseStatus'];
 export type ReadjustmentIndex = ApiSchemas['ReadjustmentIndex'];
 export type GuaranteeType = ApiSchemas['GuaranteeType'];
 export type InvoiceStatus = ApiSchemas['InvoiceStatus'];
+export type InvoiceChargeKind = ApiSchemas['InvoiceChargeKind'];
 export type InvoiceItemType = ApiSchemas['InvoiceItemType'];
 export type PaymentMethod = ApiSchemas['PaymentMethod'];
 export type ExpenseCategory = ApiSchemas['ExpenseCategory'];
@@ -34,6 +35,7 @@ export type UserSummary = ApiSchemas['UserSummary'];
 export type OrganizationSummary = ApiSchemas['OrganizationSummary'];
 
 export type DashboardSummaryResponse = ApiSchemas['DashboardSummaryResponse'];
+export type OnboardingProgress = ApiSchemas['OnboardingProgress'];
 export type UnitMetrics = ApiSchemas['UnitMetrics'];
 export type FinancialSummary = ApiSchemas['FinancialSummary'];
 export type DashboardAlerts = ApiSchemas['DashboardAlerts'];
@@ -224,3 +226,27 @@ export type ListSignatureEnvelopesQuery = NonNullable<
 export type ListPortalSignatureEnvelopesQuery = NonNullable<
   ApiPaths['/api/v1/portal/signatures']['get']['parameters']['query']
 >;
+
+// Launch Readiness: Subscriptions, Company Profile, Manual Invoices, Debt Agreements, Imports & Projections
+export type OrganizationProfileResponse = ApiSchemas['OrganizationProfileResponse'];
+export type UpdateOrganizationProfileRequest = ApiSchemas['UpdateOrganizationProfileRequest'];
+export type OrganizationLogoURLResponse = ApiSchemas['OrganizationLogoURLResponse'];
+
+export type CreateInvoiceRequest = ApiSchemas['CreateInvoiceRequest'];
+export type CreateDebtAgreementRequest = ApiSchemas['CreateDebtAgreementRequest'];
+export type DebtAgreementResponse = ApiSchemas['DebtAgreementResponse'];
+export type ListDebtAgreementsResponse = ApiSchemas['ListDebtAgreementsResponse'];
+
+export type SubscriptionPlanSpec = ApiSchemas['SubscriptionPlanSpec'];
+export type SubscriptionUsageMetrics = ApiSchemas['SubscriptionUsageMetrics'];
+export type SubscriptionFeatureAccess = ApiSchemas['SubscriptionFeatureAccess'];
+export type SubscriptionStatusResponse = ApiSchemas['SubscriptionStatusResponse'];
+export type CheckoutSubscriptionRequest = ApiSchemas['CheckoutSubscriptionRequest'];
+export type PaidFeatureKey = keyof SubscriptionFeatureAccess;
+
+export type PortfolioImportRowError = ApiSchemas['PortfolioImportRowError'];
+export type PortfolioImportReport = ApiSchemas['PortfolioImportReport'];
+
+export type CashflowProjectionMonth = ApiSchemas['CashflowProjectionMonth'];
+export type CashflowProjectionTotals = ApiSchemas['CashflowProjectionTotals'];
+export type CashflowProjectionResponse = ApiSchemas['CashflowProjectionResponse'];

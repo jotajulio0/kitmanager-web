@@ -43,6 +43,7 @@ import {
 import { buildWhatsAppChargeUrl } from '../../../core/utils/whatsapp.util';
 import { KmEmptyStateComponent } from '../../../shared/components/empty-state/km-empty-state.component';
 import { KmPageHeaderComponent } from '../../../shared/components/page-header/km-page-header.component';
+import { KmPaywallGateComponent } from '../../../shared/components/paywall-gate/km-paywall-gate.component';
 import { KmStatusPillComponent } from '../../../shared/components/status-pill/km-status-pill.component';
 import { KmBrlMoneyInputDirective } from '../../../shared/directives/brl-money-input.directive';
 import { HasRoleDirective } from '../../../shared/directives/has-role.directive';
@@ -89,6 +90,7 @@ interface InvoiceRowView {
     KmBrlMoneyInputDirective,
     CentsToBrlPipe,
     KmPageHeaderComponent,
+    KmPaywallGateComponent,
     KmEmptyStateComponent,
     KmStatusPillComponent,
     ManualSettlementDialogComponent,

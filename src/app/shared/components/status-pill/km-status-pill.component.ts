@@ -30,6 +30,7 @@ const STATUS_MAP: Readonly<Record<string, StatusDescriptor>> = {
   // UnitStatus
   AVAILABLE: { label: 'Disponível', tone: 'success' },
   OCCUPIED: { label: 'Ocupada', tone: 'info' },
+  NOTICE_PERIOD: { label: 'Aviso prévio', tone: 'warning' },
   MAINTENANCE: { label: 'Manutenção', tone: 'warning' },
   RESERVED: { label: 'Reservada', tone: 'neutral' },
 
@@ -39,8 +40,13 @@ const STATUS_MAP: Readonly<Record<string, StatusDescriptor>> = {
   RECEIVED: { label: 'Recebida', tone: 'success' },
   CONFIRMED: { label: 'Confirmada', tone: 'success' },
   OVERDUE: { label: 'Em atraso', tone: 'danger' },
+  RENEGOTIATED: { label: 'Renegociada', tone: 'info' },
   REFUNDED: { label: 'Estornada', tone: 'neutral' },
   CANCELED: { label: 'Cancelada', tone: 'neutral' },
+
+  // Subscription Status
+  TRIALING: { label: 'Teste 14 dias', tone: 'info' },
+  PAST_DUE: { label: 'Pagamento pendente', tone: 'danger' },
 
   // LeaseStatus
   ACTIVE: { label: 'Ativo', tone: 'success' },

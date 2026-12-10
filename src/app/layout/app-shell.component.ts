@@ -22,6 +22,7 @@ import { filter } from 'rxjs';
 import { AuthStore } from '../core/auth/auth.store';
 import { DashboardAlertsStore } from '../core/state/dashboard-alerts.store';
 import { ShellAlertsStore } from '../core/state/shell-alerts.store';
+import { SubscriptionStore } from '../core/subscription/subscription.store';
 import { ThemeStore } from '../core/theme/theme.store';
 import { KmStatusPillComponent } from '../shared/components/status-pill/km-status-pill.component';
 import { KmThemeToggleComponent } from '../shared/components/theme-toggle/km-theme-toggle.component';
@@ -50,11 +51,14 @@ const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
 ];
 
 const URL_SECTION_FALLBACKS: readonly { prefix: string; label: string }[] = [
+  { prefix: '/settings/plan', label: 'Configurações · Plano e Assinatura' },
+  { prefix: '/settings/company', label: 'Configurações · Empresa' },
   { prefix: '/settings/notifications', label: 'Configurações · Notificações (WhatsApp)' },
   { prefix: '/settings/payment-gateway', label: 'Configurações · Gateway de Pagamentos' },
   { prefix: '/settings/payments', label: 'Configurações · Gateway de Pagamentos' },
   { prefix: '/settings/team', label: 'Configurações · Equipe' },
   { prefix: '/settings', label: 'Configurações' },
+  { prefix: '/reports/projections', label: 'Inteligência Financeira · Projeções (12 meses)' },
   { prefix: '/reports/cashflow', label: 'Inteligência Financeira · Fluxo de Caixa' },
   { prefix: '/reports/profitability', label: 'Inteligência Financeira · Rentabilidade & ROI' },
   { prefix: '/reports/delinquency', label: 'Inteligência Financeira · Inadimplência' },
@@ -106,6 +110,7 @@ export class AppShellComponent {
   protected readonly authStore = inject(AuthStore);
   protected readonly shellAlerts = inject(ShellAlertsStore);
   protected readonly dashboardAlerts = inject(DashboardAlertsStore);
+  protected readonly subscriptionStore = inject(SubscriptionStore);
   protected readonly themeStore = inject(ThemeStore);
 
   protected readonly navItems = PRIMARY_NAV_ITEMS;
@@ -160,6 +165,7 @@ export class AppShellComponent {
 
   constructor() {
     this.currentSection.set(this.resolveCurrentSection());
+    this.subscriptionStore.ensureLoaded();
 
     this.router.events
       .pipe(
@@ -229,6 +235,7 @@ export class AppShellComponent {
   protected logout(): void {
     this.closeMobileDrawer();
     this.dashboardAlerts.clear();
+    this.subscriptionStore.clear();
     this.authStore.logout().subscribe();
   }
 

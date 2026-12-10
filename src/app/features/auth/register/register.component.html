@@ -9,9 +9,10 @@
     </div>
 
     <header class="km-auth-header">
-      <h1 id="register-heading" class="km-page-title">Criar conta da organização</h1>
+      <h1 id="register-heading" class="km-page-title">Teste grátis por 14 dias</h1>
       <p class="km-page-subtitle">
-        Configure sua carteira de imóveis e unidades como pessoa física ou imobiliária.
+        Cadastre sua organização com CPF ou CNPJ válido para liberar o teste gratuito de 14 dias
+        (até 1 imóvel) e assine um plano quando quiser liberar contratos, cobranças e WhatsApp.
       </p>
     </header>
 
@@ -73,6 +74,9 @@
           formControlName="document"
           (blur)="onDocumentBlur()"
         />
+        <small class="km-field__hint">
+          Obrigatório e validado pela Receita Federal para ativação única do teste gratuito de 14 dias.
+        </small>
         @if (isInvalid('document')) {
           <small class="km-field__error">
             @if (form.controls.document.hasError('required')) {

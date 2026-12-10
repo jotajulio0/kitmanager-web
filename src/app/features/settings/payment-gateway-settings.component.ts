@@ -28,6 +28,7 @@ import {
 } from '../../core/api/api-types';
 import { MappedPaymentError, mapPaymentError } from '../../core/api/payment-error.util';
 import { isTrustedMercadoPagoAuthorizeUrl } from '../../core/utils/payment-security.util';
+import { KmPaywallGateComponent } from '../../shared/components/paywall-gate/km-paywall-gate.component';
 import { KmStatusPillComponent } from '../../shared/components/status-pill/km-status-pill.component';
 import {
   SettingsService,
@@ -49,6 +50,7 @@ type MercadoPagoBillingType = 'PIX' | 'BOLETO';
     SelectButtonModule,
     SkeletonModule,
     ToggleSwitchModule,
+    KmPaywallGateComponent,
     KmStatusPillComponent,
   ],
   templateUrl: './payment-gateway-settings.component.html',

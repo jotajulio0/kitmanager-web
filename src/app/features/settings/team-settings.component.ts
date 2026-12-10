@@ -14,6 +14,7 @@ import { CreateOrgUserRequest, OrgUserResponse } from '../../core/api/api-types'
 import { ParsedProblemDetail, parseProblemDetail } from '../../core/api/problem-detail.util';
 import { AuthStore } from '../../core/auth/auth.store';
 import { KmEmptyStateComponent } from '../../shared/components/empty-state/km-empty-state.component';
+import { KmPaywallGateComponent } from '../../shared/components/paywall-gate/km-paywall-gate.component';
 import { KmStatusPillComponent } from '../../shared/components/status-pill/km-status-pill.component';
 import { SettingsService } from './settings.service';
 
@@ -30,6 +31,7 @@ import { SettingsService } from './settings.service';
     SkeletonModule,
     TableModule,
     KmEmptyStateComponent,
+    KmPaywallGateComponent,
     KmStatusPillComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -96,6 +98,11 @@ import { SettingsService } from './settings.service';
     }
   `,
   template: `
+    <km-paywall-gate
+      feature="team_invite"
+      title="Gestão de Equipe exclusiva para assinantes"
+      description="Adicione gerentes e visualizadores com permissões granulares para colaborar na administração dos seus imóveis."
+    >
     <div class="km-team-header">
       <div>
         <h2 class="km-section-title">Membros da Organização</h2>
@@ -170,6 +177,7 @@ import { SettingsService } from './settings.service';
         </p-table>
       }
     </section>
+    </km-paywall-gate>
 
     <p-dialog
       [visible]="dialogVisible()"

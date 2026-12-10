@@ -418,6 +418,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organization/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get commercial profile and branding settings for the current organization */
+        get: operations["getOrganizationProfile"];
+        /** Update organization commercial profile and document preferences (ADMIN) */
+        put: operations["updateOrganizationProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Generate a short-lived presigned URL to preview the organization's branding logo */
+        get: operations["getOrganizationLogoURL"];
+        put?: never;
+        /** Upload or replace the organization's PNG/JPEG branding logo (ADMIN, max 2 MiB) */
+        post: operations["uploadOrganizationLogo"];
+        /** Remove the organization's branding logo (ADMIN) */
+        delete: operations["deleteOrganizationLogo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/properties": {
         parameters: {
             query?: never;
@@ -812,7 +849,26 @@ export interface paths {
         /** List organization invoices with optional filters */
         get: operations["listInvoices"];
         put?: never;
-        post?: never;
+        /** Create a manual MONTHLY, EXTRA, or DEPOSIT invoice (optionally already paid) (ADMIN, MANAGER) */
+        post: operations["createInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/agreements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List debt renegotiation agreements for the organization */
+        get: operations["listDebtAgreements"];
+        put?: never;
+        /** Renegotiate open/overdue invoices of a single lease into exact-cent installment invoices (ADMIN, MANAGER) */
+        post: operations["createDebtAgreement"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1643,6 +1699,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get current SaaS subscription status, trial countdown, usage quotas, feature locks, and plan catalog */
+        get: operations["getSubscriptionStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscription/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Subscribe to a paid KitManager SaaS plan via in-app Mercado Pago Preapproval checkout (ADMIN) */
+        post: operations["checkoutSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscription/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel the organization's active Mercado Pago SaaS subscription (ADMIN) */
+        post: operations["cancelSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/mercadopago/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive Mercado Pago Preapproval subscription lifecycle notifications (HMAC-SHA256 verified) */
+        post: operations["handleMercadoPagoSubscriptionWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate (dry_run=true) or bulk import properties, units, tenants, and leases from CSV (ADMIN, MANAGER) */
+        post: operations["importPortfolioCSV"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/cashflow-projection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forecast 6-24 months of rental cashflow with anniversary index readjustments and optional estimated expenses */
+        get: operations["getCashflowProjectionReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1675,19 +1833,21 @@ export interface components {
         /** @enum {string} */
         DocumentType: "CPF" | "CNPJ";
         /** @enum {string} */
-        UnitStatus: "AVAILABLE" | "OCCUPIED" | "MAINTENANCE" | "RESERVED";
+        UnitStatus: "AVAILABLE" | "OCCUPIED" | "NOTICE_PERIOD" | "MAINTENANCE" | "RESERVED";
         /** @enum {string} */
         AttachmentCategory: "INSPECTION_IN" | "INSPECTION_OUT" | "ID_DOCUMENT" | "INCOME_PROOF" | "CONTRACT_PDF" | "OTHER";
         /** @enum {string} */
         LeaseStatus: "ACTIVE" | "ENDED" | "CANCELED";
         /** @enum {string} */
-        ReadjustmentIndex: "IPCA" | "IGPM" | "FIXED";
+        ReadjustmentIndex: "IPCA" | "IGPM" | "INPC" | "FIXED";
         /** @enum {string} */
         GuaranteeType: "DEPOSIT" | "GUARANTOR" | "INSURANCE" | "NONE";
         /** @enum {string} */
-        InvoiceStatus: "PENDING" | "PAID" | "OVERDUE" | "CANCELED";
+        InvoiceStatus: "PENDING" | "PAID" | "OVERDUE" | "CANCELED" | "RENEGOTIATED";
         /** @enum {string} */
-        InvoiceItemType: "RENT" | "CONDO" | "WATER" | "ELECTRICITY" | "DISCOUNT" | "EXTRA";
+        InvoiceChargeKind: "MONTHLY" | "EXTRA" | "DEPOSIT" | "AGREEMENT";
+        /** @enum {string} */
+        InvoiceItemType: "RENT" | "CONDO" | "IPTU" | "WATER" | "ELECTRICITY" | "DISCOUNT" | "EXTRA";
         /** @enum {string} */
         PaymentMethod: "PIX" | "CASH" | "TRANSFER" | "BOLETO";
         /** @enum {string} */
@@ -1901,10 +2061,24 @@ export interface components {
         TenantRequest: {
             full_name: string;
             cpf: string;
+            document_type?: components["schemas"]["DocumentType"];
+            internal_code?: string | null;
             rg?: string | null;
+            rg_issuer?: string | null;
+            /** Format: date */
+            birth_date?: string | null;
+            nationality?: string | null;
+            marital_status?: string | null;
             phone: string;
             /** Format: email */
             email?: string | null;
+            zip_code?: string | null;
+            street?: string | null;
+            number?: string | null;
+            complement?: string | null;
+            neighborhood?: string | null;
+            city?: string | null;
+            state?: string | null;
             emergency_contact_name?: string | null;
             emergency_contact_phone?: string | null;
             profession?: string | null;
@@ -1913,6 +2087,12 @@ export interface components {
              * @default 0
              */
             monthly_income_cents: number;
+            guarantor_name?: string | null;
+            guarantor_document?: string | null;
+            guarantor_phone?: string | null;
+            /** Format: email */
+            guarantor_email?: string | null;
+            notes?: string | null;
             /**
              * @description Optional; defaults to true on creation
              * @default true
@@ -1926,14 +2106,33 @@ export interface components {
             organization_id: string;
             full_name: string;
             cpf: string;
+            document_type: components["schemas"]["DocumentType"];
+            internal_code?: string | null;
             rg?: string | null;
+            rg_issuer?: string | null;
+            /** Format: date */
+            birth_date?: string | null;
+            nationality?: string | null;
+            marital_status?: string | null;
             phone: string;
             email?: string | null;
+            zip_code?: string | null;
+            street?: string | null;
+            number?: string | null;
+            complement?: string | null;
+            neighborhood?: string | null;
+            city?: string | null;
+            state?: string | null;
             emergency_contact_name?: string | null;
             emergency_contact_phone?: string | null;
             profession?: string | null;
             /** Format: int64 */
             monthly_income_cents: number;
+            guarantor_name?: string | null;
+            guarantor_document?: string | null;
+            guarantor_phone?: string | null;
+            guarantor_email?: string | null;
+            notes?: string | null;
             whatsapp_notifications_enabled: boolean;
             /** Format: date-time */
             whatsapp_opt_in_at?: string | null;
@@ -2009,6 +2208,11 @@ export interface components {
              * @default 0
              */
             condo_fee_cents: number;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            iptu_fee_cents: number;
             readjustment_index: components["schemas"]["ReadjustmentIndex"];
             guarantee_type: components["schemas"]["GuaranteeType"];
             /**
@@ -2018,6 +2222,7 @@ export interface components {
             deposit_amount_cents: number;
             /** @default false */
             generate_deposit_invoice: boolean;
+            additional_clauses?: string | null;
         };
         TerminateLeaseRequest: {
             /** Format: date */
@@ -2042,12 +2247,15 @@ export interface components {
             rent_amount_cents: number;
             /** Format: int64 */
             condo_fee_cents: number;
+            /** Format: int64 */
+            iptu_fee_cents: number;
             readjustment_index: components["schemas"]["ReadjustmentIndex"];
             guarantee_type: components["schemas"]["GuaranteeType"];
             /** Format: int64 */
             deposit_amount_cents: number;
             /** Format: date-time */
             deposit_returned_at?: string | null;
+            additional_clauses?: string | null;
             status: components["schemas"]["LeaseStatus"];
             termination_reason?: string | null;
             /** Format: date-time */
@@ -2090,7 +2298,7 @@ export interface components {
         };
         AddInvoiceItemRequest: {
             /** @enum {string} */
-            item_type: "WATER" | "ELECTRICITY" | "DISCOUNT" | "EXTRA";
+            item_type: "IPTU" | "WATER" | "ELECTRICITY" | "DISCOUNT" | "EXTRA";
             description: string;
             /**
              * Format: int64
@@ -2142,6 +2350,11 @@ export interface components {
             /** Format: int64 */
             paid_amount_cents: number;
             status: components["schemas"]["InvoiceStatus"];
+            charge_kind: components["schemas"]["InvoiceChargeKind"];
+            billing_note?: string | null;
+            internal_notes?: string | null;
+            /** Format: uuid */
+            agreement_id?: string | null;
             /** Format: date-time */
             paid_at?: string | null;
             payment_method?: components["schemas"]["PaymentMethod"] | null;
@@ -2297,6 +2510,18 @@ export interface components {
             units: components["schemas"]["UnitMetrics"];
             financials: components["schemas"]["FinancialSummary"];
             alerts: components["schemas"]["DashboardAlerts"];
+            onboarding: components["schemas"]["OnboardingProgress"];
+        };
+        OnboardingProgress: {
+            has_property: boolean;
+            has_unit: boolean;
+            has_tenant: boolean;
+            has_lease: boolean;
+            has_payment_gateway: boolean;
+            has_invoice: boolean;
+            has_signature: boolean;
+            completed_steps: number;
+            total_steps: number;
         };
         UnitMetrics: {
             /** Format: int64 */
@@ -2305,6 +2530,8 @@ export interface components {
             available: number;
             /** Format: int64 */
             occupied: number;
+            /** Format: int64 */
+            notice_period: number;
             /** Format: int64 */
             maintenance: number;
             /** Format: int64 */
@@ -3636,6 +3863,273 @@ export interface components {
             tsa_stamped_at?: string;
             signers: components["schemas"]["PublicVerifiedSigner"][];
         };
+        OrganizationProfileResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            document: string;
+            document_type: components["schemas"]["DocumentType"];
+            email?: string | null;
+            phone?: string | null;
+            creci?: string | null;
+            zip_code?: string | null;
+            street?: string | null;
+            number?: string | null;
+            complement?: string | null;
+            neighborhood?: string | null;
+            city?: string | null;
+            state?: string | null;
+            has_logo: boolean;
+            show_logo_in_documents: boolean;
+            hide_contact_in_contract: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        UpdateOrganizationProfileRequest: {
+            name: string;
+            /** Format: email */
+            email?: string | null;
+            phone?: string | null;
+            creci?: string | null;
+            zip_code?: string | null;
+            street?: string | null;
+            number?: string | null;
+            complement?: string | null;
+            neighborhood?: string | null;
+            city?: string | null;
+            state?: string | null;
+            show_logo_in_documents: boolean;
+            hide_contact_in_contract: boolean;
+        };
+        OrganizationLogoURLResponse: {
+            /** Format: uri */
+            url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        CreateInvoiceRequest: {
+            /** Format: uuid */
+            lease_id: string;
+            /** @enum {string} */
+            charge_kind: "MONTHLY" | "EXTRA" | "DEPOSIT";
+            /** Format: date */
+            reference_month: string;
+            /** Format: date */
+            due_date: string;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            rent_cents: number;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            condo_cents: number;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            iptu_cents: number;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            extra_cents: number;
+            extra_description?: string | null;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            deposit_cents: number;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            discount_cents: number;
+            billing_note?: string | null;
+            internal_notes?: string | null;
+            /** @default false */
+            already_paid: boolean;
+            payment_method?: components["schemas"]["PaymentMethod"] | null;
+            /** Format: date-time */
+            paid_at?: string | null;
+            /** @default false */
+            issue_gateway_charge: boolean;
+        };
+        CreateDebtAgreementRequest: {
+            invoice_ids: string[];
+            /** Format: int64 */
+            negotiated_total_cents: number;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            down_payment_cents: number;
+            installments_count: number;
+            /** Format: date */
+            first_due_date: string;
+            notes?: string | null;
+        };
+        DebtAgreementResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organization_id: string;
+            /** Format: uuid */
+            lease_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            /** Format: int64 */
+            original_total_cents: number;
+            /** Format: int64 */
+            negotiated_total_cents: number;
+            /** Format: int64 */
+            down_payment_cents: number;
+            installments_count: number;
+            /** Format: date */
+            first_due_date: string;
+            notes?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            generated_invoices?: components["schemas"]["InvoiceResponse"][];
+        };
+        ListDebtAgreementsResponse: {
+            data: components["schemas"]["DebtAgreementResponse"][];
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            offset: number;
+        };
+        SubscriptionPlanSpec: {
+            /** @enum {string} */
+            code: "TRIAL" | "STARTER" | "PRO" | "GROWTH" | "ENTERPRISE";
+            name: string;
+            description: string;
+            /** Format: int64 */
+            price_cents: number;
+            /** Format: int32 */
+            max_properties?: number | null;
+            /** Format: int32 */
+            max_units?: number | null;
+            /** Format: int32 */
+            monthly_whatsapp_quota?: number | null;
+            is_popular: boolean;
+            contact_only: boolean;
+            features: string[];
+        };
+        SubscriptionUsageMetrics: {
+            /** Format: int64 */
+            properties_used: number;
+            /** Format: int32 */
+            max_properties?: number | null;
+            /** Format: int64 */
+            units_used: number;
+            /** Format: int32 */
+            max_units: number;
+            /** Format: int64 */
+            whatsapp_used_month: number;
+            /** Format: int32 */
+            monthly_whatsapp_quota: number;
+        };
+        SubscriptionFeatureAccess: {
+            leases: boolean;
+            signatures: boolean;
+            billing: boolean;
+            whatsapp: boolean;
+            team_invite: boolean;
+            imports: boolean;
+            agreements: boolean;
+            projections: boolean;
+        };
+        SubscriptionStatusResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organization_id: string;
+            /** @enum {string} */
+            plan_code: "TRIAL" | "STARTER" | "PRO" | "GROWTH" | "ENTERPRISE";
+            /** @enum {string} */
+            billing_cycle: "MONTHLY" | "ANNUAL";
+            /** @enum {string} */
+            status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELED";
+            is_paid_active: boolean;
+            /** Format: int64 */
+            price_cents: number;
+            /** Format: date-time */
+            trial_ends_at?: string | null;
+            trial_days_remaining: number;
+            trial_expired: boolean;
+            /** Format: date-time */
+            current_period_start?: string | null;
+            /** Format: date-time */
+            current_period_end?: string | null;
+            /** Format: date-time */
+            canceled_at?: string | null;
+            external_provider?: string | null;
+            usage: components["schemas"]["SubscriptionUsageMetrics"];
+            features: components["schemas"]["SubscriptionFeatureAccess"];
+            plans: components["schemas"]["SubscriptionPlanSpec"][];
+            checkout_enabled: boolean;
+            checkout_public_key?: string | null;
+            enterprise_contact_url?: string | null;
+        };
+        CheckoutSubscriptionRequest: {
+            /** @enum {string} */
+            plan_code: "STARTER" | "PRO" | "GROWTH";
+            card_token_id: string;
+            /** Format: email */
+            payer_email: string;
+            payer_document: string;
+        };
+        PortfolioImportRowError: {
+            row: number;
+            field?: string;
+            message: string;
+        };
+        PortfolioImportReport: {
+            dry_run: boolean;
+            total_rows: number;
+            processed_rows: number;
+            created_properties: number;
+            created_units: number;
+            created_tenants: number;
+            created_leases: number;
+            errors: components["schemas"]["PortfolioImportRowError"][];
+        };
+        CashflowProjectionMonth: {
+            month: string;
+            active_leases_count: number;
+            /** Format: int64 */
+            projected_revenue_cents: number;
+            /** Format: int64 */
+            estimated_expenses_cents: number;
+            /** Format: int64 */
+            projected_net_cents: number;
+            /** Format: int64 */
+            cumulative_net_cents: number;
+            readjusted_leases_count: number;
+        };
+        CashflowProjectionTotals: {
+            /** Format: int64 */
+            projected_revenue_cents: number;
+            /** Format: int64 */
+            estimated_expenses_cents: number;
+            /** Format: int64 */
+            projected_net_cents: number;
+        };
+        CashflowProjectionResponse: {
+            months: number;
+            /** Format: uuid */
+            property_id?: string | null;
+            include_estimated_expenses: boolean;
+            /** Format: int64 */
+            estimated_monthly_expense_cents: number;
+            series: components["schemas"]["CashflowProjectionMonth"][];
+            totals: components["schemas"]["CashflowProjectionTotals"];
+        };
     };
     responses: {
         /** @description Bad Request (RFC 7807) */
@@ -3649,6 +4143,15 @@ export interface components {
         };
         /** @description Unauthorized (RFC 7807) */
         ProblemUnauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /** @description Payment Required — active paid subscription or higher plan quota required (RFC 7807) */
+        ProblemPaymentRequired: {
             headers: {
                 [name: string]: unknown;
             };
@@ -4539,6 +5042,137 @@ export interface operations {
             403: components["responses"]["ProblemForbidden"];
             404: components["responses"]["ProblemNotFound"];
             409: components["responses"]["ProblemConflict"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getOrganizationProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Organization commercial profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationProfileResponse"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            404: components["responses"]["ProblemNotFound"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    updateOrganizationProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOrganizationProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated organization profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationProfileResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            422: components["responses"]["ProblemValidation"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getOrganizationLogoURL: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Presigned logo download URL */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationLogoURLResponse"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            404: components["responses"]["ProblemNotFound"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    uploadOrganizationLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated organization profile with has_logo=true */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationProfileResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            422: components["responses"]["ProblemValidation"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    deleteOrganizationLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated organization profile with has_logo=false */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationProfileResponse"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -5609,6 +6243,8 @@ export interface operations {
                 lease_id?: string;
                 tenant_id?: string;
                 reference_month?: string;
+                charge_kind?: components["schemas"]["InvoiceChargeKind"];
+                due_within_days?: number;
                 limit?: components["parameters"]["LimitParam"];
                 offset?: components["parameters"]["OffsetParam"];
             };
@@ -5629,6 +6265,98 @@ export interface operations {
             };
             400: components["responses"]["ProblemBadRequest"];
             401: components["responses"]["ProblemUnauthorized"];
+            402: components["responses"]["ProblemPaymentRequired"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    createInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInvoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Created invoice with itemized line items */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            402: components["responses"]["ProblemPaymentRequired"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            422: components["responses"]["ProblemValidation"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    listDebtAgreements: {
+        parameters: {
+            query?: {
+                tenant_id?: string;
+                limit?: components["parameters"]["LimitParam"];
+                offset?: components["parameters"]["OffsetParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated debt agreements */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListDebtAgreementsResponse"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            402: components["responses"]["ProblemPaymentRequired"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    createDebtAgreement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDebtAgreementRequest"];
+            };
+        };
+        responses: {
+            /** @description Created debt agreement and generated installment invoices */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtAgreementResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            402: components["responses"]["ProblemPaymentRequired"];
+            403: components["responses"]["ProblemForbidden"];
+            404: components["responses"]["ProblemNotFound"];
+            409: components["responses"]["ProblemConflict"];
+            422: components["responses"]["ProblemValidation"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };
@@ -7392,6 +8120,172 @@ export interface operations {
             400: components["responses"]["ProblemBadRequest"];
             404: components["responses"]["ProblemNotFound"];
             429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getSubscriptionStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Organization subscription status and authoritative plan catalog */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionStatusResponse"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    checkoutSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Activated or pending recurring subscription status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionStatusResponse"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            422: components["responses"]["ProblemValidation"];
+            500: components["responses"]["ProblemInternalServerError"];
+            502: components["responses"]["ProblemServiceUnavailable"];
+            503: components["responses"]["ProblemServiceUnavailable"];
+        };
+    };
+    cancelSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canceled subscription status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionStatusResponse"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            403: components["responses"]["ProblemForbidden"];
+            409: components["responses"]["ProblemConflict"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    handleMercadoPagoSubscriptionWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Webhook acknowledged */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAckResponse"];
+                };
+            };
+            401: components["responses"]["ProblemUnauthorized"];
+            429: components["responses"]["ProblemTooManyRequests"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    importPortfolioCSV: {
+        parameters: {
+            query?: {
+                dry_run?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description CSV import report with created counts and row-level errors */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioImportReport"];
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            402: components["responses"]["ProblemPaymentRequired"];
+            403: components["responses"]["ProblemForbidden"];
+            413: components["responses"]["ProblemPayloadTooLarge"];
+            422: components["responses"]["ProblemValidation"];
+            500: components["responses"]["ProblemInternalServerError"];
+        };
+    };
+    getCashflowProjectionReport: {
+        parameters: {
+            query?: {
+                months?: number;
+                property_id?: string;
+                include_estimated_expenses?: boolean;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cashflow projection JSON or semicolon UTF-8 BOM CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashflowProjectionResponse"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["ProblemBadRequest"];
+            401: components["responses"]["ProblemUnauthorized"];
+            404: components["responses"]["ProblemNotFound"];
             500: components["responses"]["ProblemInternalServerError"];
         };
     };

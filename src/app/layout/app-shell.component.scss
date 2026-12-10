@@ -1,3 +1,42 @@
+.km-trial-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 1.5rem;
+  background: var(--km-pill-warning-bg, #fffbeb);
+  border-bottom: 1px solid var(--km-border-subtle);
+  color: var(--km-pill-warning-text, #92400e);
+  font-size: 0.84rem;
+}
+
+.km-trial-banner--expired {
+  background: var(--km-pill-danger-bg, #fef2f2);
+  color: var(--km-pill-danger-text, #991b1b);
+}
+
+.km-trial-banner__text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  line-height: 1.4;
+}
+
+.km-trial-banner__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-decoration: none;
+  background: var(--km-accent-bg);
+  color: var(--km-accent-text);
+  white-space: nowrap;
+}
+
 :host {
   display: block;
   width: 100%;

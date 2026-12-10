@@ -145,6 +145,41 @@
       </div>
     </header>
 
+    @if (subscriptionStore.loaded() && !subscriptionStore.isPaidActive()) {
+      <div
+        class="km-trial-banner"
+        [class.km-trial-banner--expired]="subscriptionStore.trialExpired()"
+        role="status"
+      >
+        <div class="km-trial-banner__text">
+          <i
+            class="pi"
+            [class.pi-clock]="!subscriptionStore.trialExpired()"
+            [class.pi-exclamation-triangle]="subscriptionStore.trialExpired()"
+            aria-hidden="true"
+          ></i>
+          @if (subscriptionStore.trialExpired()) {
+            <span>
+              <strong>Seu teste gratuito de 14 dias encerrou.</strong> Assine um plano para liberar
+              contratos, cobranças, WhatsApp e novos imóveis.
+            </span>
+          } @else {
+            <span>
+              <strong>Teste gratuito de 14 dias:</strong>
+              restam <strong>{{ subscriptionStore.trialDaysRemaining() }}</strong>
+              {{ subscriptionStore.trialDaysRemaining() === 1 ? 'dia' : 'dias' }} (limite de 1 imóvel).
+              Assine a partir de R$ 39,90/mês para liberar todos os módulos.
+            </span>
+          }
+        </div>
+        @if (authStore.hasRole('ADMIN')) {
+          <a class="km-trial-banner__cta" routerLink="/settings/plan">
+            Ver planos <i class="pi pi-arrow-right" aria-hidden="true"></i>
+          </a>
+        }
+      </div>
+    }
+
     <main class="km-shell__content">
       <router-outlet />
     </main>

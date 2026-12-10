@@ -170,6 +170,7 @@ export class DashboardComponent implements OnInit {
       total: 0,
       available: 0,
       occupied: 0,
+      notice_period: 0,
       maintenance: 0,
       reserved: 0,
       occupancy_rate_percent: 0,

@@ -54,6 +54,7 @@ export interface PortalSecondCopyResult {
 const ITEM_TYPE_LABELS: Readonly<Record<InvoiceItemType, string>> = {
   RENT: 'Aluguel',
   CONDO: 'Condomínio',
+  IPTU: 'IPTU',
   WATER: 'Água',
   ELECTRICITY: 'Energia',
   DISCOUNT: 'Desconto',
@@ -83,6 +84,7 @@ const GUARANTEE_TYPE_LABELS: Readonly<Record<GuaranteeType, string>> = {
 const READJUSTMENT_INDEX_LABELS: Readonly<Record<ReadjustmentIndex, string>> = {
   IPCA: 'IPCA',
   IGPM: 'IGP-M',
+  INPC: 'INPC',
   FIXED: 'Valor fixo',
 };
 

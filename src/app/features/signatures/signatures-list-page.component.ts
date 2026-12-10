@@ -33,6 +33,7 @@ import {
 } from '../../core/signatures/signature.utils';
 import { KmEmptyStateComponent } from '../../shared/components/empty-state/km-empty-state.component';
 import { KmPageHeaderComponent } from '../../shared/components/page-header/km-page-header.component';
+import { KmPaywallGateComponent } from '../../shared/components/paywall-gate/km-paywall-gate.component';
 import { KmStatusPillComponent } from '../../shared/components/status-pill/km-status-pill.component';
 import { HasRoleDirective } from '../../shared/directives/has-role.directive';
 import { CreateEnvelopeModalComponent } from './create-envelope-modal.component';
@@ -55,6 +56,7 @@ interface FilterOption<T> {
     TableModule,
     HasRoleDirective,
     KmPageHeaderComponent,
+    KmPaywallGateComponent,
     KmEmptyStateComponent,
     KmStatusPillComponent,
     CreateEnvelopeModalComponent,

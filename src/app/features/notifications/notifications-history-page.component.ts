@@ -28,6 +28,7 @@ import {
 } from '../../core/api/problem-detail.util';
 import { KmEmptyStateComponent } from '../../shared/components/empty-state/km-empty-state.component';
 import { KmPageHeaderComponent } from '../../shared/components/page-header/km-page-header.component';
+import { KmPaywallGateComponent } from '../../shared/components/paywall-gate/km-paywall-gate.component';
 import { KmStatusPillComponent } from '../../shared/components/status-pill/km-status-pill.component';
 import { HasRoleDirective } from '../../shared/directives/has-role.directive';
 import {
@@ -69,6 +70,7 @@ const ENTITY_TYPE_LABELS: Readonly<Record<KnownNotificationEntityType, string>> 
     HasRoleDirective,
     KmEmptyStateComponent,
     KmPageHeaderComponent,
+    KmPaywallGateComponent,
     KmStatusPillComponent,
   ],
   templateUrl: './notifications-history-page.component.html',
