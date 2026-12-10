@@ -9,10 +9,11 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ChartData, ChartOptions, TooltipItem } from 'chart.js';
 import { ButtonModule } from 'primeng/button';
 import { ChartModule } from 'primeng/chart';
+import { ProgressBarModule } from 'primeng/progressbar';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
@@ -29,6 +30,7 @@ import {
 import { KmStatusPillComponent } from '../../shared/components/status-pill/km-status-pill.component';
 import { HasRoleDirective } from '../../shared/directives/has-role.directive';
 import { CentsToBrlPipe } from '../../shared/pipes/cents-to-brl.pipe';
+import { ImportPortfolioDialogComponent } from './import-portfolio-dialog.component';
 import {
   DashboardDataSnapshot,
   DashboardInvoiceRow,
@@ -57,8 +59,10 @@ interface LegendSeriesItem {
   imports: [
     DatePipe,
     FormsModule,
+    RouterLink,
     ButtonModule,
     ChartModule,
+    ProgressBarModule,
     SelectButtonModule,
     SkeletonModule,
     TableModule,
@@ -69,6 +73,7 @@ interface LegendSeriesItem {
     KmStatusPillComponent,
     KmEmptyStateComponent,
     KmSegmentedBarComponent,
+    ImportPortfolioDialogComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
@@ -84,6 +89,55 @@ export class DashboardComponent implements OnInit {
   protected readonly snapshot = signal<DashboardDataSnapshot | null>(null);
   protected readonly period = signal<DashboardPeriod>('monthly');
   protected readonly hiddenSeries = signal<ReadonlySet<SeriesKey>>(new Set());
+  protected readonly importDialogVisible = signal(false);
+
+  protected readonly onboarding = computed(() => this.summary()?.onboarding ?? null);
+  protected readonly showOnboarding = computed(() => {
+    const ob = this.onboarding();
+    return Boolean(ob && ob.completed_steps < ob.total_steps);
+  });
+  protected readonly onboardingPercent = computed(() => {
+    const ob = this.onboarding();
+    if (!ob || ob.total_steps <= 0) {
+      return 0;
+    }
+    return Math.round((ob.completed_steps / ob.total_steps) * 100);
+  });
+  protected readonly onboardingSteps = computed(() => {
+    const ob = this.onboarding();
+    return [
+      {
+        key: 'property',
+        label: 'Cadastrar imóvel e unidade',
+        done: Boolean(ob?.has_property && ob?.has_unit),
+        route: '/properties',
+      },
+      {
+        key: 'tenant',
+        label: 'Cadastrar primeiro inquilino',
+        done: Boolean(ob?.has_tenant),
+        route: '/tenants',
+      },
+      {
+        key: 'lease',
+        label: 'Criar primeiro contrato',
+        done: Boolean(ob?.has_lease),
+        route: '/leases',
+      },
+      {
+        key: 'gateway',
+        label: 'Conectar Pix/Boleto automático',
+        done: Boolean(ob?.has_payment_gateway),
+        route: '/settings/payments',
+      },
+      {
+        key: 'billing',
+        label: 'Emitir fatura ou assinatura',
+        done: Boolean(ob?.has_invoice || ob?.has_signature),
+        route: '/billing/invoices',
+      },
+    ];
+  });
 
   protected readonly periodOptions: PeriodOption[] = [
     { label: 'Mensal', value: 'monthly' },

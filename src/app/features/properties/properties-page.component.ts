@@ -117,6 +117,7 @@ export class PropertiesPageComponent implements OnInit {
     { label: 'Todas', value: 'ALL' },
     { label: 'Disponíveis', value: 'AVAILABLE' },
     { label: 'Ocupadas', value: 'OCCUPIED' },
+    { label: 'Aviso prévio', value: 'NOTICE_PERIOD' },
     { label: 'Manutenção', value: 'MAINTENANCE' },
     { label: 'Reservadas', value: 'RESERVED' },
   ];

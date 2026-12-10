@@ -28,6 +28,14 @@
       <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
         <p-button
           type="button"
+          severity="secondary"
+          [outlined]="true"
+          icon="pi pi-file-import"
+          label="Importar CSV"
+          (onClick)="importDialogVisible.set(true)"
+        />
+        <p-button
+          type="button"
           icon="pi pi-plus"
           label="Novo Contrato"
           (onClick)="goToNewLease()"
@@ -35,6 +43,48 @@
       </ng-container>
     </div>
   </section>
+
+  <!-- Guided Onboarding Progress Card -->
+  @if (showOnboarding()) {
+    <section class="km-card km-onboarding-card" aria-label="Checklist de configuração inicial">
+      <div class="km-onboarding-head">
+        <div>
+          <h2 class="km-section-title" style="margin: 0">Comece em 5 minutos</h2>
+          <p class="km-page-subtitle" style="margin: 0.25rem 0 0">
+            Complete os passos abaixo para automatizar cobranças, contratos e notificações da sua carteira.
+          </p>
+        </div>
+        <km-status-pill
+          [label]="(onboarding()?.completed_steps ?? 0) + ' de ' + (onboarding()?.total_steps ?? 5) + ' concluídos'"
+          tone="info"
+        />
+      </div>
+
+      <p-progressbar
+        [value]="onboardingPercent()"
+        [showValue]="false"
+        [style]="{ height: '6px' }"
+      />
+
+      <div class="km-onboarding-steps">
+        @for (step of onboardingSteps(); track step.key) {
+          <a
+            class="km-onboarding-step"
+            [class.km-onboarding-step--done]="step.done"
+            [routerLink]="step.route"
+          >
+            <i
+              class="pi"
+              [class.pi-check-circle]="step.done"
+              [class.pi-circle]="!step.done"
+              aria-hidden="true"
+            ></i>
+            <span>{{ step.label }}</span>
+          </a>
+        }
+      </div>
+    </section>
+  }
 
   <!-- KPI Cards Row -->
   <section class="km-kpi-grid" aria-label="Indicadores principais">
@@ -284,3 +334,9 @@
     </section>
   }
 </div>
+
+<km-import-portfolio-dialog
+  [visible]="importDialogVisible()"
+  (visibleChange)="importDialogVisible.set($event)"
+  (imported)="loadData()"
+/>
