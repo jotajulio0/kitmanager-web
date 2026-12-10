@@ -9,20 +9,24 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { finalize } from 'rxjs';
-import { TenantRequest, TenantResponse } from '../../core/api/api-types';
+import { DocumentType, TenantRequest, TenantResponse } from '../../core/api/api-types';
 import { ParsedProblemDetail, parseProblemDetail } from '../../core/api/problem-detail.util';
+import { ViaCepService } from '../../core/api/viacep.service';
 import {
-  cpfValidator,
   digitsOnly,
   formatCpfCnpj,
   formatPhoneBr,
+  isValidCnpj,
+  isValidCpf,
 } from '../../core/utils/document.util';
 import { formatCentsToBrl, parseBrlInputToCents } from '../../core/utils/money.util';
 import { KmBrlMoneyInputDirective } from '../../shared/directives/brl-money-input.directive';
@@ -36,6 +40,8 @@ import { TenantsService } from './tenants.service';
     ButtonModule,
     DialogModule,
     InputTextModule,
+    SelectButtonModule,
+    TextareaModule,
     ToggleSwitchModule,
     KmBrlMoneyInputDirective,
   ],
@@ -95,7 +101,7 @@ import { TenantsService } from './tenants.service';
       [draggable]="false"
       [resizable]="false"
       [header]="dialogTitle()"
-      [style]="{ width: '620px', maxWidth: '95vw' }"
+      [style]="{ width: '720px', maxWidth: '95vw' }"
     >
       @if (serverError(); as error) {
         <div class="km-inline-error" role="alert">
@@ -112,14 +118,41 @@ import { TenantsService } from './tenants.service';
       }
 
       <form class="km-dialog-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        <div class="km-form-grid">
+          <div class="km-field">
+            <span class="km-field__label">Tipo de pessoa</span>
+            <p-selectbutton
+              formControlName="document_type"
+              [options]="docTypeOptions"
+              optionLabel="label"
+              optionValue="value"
+              [allowEmpty]="false"
+              (onChange)="onDocumentTypeChange()"
+            />
+          </div>
+          <div class="km-field">
+            <label class="km-field__label" for="tenant-code">Código interno (opcional)</label>
+            <input
+              id="tenant-code"
+              pInputText
+              type="text"
+              class="km-full"
+              placeholder="Ex.: INQ-042"
+              formControlName="internal_code"
+            />
+          </div>
+        </div>
+
         <div class="km-field">
-          <label class="km-field__label" for="tenant-name">Nome completo *</label>
+          <label class="km-field__label" for="tenant-name">
+            {{ form.controls.document_type.value === 'CNPJ' ? 'Razão social *' : 'Nome completo *' }}
+          </label>
           <input
             id="tenant-name"
             pInputText
             type="text"
             class="km-full"
-            placeholder="Nome completo do inquilino"
+            placeholder="Nome completo ou razão social"
             formControlName="full_name"
           />
           @if (isInvalid('full_name')) {
@@ -129,33 +162,79 @@ import { TenantsService } from './tenants.service';
 
         <div class="km-form-grid">
           <div class="km-field">
-            <label class="km-field__label" for="tenant-cpf">CPF *</label>
+            <label class="km-field__label" for="tenant-cpf">
+              {{ form.controls.document_type.value === 'CNPJ' ? 'CNPJ *' : 'CPF *' }}
+            </label>
             <input
               id="tenant-cpf"
               pInputText
               type="text"
               inputmode="numeric"
-              maxlength="14"
+              [attr.maxlength]="form.controls.document_type.value === 'CNPJ' ? 18 : 14"
               class="km-full km-numeric"
-              placeholder="000.000.000-00"
+              [placeholder]="form.controls.document_type.value === 'CNPJ' ? '00.000.000/0000-00' : '000.000.000-00'"
               formControlName="cpf"
               (blur)="formatCpfField()"
             />
             @if (isInvalid('cpf')) {
-              <small class="km-field__error">Informe um CPF válido.</small>
+              <small class="km-field__error">
+                Informe um {{ form.controls.document_type.value }} válido.
+              </small>
             }
           </div>
 
           <div class="km-field">
-            <label class="km-field__label" for="tenant-rg">RG</label>
+            <label class="km-field__label" for="tenant-rg">RG / Órgão Emissor</label>
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.5rem">
+              <input
+                id="tenant-rg"
+                pInputText
+                type="text"
+                class="km-full"
+                placeholder="Número do RG"
+                formControlName="rg"
+              />
+              <input
+                pInputText
+                type="text"
+                class="km-full"
+                placeholder="SSP/SP"
+                formControlName="rg_issuer"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="km-form-grid">
+          <div class="km-field">
+            <label class="km-field__label" for="tenant-birth">Data de nascimento</label>
             <input
-              id="tenant-rg"
+              id="tenant-birth"
               pInputText
-              type="text"
+              type="date"
               class="km-full"
-              placeholder="Opcional"
-              formControlName="rg"
+              formControlName="birth_date"
             />
+          </div>
+          <div class="km-field">
+            <label class="km-field__label" for="tenant-marital">Estado civil / Nacionalidade</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem">
+              <input
+                id="tenant-marital"
+                pInputText
+                type="text"
+                class="km-full"
+                placeholder="Solteiro(a), Casado(a)..."
+                formControlName="marital_status"
+              />
+              <input
+                pInputText
+                type="text"
+                class="km-full"
+                placeholder="Brasileiro(a)"
+                formControlName="nationality"
+              />
+            </div>
           </div>
         </div>
 
@@ -253,6 +332,72 @@ import { TenantsService } from './tenants.service';
           </div>
         </div>
 
+        <details>
+          <summary style="cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--km-text-primary); margin-bottom: 0.65rem">
+            Endereço completo, Fiador e Observações (usados no PDF do contrato)
+          </summary>
+          <div style="display: flex; flex-direction: column; gap: 0.85rem; padding-top: 0.5rem">
+            <div class="km-form-grid">
+              <div class="km-field">
+                <label class="km-field__label" for="tenant-cep">CEP</label>
+                <input
+                  id="tenant-cep"
+                  pInputText
+                  type="text"
+                  inputmode="numeric"
+                  class="km-full km-numeric"
+                  placeholder="01001-000"
+                  formControlName="zip_code"
+                  (blur)="lookupCep()"
+                />
+              </div>
+              <div class="km-field">
+                <label class="km-field__label" for="tenant-street">Logradouro</label>
+                <input id="tenant-street" pInputText type="text" class="km-full" formControlName="street" />
+              </div>
+              <div class="km-field">
+                <label class="km-field__label" for="tenant-number">Número / Compl.</label>
+                <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 0.5rem">
+                  <input id="tenant-number" pInputText type="text" class="km-full" placeholder="Nº" formControlName="number" />
+                  <input pInputText type="text" class="km-full" placeholder="Complemento" formControlName="complement" />
+                </div>
+              </div>
+              <div class="km-field">
+                <label class="km-field__label" for="tenant-neigh">Bairro / Cidade / UF</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 64px; gap: 0.45rem">
+                  <input id="tenant-neigh" pInputText type="text" class="km-full" placeholder="Bairro" formControlName="neighborhood" />
+                  <input pInputText type="text" class="km-full" placeholder="Cidade" formControlName="city" />
+                  <input pInputText type="text" maxlength="2" class="km-full" placeholder="UF" formControlName="state" />
+                </div>
+              </div>
+            </div>
+
+            <div class="km-form-grid">
+              <div class="km-field">
+                <label class="km-field__label" for="tenant-gname">Fiador — Nome completo</label>
+                <input id="tenant-gname" pInputText type="text" class="km-full" formControlName="guarantor_name" />
+              </div>
+              <div class="km-field">
+                <label class="km-field__label" for="tenant-gdoc">Fiador — CPF/CNPJ</label>
+                <input id="tenant-gdoc" pInputText type="text" inputmode="numeric" class="km-full km-numeric" formControlName="guarantor_document" />
+              </div>
+              <div class="km-field">
+                <label class="km-field__label" for="tenant-gphone">Fiador — Telefone</label>
+                <input id="tenant-gphone" pInputText type="tel" class="km-full" formControlName="guarantor_phone" />
+              </div>
+              <div class="km-field">
+                <label class="km-field__label" for="tenant-gemail">Fiador — E-mail</label>
+                <input id="tenant-gemail" pInputText type="email" class="km-full" formControlName="guarantor_email" />
+              </div>
+            </div>
+
+            <div class="km-field">
+              <label class="km-field__label" for="tenant-notes">Observações internas</label>
+              <textarea id="tenant-notes" pTextarea rows="2" class="km-full" formControlName="notes"></textarea>
+            </div>
+          </div>
+        </details>
+
         @if (!tenant()?.anonymized_at) {
           <label class="km-toggle-row km-toggle-row--standalone" for="tenant-whatsapp-optin">
             <div class="km-toggle-row__copy">
@@ -296,7 +441,13 @@ import { TenantsService } from './tenants.service';
 export class TenantFormDialogComponent {
   private readonly fb = inject(FormBuilder);
   private readonly tenantsService = inject(TenantsService);
+  private readonly viaCep = inject(ViaCepService);
   private readonly messageService = inject(MessageService);
+
+  protected readonly docTypeOptions: { label: string; value: DocumentType }[] = [
+    { label: 'Pessoa Física (CPF)', value: 'CPF' },
+    { label: 'Pessoa Jurídica (CNPJ)', value: 'CNPJ' },
+  ];
 
   readonly visible = input.required<boolean>();
   readonly tenant = input<TenantResponse | null>(null);
@@ -316,17 +467,71 @@ export class TenantFormDialogComponent {
   });
 
   protected readonly form = this.fb.nonNullable.group({
+    document_type: ['CPF' as DocumentType, [Validators.required]],
+    internal_code: ['', [Validators.maxLength(40)]],
     full_name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(150)]],
-    cpf: ['', [Validators.required, cpfValidator]],
+    cpf: ['', [Validators.required, (ctrl: AbstractControl): ValidationErrors | null => this.validateDocument(ctrl)]],
     rg: ['', [Validators.maxLength(30)]],
+    rg_issuer: ['', [Validators.maxLength(30)]],
+    birth_date: [''],
+    nationality: [''],
+    marital_status: [''],
     phone: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(30)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
+    zip_code: [''],
+    street: [''],
+    number: [''],
+    complement: [''],
+    neighborhood: [''],
+    city: [''],
+    state: ['', [Validators.maxLength(2)]],
     profession: ['', [Validators.maxLength(120)]],
     monthly_income_brl: ['R$ 0,00'],
     emergency_contact_name: ['', [Validators.maxLength(150)]],
     emergency_contact_phone: ['', [Validators.maxLength(30)]],
+    guarantor_name: ['', [Validators.maxLength(150)]],
+    guarantor_document: ['', [Validators.maxLength(18)]],
+    guarantor_phone: ['', [Validators.maxLength(30)]],
+    guarantor_email: ['', [Validators.email, Validators.maxLength(255)]],
+    notes: ['', [Validators.maxLength(2000)]],
     whatsapp_notifications_enabled: [true],
   });
+
+  private validateDocument(control: AbstractControl): ValidationErrors | null {
+    const raw = String(control.value ?? '');
+    const digits = digitsOnly(raw);
+    if (!digits) {
+      return null;
+    }
+    const type = this.form?.controls.document_type.value ?? 'CPF';
+    const valid = type === 'CNPJ' ? isValidCnpj(digits) : isValidCpf(digits);
+    return valid ? null : { invalidDocument: true };
+  }
+
+  protected onDocumentTypeChange(): void {
+    this.form.controls.cpf.updateValueAndValidity();
+  }
+
+  protected lookupCep(): void {
+    const digits = digitsOnly(this.form.controls.zip_code.value);
+    if (digits.length !== 8) {
+      return;
+    }
+    this.viaCep.lookup(digits).subscribe({
+      next: (res) => {
+        if (res.status !== 'found') {
+          return;
+        }
+        const addr = res.address;
+        this.form.patchValue({
+          street: addr.street || this.form.controls.street.value,
+          neighborhood: addr.neighborhood || this.form.controls.neighborhood.value,
+          city: addr.city || this.form.controls.city.value,
+          state: addr.state || this.form.controls.state.value,
+        });
+      },
+    });
+  }
 
   constructor() {
     effect(() => {
@@ -337,30 +542,66 @@ export class TenantFormDialogComponent {
       const editing = this.tenant();
       if (editing) {
         this.form.reset({
+          document_type: editing.document_type ?? 'CPF',
+          internal_code: editing.internal_code ?? '',
           full_name: editing.full_name,
           cpf: formatCpfCnpj(editing.cpf),
           rg: editing.rg ?? '',
+          rg_issuer: editing.rg_issuer ?? '',
+          birth_date: editing.birth_date ?? '',
+          nationality: editing.nationality ?? '',
+          marital_status: editing.marital_status ?? '',
           phone: formatPhoneBr(editing.phone),
           email: editing.email ?? '',
+          zip_code: editing.zip_code ?? '',
+          street: editing.street ?? '',
+          number: editing.number ?? '',
+          complement: editing.complement ?? '',
+          neighborhood: editing.neighborhood ?? '',
+          city: editing.city ?? '',
+          state: editing.state ?? '',
           profession: editing.profession ?? '',
           monthly_income_brl: formatCentsToBrl(editing.monthly_income_cents),
           emergency_contact_name: editing.emergency_contact_name ?? '',
           emergency_contact_phone: editing.emergency_contact_phone
             ? formatPhoneBr(editing.emergency_contact_phone)
             : '',
+          guarantor_name: editing.guarantor_name ?? '',
+          guarantor_document: editing.guarantor_document ? formatCpfCnpj(editing.guarantor_document) : '',
+          guarantor_phone: editing.guarantor_phone ? formatPhoneBr(editing.guarantor_phone) : '',
+          guarantor_email: editing.guarantor_email ?? '',
+          notes: editing.notes ?? '',
           whatsapp_notifications_enabled: editing.whatsapp_notifications_enabled,
         });
       } else {
         this.form.reset({
+          document_type: 'CPF',
+          internal_code: '',
           full_name: '',
           cpf: '',
           rg: '',
+          rg_issuer: '',
+          birth_date: '',
+          nationality: '',
+          marital_status: '',
           phone: '',
           email: '',
+          zip_code: '',
+          street: '',
+          number: '',
+          complement: '',
+          neighborhood: '',
+          city: '',
+          state: '',
           profession: '',
           monthly_income_brl: 'R$ 0,00',
           emergency_contact_name: '',
           emergency_contact_phone: '',
+          guarantor_name: '',
+          guarantor_document: '',
+          guarantor_phone: '',
+          guarantor_email: '',
+          notes: '',
           whatsapp_notifications_enabled: true,
         });
       }
@@ -411,18 +652,37 @@ export class TenantFormDialogComponent {
     }
 
     const raw = this.form.getRawValue();
+    const opt = (v: string): string | null => (v.trim() ? v.trim() : null);
     const payload: TenantRequest = {
+      document_type: raw.document_type,
+      internal_code: opt(raw.internal_code),
       full_name: raw.full_name.trim(),
       cpf: digitsOnly(raw.cpf),
-      rg: raw.rg.trim() || null,
+      rg: opt(raw.rg),
+      rg_issuer: opt(raw.rg_issuer),
+      birth_date: opt(raw.birth_date),
+      nationality: opt(raw.nationality),
+      marital_status: opt(raw.marital_status),
       phone: digitsOnly(raw.phone),
       email: raw.email.trim(),
-      profession: raw.profession.trim() || null,
+      zip_code: opt(raw.zip_code),
+      street: opt(raw.street),
+      number: opt(raw.number),
+      complement: opt(raw.complement),
+      neighborhood: opt(raw.neighborhood),
+      city: opt(raw.city),
+      state: opt(raw.state)?.toUpperCase() ?? null,
+      profession: opt(raw.profession),
       monthly_income_cents: Math.max(0, parseBrlInputToCents(raw.monthly_income_brl)),
-      emergency_contact_name: raw.emergency_contact_name.trim() || null,
+      emergency_contact_name: opt(raw.emergency_contact_name),
       emergency_contact_phone: raw.emergency_contact_phone.trim()
         ? digitsOnly(raw.emergency_contact_phone)
         : null,
+      guarantor_name: opt(raw.guarantor_name),
+      guarantor_document: raw.guarantor_document.trim() ? digitsOnly(raw.guarantor_document) : null,
+      guarantor_phone: raw.guarantor_phone.trim() ? digitsOnly(raw.guarantor_phone) : null,
+      guarantor_email: opt(raw.guarantor_email),
+      notes: opt(raw.notes),
       whatsapp_notifications_enabled: raw.whatsapp_notifications_enabled,
     };
 

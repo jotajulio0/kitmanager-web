@@ -24,6 +24,7 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { TextareaModule } from 'primeng/textarea';
 import { finalize } from 'rxjs';
 import {
   CreateLeaseRequest,
@@ -46,9 +47,29 @@ interface SelectOption<T> {
 }
 
 const READJUSTMENT_OPTIONS: SelectOption<ReadjustmentIndex>[] = [
-  { label: 'IPCA', value: 'IPCA' },
-  { label: 'IGP-M', value: 'IGPM' },
+  { label: 'IPCA (IBGE)', value: 'IPCA' },
+  { label: 'IGP-M (FGV)', value: 'IGPM' },
+  { label: 'INPC (IBGE)', value: 'INPC' },
   { label: 'Fixo (sem reajuste)', value: 'FIXED' },
+];
+
+const PRESET_CLAUSES: readonly { label: string; text: string }[] = [
+  {
+    label: '+ Sem animais',
+    text: 'Não é permitida a permanência de animais de estimação nas dependências do imóvel sem autorização prévia e por escrito do locador.',
+  },
+  {
+    label: '+ Proibida sublocação',
+    text: 'Fica expressamente proibida a sublocação, cessão ou empréstimo total ou parcial do imóvel a terceiros sem anuência expressa do locador.',
+  },
+  {
+    label: '+ Pintura na entrega',
+    text: 'O locatário obriga-se a restituir o imóvel pintado na cor original e em perfeitas condições de uso ao término da locação.',
+  },
+  {
+    label: '+ Silêncio 22h–08h',
+    text: 'O locatário compromete-se a respeitar integralmente o horário de silêncio entre 22h00 e 08h00 e as normas internas de convivência.',
+  },
 ];
 
 const GUARANTEE_OPTIONS: SelectOption<GuaranteeType>[] = [
@@ -73,6 +94,7 @@ function positiveCentsValidator(control: AbstractControl): ValidationErrors | nu
     DialogModule,
     InputTextModule,
     SelectModule,
+    TextareaModule,
     KmBrlMoneyInputDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -245,6 +267,20 @@ function positiveCentsValidator(control: AbstractControl): ValidationErrors | nu
               kmBrlMoneyInput
             />
           </div>
+
+          <div class="km-field">
+            <label class="km-field__label" for="lease-iptu">IPTU mensal (R$)</label>
+            <input
+              id="lease-iptu"
+              pInputText
+              type="text"
+              inputmode="numeric"
+              class="km-full km-numeric"
+              placeholder="R$ 0,00"
+              formControlName="iptu_brl"
+              kmBrlMoneyInput
+            />
+          </div>
         </div>
 
         <div class="km-form-grid">
@@ -322,6 +358,30 @@ function positiveCentsValidator(control: AbstractControl): ValidationErrors | nu
           </div>
         }
 
+        <div class="km-field">
+          <label class="km-field__label" for="lease-clauses">Cláusulas adicionais (impressas no PDF)</label>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.3rem">
+            @for (chip of presetClauses; track chip.label) {
+              <p-button
+                type="button"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                [label]="chip.label"
+                (onClick)="appendClause(chip.text)"
+              />
+            }
+          </div>
+          <textarea
+            id="lease-clauses"
+            pTextarea
+            rows="3"
+            class="km-full"
+            placeholder="Insira cláusulas específicas ou clique nos atalhos acima..."
+            formControlName="additional_clauses"
+          ></textarea>
+        </div>
+
         <div class="km-actions-row">
           <p-button
             type="button"
@@ -356,6 +416,7 @@ export class CreateLeaseDialogComponent {
 
   protected readonly readjustmentOptions = READJUSTMENT_OPTIONS;
   protected readonly guaranteeOptions = GUARANTEE_OPTIONS;
+  protected readonly presetClauses = PRESET_CLAUSES;
   protected readonly saving = signal(false);
   protected readonly serverError = signal<ParsedProblemDetail | null>(null);
   protected readonly selectedPropertyId = signal<string>('');
@@ -393,10 +454,12 @@ export class CreateLeaseDialogComponent {
     due_day: [5, [Validators.required, Validators.min(1), Validators.max(28)]],
     rent_brl: ['', [Validators.required, positiveCentsValidator]],
     condo_brl: ['R$ 0,00'],
+    iptu_brl: ['R$ 0,00'],
     readjustment_index: ['IPCA' as ReadjustmentIndex, [Validators.required]],
     guarantee_type: ['DEPOSIT' as GuaranteeType, [Validators.required]],
     deposit_brl: ['R$ 0,00'],
     generate_deposit_invoice: [false],
+    additional_clauses: [''],
   });
 
   constructor() {
@@ -463,6 +526,12 @@ export class CreateLeaseDialogComponent {
     return ctrl.invalid && (ctrl.touched || ctrl.dirty);
   }
 
+  protected appendClause(clauseText: string): void {
+    const current = this.form.controls.additional_clauses.value.trim();
+    const next = current ? `${current}\n${clauseText}` : clauseText;
+    this.form.controls.additional_clauses.setValue(next);
+  }
+
   protected onSubmit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -480,11 +549,12 @@ export class CreateLeaseDialogComponent {
       due_day: Math.trunc(Number(raw.due_day)),
       rent_amount_cents: parseBrlInputToCents(raw.rent_brl),
       condo_fee_cents: Math.max(0, parseBrlInputToCents(raw.condo_brl)),
-      iptu_fee_cents: 0,
+      iptu_fee_cents: Math.max(0, parseBrlInputToCents(raw.iptu_brl)),
       readjustment_index: raw.readjustment_index,
       guarantee_type: raw.guarantee_type,
       deposit_amount_cents: isDeposit ? Math.max(0, parseBrlInputToCents(raw.deposit_brl)) : 0,
       generate_deposit_invoice: isDeposit && raw.generate_deposit_invoice,
+      additional_clauses: raw.additional_clauses.trim() ? raw.additional_clauses.trim() : null,
     };
 
     this.saving.set(true);
