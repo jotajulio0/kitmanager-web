@@ -237,7 +237,7 @@ const SAMPLE_CSV =
 export class ImportPortfolioDialogComponent {
   private readonly dashboardService = inject(DashboardService);
   private readonly subscriptionStore = inject(SubscriptionStore);
-  private readonly messageService = inject(MessageService);
+  private readonly messageService = inject(MessageService, { optional: true });
 
   readonly visible = input<boolean>(false);
   readonly visibleChange = output<boolean>();
@@ -299,7 +299,7 @@ export class ImportPortfolioDialogComponent {
           if (!dryRun && rep.processed_rows > 0) {
             this.subscriptionStore.refresh(true).subscribe();
             this.imported.emit(rep);
-            this.messageService.add({
+            this.messageService?.add({
               severity: 'success',
               summary: 'Carteira importada',
               detail: `${rep.created_properties} imóvel(is), ${rep.created_units} unidade(s) e ${rep.created_leases} contrato(s) criados.`,

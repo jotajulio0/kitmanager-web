@@ -27,6 +27,7 @@ const ACTIVE_LEASE: LeaseResponse = {
   end_date: '2027-12-31',
   rent_amount_cents: 120_000,
   condo_fee_cents: 20_000,
+  iptu_fee_cents: 0,
   due_day: 10,
   readjustment_index: 'IPCA',
   guarantee_type: 'DEPOSIT',

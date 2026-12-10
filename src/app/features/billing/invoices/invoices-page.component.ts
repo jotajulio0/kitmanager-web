@@ -365,9 +365,6 @@ export class InvoicesPageComponent implements OnInit {
         offset: 0,
         dueWithinDays: this.dueWithinDaysFilter(),
       }),
-      leases: this.leasesService
-        .listLeases('ACTIVE', 100, 0)
-        .pipe(catchError(() => of({ data: [], limit: 100, offset: 0 }))),
       units: this.propertiesService
         .listAllUnits(100, 0)
         .pipe(catchError(() => of({ data: [], limit: 100, offset: 0 }))),
@@ -377,9 +374,8 @@ export class InvoicesPageComponent implements OnInit {
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: ({ invoices, leases, units, tenants }) => {
+        next: ({ invoices, units, tenants }) => {
           this.invoices.set(invoices.data);
-          this.leases.set(leases.data);
           this.units.set(units.data);
           this.tenants.set(tenants.data);
 
@@ -391,6 +387,16 @@ export class InvoicesPageComponent implements OnInit {
           }
         },
       });
+  }
+
+  protected openCreateInvoiceDialog(): void {
+    this.createInvoiceDialogVisible.set(true);
+    if (this.leases().length === 0) {
+      this.leasesService
+        .listLeases('ACTIVE', 100, 0)
+        .pipe(catchError(() => of({ data: [], limit: 100, offset: 0 })))
+        .subscribe((res) => this.leases.set(res.data));
+    }
   }
 
   protected openInvoiceDrawer(invoice: InvoiceResponse): void {

@@ -23,6 +23,7 @@ const SAMPLE_TENANT: TenantResponse = {
   organization_id: 'org-1',
   full_name: 'Maria Oliveira',
   cpf: '52998224725',
+  document_type: 'CPF',
   rg: null,
   phone: '11987654321',
   email: 'maria@email.com',
@@ -51,6 +52,7 @@ const SAMPLE_INVOICE: InvoiceResponse = {
   total_due_cents: 125000,
   paid_amount_cents: 0,
   status: 'PENDING',
+  charge_kind: 'MONTHLY',
   items: [
     {
       id: 'it-1',

@@ -21,6 +21,7 @@ const EMPTY_SUMMARY: DashboardSummaryResponse = {
     total: 0,
     available: 0,
     occupied: 0,
+    notice_period: 0,
     maintenance: 0,
     reserved: 0,
     occupancy_rate_percent: 0,
@@ -38,6 +39,17 @@ const EMPTY_SUMMARY: DashboardSummaryResponse = {
     readjustment_due_leases: [],
     upcoming_due_invoices: [],
   },
+  onboarding: {
+    has_property: false,
+    has_unit: false,
+    has_tenant: false,
+    has_lease: false,
+    has_payment_gateway: false,
+    has_invoice: false,
+    has_signature: false,
+    completed_steps: 0,
+    total_steps: 5,
+  },
 };
 
 const POPULATED_SUMMARY: DashboardSummaryResponse = {
@@ -45,6 +57,7 @@ const POPULATED_SUMMARY: DashboardSummaryResponse = {
     total: 10,
     available: 1,
     occupied: 8,
+    notice_period: 0,
     maintenance: 1,
     reserved: 0,
     occupancy_rate_percent: 80,
@@ -87,6 +100,17 @@ const POPULATED_SUMMARY: DashboardSummaryResponse = {
       },
     ],
   },
+  onboarding: {
+    has_property: true,
+    has_unit: true,
+    has_tenant: true,
+    has_lease: true,
+    has_payment_gateway: true,
+    has_invoice: true,
+    has_signature: false,
+    completed_steps: 5,
+    total_steps: 5,
+  },
 };
 
 const SAMPLE_INVOICES: InvoiceResponse[] = [
@@ -104,6 +128,7 @@ const SAMPLE_INVOICES: InvoiceResponse[] = [
     total_due_cents: 120000,
     paid_amount_cents: 120000,
     status: 'PAID',
+    charge_kind: 'MONTHLY',
     created_at: '2026-11-01T00:00:00Z',
     updated_at: '2026-11-05T00:00:00Z',
   },
@@ -121,6 +146,7 @@ const SAMPLE_INVOICES: InvoiceResponse[] = [
     total_due_cents: 153500,
     paid_amount_cents: 0,
     status: 'OVERDUE',
+    charge_kind: 'MONTHLY',
     created_at: '2026-11-01T00:00:00Z',
     updated_at: '2026-11-16T00:00:00Z',
   },

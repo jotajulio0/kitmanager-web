@@ -15,6 +15,7 @@ const LEGACY_TENANT_WITHOUT_EMAIL: TenantResponse = {
   organization_id: 'org-1',
   full_name: 'Carlos Antigo',
   cpf: '52998224725',
+  document_type: 'CPF',
   rg: null,
   phone: '11987654321',
   email: null,
