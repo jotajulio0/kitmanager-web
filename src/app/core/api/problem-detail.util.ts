@@ -266,6 +266,18 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
     'Conflito de idempotência: esta requisição já foi enviada com dados diferentes.',
   ],
   [
+    /sandbox checkout requires.*test buyer email|testuser\.com|real or test users/i,
+    'Em modo de teste (Sandbox), informe o e-mail de uma Conta de Teste compradora do Mercado Pago (@testuser.com).',
+  ],
+  [
+    /payer email cannot be the same account|payer_equals_collector/i,
+    'Não é possível assinar usando o mesmo e-mail da conta vendedora do Mercado Pago. Informe outro e-mail de comprador.',
+  ],
+  [
+    /subscription payment was not authorized|payment.*not authorized/i,
+    'O pagamento da assinatura não foi autorizado pelo Mercado Pago. Confira os dados do cartão (e, em modo Sandbox, use o e-mail de uma conta de teste @testuser.com) e tente novamente.',
+  ],
+  [
     /asaas|mercado\s*pago|payment (gateway|provider)/i,
     'Falha na comunicação com o gateway de pagamento. Verifique as credenciais e tente novamente.',
   ],

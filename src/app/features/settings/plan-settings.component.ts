@@ -23,7 +23,7 @@ import { ParsedProblemDetail, parseProblemDetail } from '../../core/api/problem-
 import { AuthStore } from '../../core/auth/auth.store';
 import { SubscriptionService } from '../../core/subscription/subscription.service';
 import { SubscriptionStore } from '../../core/subscription/subscription.store';
-import { digitsOnly, isValidCnpj, isValidCpf } from '../../core/utils/document.util';
+import { digitsOnly, formatCpfCnpj, isValidCnpj, isValidCpf } from '../../core/utils/document.util';
 import { sanitizeExternalHttpsUrl } from '../../core/utils/payment-security.util';
 import { KmStatusPillComponent } from '../../shared/components/status-pill/km-status-pill.component';
 import { CentsToBrlPipe } from '../../shared/pipes/cents-to-brl.pipe';
@@ -569,6 +569,7 @@ function loadMercadoPagoSdk(): Promise<MercadoPagoConstructor> {
               placeholder="0000 0000 0000 0000"
               maxlength="19"
               formControlName="cardNumber"
+              (input)="onCardNumberInput($event)"
             />
           </div>
 
@@ -598,6 +599,7 @@ function loadMercadoPagoSdk(): Promise<MercadoPagoConstructor> {
                 placeholder="12/29"
                 maxlength="5"
                 formControlName="expiration"
+                (input)="onExpirationInput($event)"
               />
             </div>
             <div class="km-field">
@@ -612,6 +614,7 @@ function loadMercadoPagoSdk(): Promise<MercadoPagoConstructor> {
                 placeholder="123"
                 maxlength="4"
                 formControlName="securityCode"
+                (input)="onSecurityCodeInput($event)"
               />
             </div>
           </div>
@@ -625,9 +628,10 @@ function loadMercadoPagoSdk(): Promise<MercadoPagoConstructor> {
                 type="text"
                 inputmode="numeric"
                 class="km-full km-numeric"
-                placeholder="Somente números"
+                placeholder="000.000.000-00"
                 maxlength="18"
                 formControlName="payerDocument"
+                (input)="onPayerDocumentInput($event)"
               />
             </div>
             <div class="km-field">
@@ -637,8 +641,14 @@ function loadMercadoPagoSdk(): Promise<MercadoPagoConstructor> {
                 pInputText
                 type="email"
                 class="km-full"
+                [placeholder]="isSandboxCheckout() ? 'test_user_...@testuser.com' : 'voce@empresa.com.br'"
                 formControlName="payerEmail"
               />
+              @if (isSandboxCheckout()) {
+                <small style="font-size: 0.72rem; color: var(--km-text-muted); line-height: 1.3">
+                  Modo Sandbox: use o e-mail de uma Conta de Teste compradora (<code>@testuser.com</code>).
+                </small>
+              }
             </div>
           </div>
 
@@ -709,6 +719,10 @@ export class PlanSettingsComponent implements OnInit {
     return found ? found.name : sub.plan_code;
   });
 
+  protected readonly isSandboxCheckout = computed(() =>
+    (this.status()?.checkout_public_key ?? '').trim().toUpperCase().startsWith('TEST-'),
+  );
+
   protected readonly propertiesPercent = computed(() => {
     const u = this.status()?.usage;
     if (!u || !u.max_properties) {
@@ -762,6 +776,44 @@ export class PlanSettingsComponent implements OnInit {
     }
   }
 
+  protected onCardNumberInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digits = digitsOnly(input.value).slice(0, 16);
+    const formatted = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+    if (input.value !== formatted) {
+      input.value = formatted;
+    }
+    this.checkoutForm.controls.cardNumber.setValue(formatted, { emitEvent: false });
+  }
+
+  protected onExpirationInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digits = digitsOnly(input.value).slice(0, 4);
+    const formatted = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+    if (input.value !== formatted) {
+      input.value = formatted;
+    }
+    this.checkoutForm.controls.expiration.setValue(formatted, { emitEvent: false });
+  }
+
+  protected onSecurityCodeInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digits = digitsOnly(input.value).slice(0, 4);
+    if (input.value !== digits) {
+      input.value = digits;
+    }
+    this.checkoutForm.controls.securityCode.setValue(digits, { emitEvent: false });
+  }
+
+  protected onPayerDocumentInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const formatted = formatCpfCnpj(input.value);
+    if (input.value !== formatted) {
+      input.value = formatted;
+    }
+    this.checkoutForm.controls.payerDocument.setValue(formatted, { emitEvent: false });
+  }
+
   protected openEnterpriseContact(): void {
     const raw = this.status()?.enterprise_contact_url ?? '';
     const safeUrl = sanitizeExternalHttpsUrl(raw);
@@ -794,6 +846,17 @@ export class PlanSettingsComponent implements OnInit {
     }
 
     const raw = this.checkoutForm.getRawValue();
+    const cleanCardNumber = digitsOnly(raw.cardNumber);
+    if (cleanCardNumber.length < 13 || cleanCardNumber.length > 16) {
+      this.checkoutError.set({
+        status: 422,
+        title: 'Número do cartão inválido',
+        detail: 'Informe um número de cartão de crédito válido (13 a 16 dígitos).',
+        fieldErrors: [],
+      });
+      return;
+    }
+
     const cleanDoc = digitsOnly(raw.payerDocument);
     const docType: 'CPF' | 'CNPJ' = cleanDoc.length === 14 ? 'CNPJ' : 'CPF';
     const docValid = docType === 'CNPJ' ? isValidCnpj(cleanDoc) : isValidCpf(cleanDoc);
@@ -828,7 +891,7 @@ export class PlanSettingsComponent implements OnInit {
       const MercadoPagoCtor = await loadMercadoPagoSdk();
       const mp = new MercadoPagoCtor(publicKey, { locale: 'pt-BR' });
       const tokenRes = await mp.createCardToken({
-        cardNumber: digitsOnly(raw.cardNumber),
+        cardNumber: cleanCardNumber,
         cardholderName: raw.cardholderName.trim(),
         cardExpirationMonth: expMonth,
         cardExpirationYear: expYear,
@@ -862,7 +925,15 @@ export class PlanSettingsComponent implements OnInit {
             });
           },
           error: (err: unknown) => {
-            this.checkoutError.set(parseProblemDetail(err));
+            const parsed = parseProblemDetail(err);
+            if (parsed.status === 402) {
+              this.checkoutError.set({
+                ...parsed,
+                title: 'Pagamento não autorizado',
+              });
+              return;
+            }
+            this.checkoutError.set(parsed);
           },
         });
     } catch (err: unknown) {
@@ -884,7 +955,7 @@ export class PlanSettingsComponent implements OnInit {
     this.confirmationService.confirm({
       header: 'Cancelar assinatura?',
       message:
-        'Ao cancelar, a recorrência no Mercado Pago será encerrada e os módulos exclusivos (contratos, cobranças, WhatsApp e equipe) voltarão a ser bloqueados.',
+        'Ao cancelar, a recorrência no Mercado Pago será encerrada e os recursos exclusivos de planos pagos (WhatsApp, assinaturas eletrônicas, equipe e unidades adicionais) voltarão a ser bloqueados.',
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Sim, cancelar assinatura',
       rejectLabel: 'Manter plano',
