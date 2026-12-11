@@ -1,80 +1,60 @@
-# Guia de Deploy Rápido — Frontend na Netlify (Upload Manual da Pasta `dist`)
+# Deploy do Frontend na Netlify (Upload Manual `dist/` ou GitHub CI)
 
-Este guia mostra como subir o **KitManager Web (`kitmanager-web`)** na **Netlify** para validar o sistema ponta a ponta usando a **API Go já hospedada na Vertra Cloud**.
-
----
-
-## 1. Gerar a pasta `dist` pronta para a Netlify (1 comando local)
-
-No diretório `kitmanager-web`, execute o build informando a URL HTTPS da sua API na Vertra Cloud:
-
-```bash
-API_UPSTREAM_URL=https://<SUA-API>.vertraweb.app npm run build:netlify
-```
-
-O que esse comando faz automaticamente:
-1. Executa `ng build --configuration=production` gerando `dist/kitmanager-web/browser/`.
-2. Gera `dist/kitmanager-web/browser/_redirects` com proxy reverso same-origin para `/api/*` e `/healthz` (`200!`) e fallback SPA (`/* /index.html 200`).
-3. Gera `dist/kitmanager-web/browser/_headers` com CSP (permitindo MercadoPago.js v2, Google Fonts, ViaCEP e Cloudflare R2), headers de segurança e cache imutável para assets com hash.
-
-> **Dica (sem refazer o build Angular):** se você já rodou `npm run build` e só quer atualizar a URL da API dentro da pasta `dist/`, basta rodar:
-> ```bash
-> API_UPSTREAM_URL=https://<SUA-API>.vertraweb.app npm run netlify:prepare
-> ```
+Guia rápido para publicar o **KitnetManager Web (`kitmanager-web`)** na **Netlify** consumindo a **API Go na Vertra Cloud** com cookies `HttpOnly; Secure; SameSite=Strict` preservados na mesma origem.
 
 ---
 
-## 2. Subir a pasta `dist` na Netlify (Drag & Drop)
+## 1. Upload Manual da Pasta `dist` (Ideal para Testes Rápidos)
 
-1. Acesse [app.netlify.com](https://app.netlify.com) e faça login.
-2. Para o **primeiro deploy**, clique em **Add new site** → **Deploy manually** (ou abra [app.netlify.com/drop](https://app.netlify.com/drop)).
-   - Para **próximos deploys** no mesmo site, entre no site → aba **Deploys** → área **Drag and drop your site output folder here**.
+1. **Gere a pasta `dist` pronta** informando a URL HTTPS real da sua API na Vertra Cloud:
+   ```bash
+   API_UPSTREAM_URL=https://<SUA-API>.vertraweb.app npm run build:netlify
+   ```
+   *(Esse comando roda `ng build --configuration=production` e grava automaticamente `_redirects` e `_headers` dentro de `dist/kitmanager-web/browser/`).*
+   - Se você já rodou `npm run build` e só quer trocar a URL da API sem recompilar o Angular:
+     ```bash
+     API_UPSTREAM_URL=https://<SUA-API>.vertraweb.app npm run netlify:prepare
+     ```
+2. Acesse [app.netlify.com](https://app.netlify.com) (**Add new site → Deploy manually**, ou aba **Deploys** de um site existente).
 3. Arraste **exatamente a subpasta**:
    ```text
    kitmanager-web/dist/kitmanager-web/browser
    ```
-   *(Importante: arraste a pasta `browser`, e não a pasta `dist` pai — `index.html`, `_redirects` e `_headers` precisam estar na raiz enviada).*
-4. Copie a URL publicada pela Netlify (ex.: `https://kitmanager-teste.netlify.app`).
+   *(Não arraste a pasta pai `dist/` — `index.html`, `_redirects` e `_headers` precisam estar na raiz enviada).*
 
 ---
 
-## 3. Atualizar as variáveis de ambiente na API (`kitmanager-api` na Vertra Cloud)
+## 2. Deploy Contínuo via GitHub (Opcional para Produção)
 
-No painel da **Vertra Cloud**, ajuste apenas estas variáveis na aplicação **`kitmanager-api`** e reinicie a API:
+1. Na Netlify, clique em **Add new site → Import an existing project** e conecte o repositório `kitmanager-web`.
+2. O arquivo [`netlify.toml`](../netlify.toml) já configura automaticamente **Node 24**, comando `npm run build:netlify` e pasta `dist/kitmanager-web/browser`.
+3. Em **Site configuration → Environment variables**, adicione apenas 1 variável:
+   ```env
+   API_UPSTREAM_URL=https://<SUA-API>.vertraweb.app
+   ```
+
+---
+
+## 3. O que Ajustar na API (`kitmanager-api` na Vertra Cloud)
+
+Sempre que publicar ou trocar o domínio do frontend na Netlify (ex.: de `*.netlify.app` para `https://app.seudominio.com.br`), atualize estas variáveis na API:
 
 ```env
-# Origem do navegador (URL da Netlify)
+# Origem do navegador (URL pública do frontend na Netlify)
 HTTP_CORS_ALLOWED_ORIGINS=https://<SEU-SITE>.netlify.app
 SUBSCRIPTION_MP_BACK_URL=https://<SEU-SITE>.netlify.app/settings/plan
 SIGNATURE_PUBLIC_BASE_URL=https://<SEU-SITE>.netlify.app
 
-# Webhooks externos (direto na Vertra Cloud — NÃO passar pelo proxy da Netlify)
+# Webhooks externos (sempre DIRETOS na API da Vertra Cloud — nunca pela Netlify)
 PAYMENT_WEBHOOK_BASE_URL=https://<SUA-API>.vertraweb.app
 ```
 
-> **Webhooks no Mercado Pago:** cadastre a URL de webhook de assinaturas apontando **diretamente** para a API na Vertra Cloud:
-> `https://<SUA-API>.vertraweb.app/api/v1/webhooks/mercadopago/subscriptions`
-> Isso evita o timeout de 26 segundos do proxy da Netlify e garante entrega mesmo durante atualizações do frontend.
-
-> **Bônus no Vertra Cloud Starter 2 (2 GB RAM):** enquanto o frontend estiver na Netlify, você libera os `256 MB` do container web e pode dedicar `1.024 MB` ao PostgreSQL 18 + `1.024 MB` à `kitmanager-api`.
+> **Webhook de Assinaturas no Mercado Pago:** cadastre diretamente `https://<SUA-API>.vertraweb.app/api/v1/webhooks/mercadopago/subscriptions` (evita o timeout de 26s do proxy da Netlify).
 
 ---
 
-## 4. Checklist de Validação Pós-Upload
+## 4. Validação Rápida Pós-Deploy
 
-1. **Proxy `/healthz` funcionando na mesma origem:**
-   - Acesse `https://<SEU-SITE>.netlify.app/healthz` → deve retornar `200 OK` com `{"status":"ok","checks":{"postgres":"ok"}}`.
-2. **Cookies `HttpOnly; Secure; SameSite=Strict` + SPA Fallback:**
-   - Crie uma conta ou faça login em `/login`, navegue para `/properties` e pressione **`F5`**.
-   - A página deve recarregar sem `404` e manter o usuário logado automaticamente via cookie de refresh first-party.
-3. **Trial de 14 dias e Módulos:**
-   - Cadastre 1 imóvel, 1 unidade, 1 contrato e 1 fatura (liberados no trial) e confirme o bloqueio (`402` + blur) no 2º imóvel, WhatsApp e Equipe.
-4. **Cloudflare R2 e PDFs:**
-   - Suba um logotipo em **Configurações → Empresa e Marca** e abra o PDF de contrato/recibo.
-   - *(Observação: uploads multipart pequenos como logo ≤ 2 MiB e CSV funcionam normalmente pelo proxy da Netlify; arquivos acima de ~5–6 MiB podem esbarrar no limite de buffer/26s do proxy da Netlify).*
-
----
-
-## 5. Deploy Contínuo via GitHub (Opcional no Futuro)
-
-Caso decida manter o frontend na Netlify de forma definitiva, basta importar o repositório `kitmanager-web` na Netlify (o arquivo `netlify.toml` já está configurado com Node 24, `npm run build:netlify` e `dist/kitmanager-web/browser`) e cadastrar `API_UPSTREAM_URL=https://<SUA-API>.vertraweb.app` em **Site configuration → Environment variables**.
+1. `curl -i https://<SEU-SITE>.netlify.app/healthz` → deve retornar **JSON** `{"status":"ok","service":"kitnets-api",...}` (e **não** apenas `ok` com `x-vertra-error: 1`).
+2. Faça login ou cadastro em `/register`, entre em `/properties` e aperte **`F5`** → valida SPA fallback (`/* /index.html 200`) e cookie de sessão `SameSite=Strict`.
+3. Envie um logotipo em **Configurações → Empresa e Marca** e abra o PDF de contrato. *(Nota: uploads pequenos como logo ≤ 2 MiB e CSV passam normalmente pelo proxy da Netlify; downloads de anexos vão direto ao Cloudflare R2 via Presigned URL).*

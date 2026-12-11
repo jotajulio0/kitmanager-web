@@ -1,128 +1,68 @@
-# Guia de Setup Local & Fluxo de Desenvolvimento — KitnetManager Web
+# Setup Local, Fluxo OpenAPI e Opções de Deploy — KitnetManager Web
 
-Este guia cobre os pré-requisitos, configuração local com proxy para o backend Go, sincronização do contrato OpenAPI 3.0, execução de testes/builds e solução de problemas comuns.
-
----
-
-## 1. Pré-requisitos
-
-| Ferramenta | Versão Recomendada | Observação |
-| :--- | :--- | :--- |
-| **Node.js** | `22+` (LTS) | Necessário para Angular 22, TypeScript 6 e Vitest 5 |
-| **npm** | `10.9.8+` | Definido em `packageManager` no [`package.json`](../package.json) |
-| **Angular CLI** | `22.3.x` | Instalado localmente nas `devDependencies` (use `npx ng` ou `npm run ...`) |
-| **Backend KitnetManager (Go)** | Executando em `http://localhost:8080` | Necessário para login, cookies `HttpOnly` e chamadas `/api/v1/*` |
+Guia enxuto com tudo o que você precisa para rodar localmente, sincronizar tipos com o backend Go e escolher como publicar o frontend.
 
 ---
 
-## 2. Configuração de Ambiente e Proxy Local (Sem `src/environments/`)
+## 1. Pré-requisitos e Execução Local
 
-Este projeto **não utiliza** arquivos `src/environments/environment*.ts` com URLs fixas de API:
-- O [`ApiClientService`](../src/app/core/api/api-client.service.ts) dispara todas as requisições contra caminhos relativos na mesma origem (`/api/v1/...`).
-- **Em desenvolvimento (`npm start`):** o [`angular.json`](../angular.json) aplica automaticamente o [`proxy.conf.json`](../proxy.conf.json), encaminhando `/api` e `/healthz` para `http://localhost:8080` com `changeOrigin: false` e `secure: false`.
-  ```json
-  {
-    "/api": {
-      "target": "http://localhost:8080",
-      "secure": false,
-      "changeOrigin": false
-    },
-    "/healthz": {
-      "target": "http://localhost:8080",
-      "secure": false,
-      "changeOrigin": false
-    }
-  }
-  ```
-- **Por que `same-origin` via proxy?** Tanto o Painel Staff (`kitnets_refresh_token`) quanto o Portal do Inquilino (`kitnets_tenant_refresh_token`) usam cookies `HttpOnly` com rotação de refresh token. O proxy garante que `http://localhost:4200` opere em mesma origem com a API local, sem hacks de CORS.
-- **Em produção:** o bundle estático (`dist/kitmanager-web/browser/`) é servido pelo Caddy/Nginx no mesmo domínio que faz reverse-proxy de `/api/*` e `/healthz` para `127.0.0.1:8080` (veja [`deploy/Caddyfile.example`](../deploy/Caddyfile.example)).
-
----
-
-## 3. Instalação e Execução Local
+- **Node.js 24 LTS** (ou `22.22+`) e **npm 10+**
+- **Backend Go (`kitmanager`)** rodando em `http://localhost:8080`
 
 ```bash
-# 1. Instale as dependências do projeto
 npm install
-
-# 2. (Recomendado) Sincronize o OpenAPI do backend caso tenha havido alterações recentes na API
-npm run api:sync
-
-# 3. Suba o servidor de desenvolvimento em http://localhost:4200 (com proxy para :8080)
-npm start
+npm run api:sync   # opcional: atualiza openapi.yaml e schema.d.ts a partir do backend irmão
+npm start          # sobe em http://localhost:4200 com proxy para http://localhost:8080
 ```
 
-Acesse `http://localhost:4200` no navegador.
+> **Sem `src/environments/`:** todas as requisições usam caminhos relativos `/api/v1/*` e `/healthz` na mesma origem. Em desenvolvimento, o [`proxy.conf.json`](../proxy.conf.json) encaminha para `:8080` preservando os cookies `HttpOnly; SameSite=Strict`.
 
 ---
 
-## 4. Fluxo de Sincronização do Contrato OpenAPI 3.0
+## 2. Sincronização do Contrato OpenAPI 3.0
 
-Sempre que houver novos endpoints, campos ou enums no backend Go, sincronize o contrato **antes** de escrever ou alterar serviços Angular:
+Sempre que um endpoint ou campo mudar no backend Go, rode:
 
 ```bash
-# Copia o openapi.yaml do repositório irmão do backend e regenera src/app/core/api/schema.d.ts
 npm run api:sync
-
-# Ou informe explicitamente o caminho do arquivo openapi.yaml do backend
-OPENAPI_SOURCE=/caminho/absoluto/para/openapi.yaml npm run api:sync
-
-# Regenera apenas os tipos TypeScript a partir do ./openapi/openapi.yaml já presente no repo
-npm run api:types
 ```
 
-### Como funciona o [`scripts/sync-openapi.mjs`](../scripts/sync-openapi.mjs)
-1. Procura a especificação na seguinte ordem de prioridade:
-   1. Variável de ambiente `OPENAPI_SOURCE`
-   2. `../kitmanager/docs/openapi.yaml`
-   3. `../kitnets/docs/openapi.yaml`
-   4. Fallback local já versionado `./openapi/openapi.yaml`
-2. Copia o YAML para `./openapi/openapi.yaml`.
-3. Executa `npx openapi-typescript ./openapi/openapi.yaml -o ./src/app/core/api/schema.d.ts`.
-
-> **Regra obrigatória:** nunca edite [`src/app/core/api/schema.d.ts`](../src/app/core/api/schema.d.ts) manualmente. Exporte os tipos de domínio via [`src/app/core/api/api-types.ts`](../src/app/core/api/api-types.ts) (e reexporte nos módulos como [`src/app/core/signatures/signature.models.ts`](../src/app/core/signatures/signature.models.ts)).
+O script [`scripts/sync-openapi.mjs`](../scripts/sync-openapi.mjs) copia `../kitmanager/docs/openapi.yaml` (ou `OPENAPI_SOURCE=/caminho/openapi.yaml`) para `./openapi/openapi.yaml` e regenera `./src/app/core/api/schema.d.ts`. **Nunca edite `schema.d.ts` manualmente.**
 
 ---
 
-## 5. Comandos Essenciais de Desenvolvimento e Verificação
+## 3. Onde Publicar o Frontend e o que Mudar
 
-| Comando | O que executa |
-| :--- | :--- |
-| `npm start` | Dev server em `http://localhost:4200` com `proxy.conf.json` |
-| `npm run watch` | Build contínuo em modo development |
-| `npm run api:sync` | Sincroniza `./openapi/openapi.yaml` e regenera `./src/app/core/api/schema.d.ts` |
-| `npm run api:types` | Regenera `./src/app/core/api/schema.d.ts` a partir do `./openapi/openapi.yaml` local |
-| `npx tsc --noEmit -p tsconfig.app.json && npx tsc --noEmit -p tsconfig.spec.json` | Checagem estrita de tipos TypeScript (app + testes) |
-| `npx prettier --check "src/**/*.{ts,html,scss}"` | Verifica a formatação Prettier dos arquivos |
-| `npm test -- --watch=false` | Executa toda a suíte unitária Vitest (`52` arquivos / `234` testes) |
-| `npm run build` | Compila o bundle estático de produção em `dist/kitmanager-web/browser/` |
+O frontend é uma SPA estática e **não guarda segredos** — a única configuração de ambiente é a URL HTTPS da API (`API_UPSTREAM_URL`) para o proxy same-origin de `/api/*` e `/healthz`:
 
----
+| Cenário | Como publicar | O que mudar no Frontend | O que mudar na API (`kitmanager`) |
+| :--- | :--- | :--- | :--- |
+| **Local (Dev)** | `npm start` | Nada (`proxy.conf.json` aponta para `localhost:8080`) | `HTTP_CORS_ALLOWED_ORIGINS=http://localhost:4200` |
+| **Netlify (Manual `dist/`)** | `API_UPSTREAM_URL=https://<API> npm run build:netlify` e arrastar `dist/kitmanager-web/browser/` | Informar `API_UPSTREAM_URL` no comando | Atualizar `HTTP_CORS_ALLOWED_ORIGINS`, `SUBSCRIPTION_MP_BACK_URL` e `SIGNATURE_PUBLIC_BASE_URL` para `https://<SITE>.netlify.app` |
+| **Netlify (GitHub CI)** | Conectar repositório (`netlify.toml` já configurado com Node 24) | Cadastrar `API_UPSTREAM_URL` em *Environment variables* na Netlify | Mesmas 3 variáveis acima apontando para a URL da Netlify (ou domínio próprio) |
+| **Vertra Cloud / VPS (Docker + Caddy)** | Conectar repositório (`Dockerfile` Node 24 → Caddy 2 + `vertracloud.config`) | Cadastrar `API_UPSTREAM_URL=https://<API>` no painel | Mesmas 3 variáveis acima apontando para a URL do frontend no Caddy |
 
-## 6. Testando Localmente os Fluxos Principais
-
-1. **Painel da Equipe (`ADMIN` / `MANAGER` / `VIEWER`):**
-   - Acesse `http://localhost:4200/register` (ou `/login`) com o backend Go ativo em `:8080`.
-   - Navegue por `/dashboard`, `/properties`, `/tenants`, `/leases`, `/signatures`, `/billing/invoices`, `/reports/*` e `/settings/*`.
-2. **Portal do Inquilino Isolado (`/portal/*`):**
-   - Como `ADMIN` em `/tenants`, provisione o acesso ao portal para um inquilino (copie a senha temporária exibida uma única vez).
-   - Em uma aba anônima (ou na mesma sessão, já que os cookies são isolados), acesse `http://localhost:4200/portal/login`, conclua a troca obrigatória de senha em `/portal/change-password` e teste `/portal/home`, `/portal/invoices`, `/portal/leases`, `/portal/signatures` e `/portal/maintenance`.
-3. **Assinatura Eletrônica via Link Público (`/sign/:token`):**
-   - No Painel Staff (`/signatures` ou em `/leases`), crie um envelope e copie o `public_sign_url` exibido no modal de exibição única (ajuste o host para `http://localhost:4200/sign/<token>` se o backend estiver configurado com outro `SIGNATURE_PUBLIC_BASE_URL`).
-   - Com o backend rodando em modo local (`WHATSAPP_PROVIDER=log`), clique em **"Enviar código via WhatsApp"** e leia o código OTP de 6 dígitos impresso nos logs do backend para finalizar a assinatura.
-4. **Verificador Público de Autenticidade (`/verify` e `/verify/:hash`):**
-   - Acesse `http://localhost:4200/verify` (ou clique no link de verificação após selar um envelope).
-   - Arraste o PDF baixado na área de verificação local: o navegador calcula o hash SHA-256 via `Web Crypto API` sem fazer upload do arquivo e consulta apenas `GET /api/v1/signatures/verify/{hash}`.
+> **Regra de ouro para Webhooks:** `PAYMENT_WEBHOOK_BASE_URL` e o webhook de assinaturas do Mercado Pago devem apontar **direto para a API** (ex.: `https://<SUA-API>.vertraweb.app`), nunca através do proxy da Netlify.
+> Veja o passo a passo da Netlify em [`docs/DEPLOY_NETLIFY.md`](./DEPLOY_NETLIFY.md) e o da Vertra Cloud em `../kitmanager/docs/DEPLOY_VERTRA_CLOUD.md`.
 
 ---
 
-## 7. Troubleshooting Comum
+## 4. Comandos de Verificação (Antes de Commits/Merge)
 
-| Sintoma | Causa Provável | Solução |
+```bash
+npx tsc --noEmit -p tsconfig.app.json && npx tsc --noEmit -p tsconfig.spec.json
+npm test -- --watch=false
+node --test scripts/generate-netlify-redirects.spec.mjs
+npm run build
+```
+
+---
+
+## 5. Troubleshooting Rápido
+
+| Sintoma | Causa comum | Solução |
 | :--- | :--- | :--- |
-| **Loop de redirecionamento para `/login` ou `/portal/login` em dev** | Frontend acessado fora de `http://localhost:4200` ou backend parado em `:8080` | Garanta que o backend responda em `http://localhost:8080/healthz` e acesse a UI sempre via `http://localhost:4200` (proxy `same-origin`). |
-| **Erro `400 Bad Request` (`unknown field`) em POST/PUT/PATCH** | Payload enviando propriedade não declarada no OpenAPI (backend usa `DisallowUnknownFields`) | Rode `npm run api:sync`, verifique o schema em `schema.d.ts` e remova/sanitize qualquer campo extra antes de enviar. |
-| **Erro `422 Unprocessable Entity` ao deixar e-mail opcional vazio** | Envio de `email: ""` no JSON | Remova a chave `email` do objeto quando o campo estiver vazio ou só com espaços (veja [`signature-payload.util.ts`](../src/app/core/signatures/signature-payload.util.ts)). |
-| **Erro `429 Too Many Requests` no Portal ou em Assinaturas** | Limite de taxa por conta/IP ou cooldown de 60s do OTP WhatsApp | Aguarde o tempo indicado em `Retry-After` (a UI nunca faz retry automático). Se ocorrer imediatamente ao abrir uma tela, verifique se algum `effect()` ou getter está disparando requisições em loop. |
-| **Tipos TypeScript desatualizados após pull do backend** | `./openapi/openapi.yaml` e `schema.d.ts` desatualizados | Execute `npm run api:sync` e valide com `npx tsc --noEmit -p tsconfig.app.json`. |
-| **Erro de cálculo SHA-256 local no `/verify`** | `crypto.subtle` indisponível em contexto HTTP não seguro (ex.: IP LAN sem HTTPS) | Use `http://localhost:4200` em desenvolvimento ou HTTPS em produção (Web Crypto exige contexto seguro). |
+| **Erro `404` ao chamar `/api/*` na Netlify** | Pasta pai `dist/` enviada no lugar de `dist/kitmanager-web/browser/`, ou API fora da porta `80` na Vertra Cloud | Confirme `curl -i https://<API>/healthz` retornando JSON (sem `x-vertra-error: 1`) e suba exatamente `dist/kitmanager-web/browser/` contendo `_redirects`. |
+| **Loop de login em dev (`localhost:4200`)** | Backend parado em `:8080` ou frontend aberto em outra origem | Confirme `http://localhost:8080/healthz` e acesse sempre por `http://localhost:4200`. |
+| **Erro `400 unknown field` em POST/PUT** | Campo não declarado no OpenAPI (`DisallowUnknownFields` no Go) | Rode `npm run api:sync` e remova campos extras ou `email: ""` vazio do payload. |
+| **Erro ao calcular SHA-256 local no `/verify`** | Página aberta via HTTP não seguro (IP LAN) | Use `http://localhost:4200` em dev ou HTTPS em produção (`crypto.subtle` exige contexto seguro). |

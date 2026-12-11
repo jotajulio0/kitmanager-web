@@ -75,6 +75,13 @@ Em conformidade com a **MP nº 2.200-2/2001**, **Lei nº 14.063/2020** e **art. 
   - Página limpa e não autenticada para qualquer signatário (Locador, Inquilino, Fiador ou Testemunha) visualizar dados mascarados sob LGPD, ler/baixar o PDF, validar o código OTP de 6 dígitos no WhatsApp (com contador de 60s), confirmar CPF, aceitar o termo legal e baixar o PDF final selado com link direto para `/verify/:final_sha256`. Trata `404`, `410` (cancelado vs expirado) e `429` em `pt-BR`.
 - **Verificador Público de Autenticidade (`/verify`, `/verify/:hash`):**
   - Validação automática pela URL do QR Code (`/verify/:hash`), consulta manual de hash SHA-256 (64 caracteres hex) e **verificação local de arquivo PDF no navegador** via `Web Crypto API` (calcula SHA-256 localmente até 15 MiB sem enviar o PDF ao servidor), indicando correspondência exata com PDF Original ou Final Selado, dados do carimbo RFC 3161 (BRT e UTC) e tabela de signatários mascarados conforme LGPD.
+- **Proteção contra Re-assinatura:** Contratos, aditivos de reajuste e laudos de vistoria já assinados (`COMPLETED`) ou em andamento (`PENDING`/`SEALING`) têm o botão de nova assinatura substituído por badge/atalho direto para o envelope existente e ficam desabilitados no modal de criação (reativando automaticamente apenas se o envelope anterior for cancelado ou expirar).
+
+### Fase 6 — Launch Readiness, Assinaturas SaaS & Produtividade Comercial
+- **Assinaturas SaaS & Paywall (`/settings/plan`):** Cadastro obrigatório com CPF/CNPJ + trial gratuito de 14 dias (1 imóvel/1 unidade + contratos e faturas liberados; WhatsApp, equipe, assinaturas e importação CSV com *blur* paywall até assinatura paga), catálogo de 4 planos e checkout recorrente PCI-safe com **MercadoPago.js v2**.
+- **Empresa e Marca (`/settings/company`):** Perfil comercial com ViaCEP, CRECI, upload de logotipo em S3/R2 e preferências de exibição nos PDFs.
+- **Financeiro & Locação Aprimorados:** Faturas manuais (`"Já recebi"`, IPTU, filtro `5d/10d/30d`), **Acordos de Dívida** parcelados, inquilinos PF/PJ + fiador, índice oficial **INPC**, cláusulas rápidas de contrato e status de unidade **`Aviso prévio` (`NOTICE_PERIOD`)**.
+- **Onboarding, Importação & Projeções:** Card guiado *"Comece em 5 minutos"*, importador CSV de carteira com *dry-run* no Dashboard e nova aba **Projeções (12m)** (`/reports/projections`) com gráfico Chart.js e exportação CSV.
 
 ---
 
