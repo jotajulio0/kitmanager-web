@@ -153,15 +153,31 @@
                   (onClick)="openLeaseSignaturesDrawer(row)"
                 />
                 <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
-                  <p-button
-                    type="button"
-                    severity="secondary"
-                    [outlined]="true"
-                    size="small"
-                    icon="pi pi-send"
-                    label="Assinar Contrato"
-                    (onClick)="openSignContractModal(row.lease.id)"
-                  />
+                  @if (contractEnvelopeByLeaseId().get(row.lease.id); as contractEnv) {
+                    <p-button
+                      type="button"
+                      [severity]="contractEnv.status === 'COMPLETED' ? 'success' : 'info'"
+                      [outlined]="true"
+                      size="small"
+                      [icon]="contractEnv.status === 'COMPLETED' ? 'pi pi-check-circle' : 'pi pi-clock'"
+                      [label]="
+                        contractEnv.status === 'COMPLETED'
+                          ? 'Contrato Assinado'
+                          : 'Assinatura em andamento'
+                      "
+                      [routerLink]="['/signatures', contractEnv.id]"
+                    />
+                  } @else {
+                    <p-button
+                      type="button"
+                      severity="secondary"
+                      [outlined]="true"
+                      size="small"
+                      icon="pi pi-send"
+                      label="Assinar Contrato"
+                      (onClick)="openSignContractModal(row.lease.id)"
+                    />
+                  }
                 </ng-container>
                 @if (row.lease.status === 'ACTIVE') {
                   <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
@@ -227,13 +243,30 @@
           <p class="km-cell-sub">Inquilino: {{ row.tenantName }}</p>
         </div>
         <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
-          <p-button
-            type="button"
-            size="small"
-            icon="pi pi-send"
-            label="Assinar Contrato"
-            (onClick)="openSignContractModal(row.lease.id)"
-          />
+          @if (drawerContractBlockingEnvelope(); as blockingEnv) {
+            <p-button
+              type="button"
+              [severity]="blockingEnv.status === 'COMPLETED' ? 'success' : 'info'"
+              [outlined]="true"
+              size="small"
+              [icon]="blockingEnv.status === 'COMPLETED' ? 'pi pi-check-circle' : 'pi pi-clock'"
+              [label]="
+                blockingEnv.status === 'COMPLETED'
+                  ? 'Contrato Assinado'
+                  : 'Assinatura em andamento'
+              "
+              [routerLink]="['/signatures', blockingEnv.id]"
+              (onClick)="onLeaseSignaturesDrawerVisibleChange(false)"
+            />
+          } @else {
+            <p-button
+              type="button"
+              size="small"
+              icon="pi pi-send"
+              label="Assinar Contrato"
+              (onClick)="openSignContractModal(row.lease.id)"
+            />
+          }
         </ng-container>
       </div>
 
@@ -305,5 +338,5 @@
   initialDocumentType="LEASE_CONTRACT"
   [initialLeaseId]="signingLeaseId()"
   (visibleChange)="createEnvelopeModalVisible.set($event)"
-  (created)="onLeaseEnvelopeCreated()"
+  (created)="onLeaseEnvelopeCreated($event)"
 />

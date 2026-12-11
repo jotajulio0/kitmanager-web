@@ -169,7 +169,7 @@ describe('CreateEnvelopeModalComponent', () => {
     httpTesting.verify();
   });
 
-  function flushCatalog(): void {
+  function flushCatalog(envelopes: EnvelopeResponse[] = []): void {
     httpTesting
       .expectOne((r) => r.url === '/api/v1/leases')
       .flush({ data: [SAMPLE_LEASE], limit: 100, offset: 0 });
@@ -179,6 +179,9 @@ describe('CreateEnvelopeModalComponent', () => {
     httpTesting
       .expectOne((r) => r.url === '/api/v1/tenants')
       .flush({ data: [SAMPLE_TENANT], limit: 100, offset: 0 });
+    httpTesting
+      .expectOne((r) => r.url === '/api/v1/signatures')
+      .flush({ data: envelopes, total: envelopes.length, limit: 100, offset: 0 });
   }
 
   it('enforces max 3 additional signers and required readjustment_id / inspection PDF attachment_id per document_type', () => {
@@ -386,5 +389,55 @@ describe('CreateEnvelopeModalComponent', () => {
       false,
     );
     postReq.flush({ id: 'env-insp', title: 'Laudo', expires_at: '2026-12-23T15:00:00Z' });
+  });
+
+  it('disables already-signed lease options and blocks submitting duplicate contract envelopes', () => {
+    const completedEnv: EnvelopeResponse = {
+      id: 'env-done',
+      organization_id: 'org-1',
+      signature_mode: 'NATIVE_ADVANCED',
+      document_type: 'LEASE_CONTRACT',
+      lease_id: 'lease-1',
+      title: 'Contrato Kitnet 01',
+      status: 'COMPLETED',
+      original_sha256: 'a'.repeat(64),
+      original_size_bytes: 12000,
+      final_sha256: 'b'.repeat(64),
+      tsa_status: 'STAMPED',
+      sealing_attempts: 1,
+      consent_version: 'v1',
+      consent_text: 'Concordo com a assinatura eletrônica.',
+      expires_at: '2026-12-23T15:00:00Z',
+      created_at: '2026-12-08T15:00:00Z',
+      updated_at: '2026-12-08T16:00:00Z',
+    };
+
+    const fixture = TestBed.createComponent(CreateEnvelopeModalComponent);
+    fixture.componentRef.setInput('visible', true);
+    fixture.componentRef.setInput('initialDocumentType', 'LEASE_CONTRACT');
+    fixture.componentRef.setInput('initialLeaseId', 'lease-1');
+    fixture.detectChanges();
+    flushCatalog([completedEnv]);
+    fixture.detectChanges();
+
+    const cmp = fixture.componentInstance as unknown as {
+      leaseOptions: () => Array<{ label: string; value: string; disabled?: boolean }>;
+      selectedBlockingEnvelope: () => EnvelopeResponse | null;
+      form: CreateEnvelopeModalComponent['form'];
+      submit: () => void;
+    };
+
+    expect(cmp.leaseOptions()[0]?.disabled).toBe(true);
+    expect(cmp.leaseOptions()[0]?.label).toContain('Já assinado');
+    expect(cmp.selectedBlockingEnvelope()?.id).toBe('env-done');
+
+    // Fill valid landlord fields and attempt submit -> must be blocked without POSTing
+    cmp.form.controls.landlord_signer.patchValue({
+      full_name: 'Ana Locadora',
+      cpf: '529.982.247-25',
+      phone: '(11) 98765-4321',
+    });
+    cmp.submit();
+    expect(httpTesting.match((r) => r.method === 'POST' && r.url === '/api/v1/signatures').length).toBe(0);
   });
 });

@@ -459,15 +459,31 @@
                       (onClick)="downloadAmendment(item)"
                     />
                     <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
-                      <p-button
-                        type="button"
-                        severity="secondary"
-                        [outlined]="true"
-                        size="small"
-                        icon="pi pi-send"
-                        label="Enviar Aditivo p/ Assinatura"
-                        (onClick)="openSignAmendmentModal(item)"
-                      />
+                      @if (getAmendmentBlockingEnvelope(item.id); as amendEnv) {
+                        <p-button
+                          type="button"
+                          [severity]="amendEnv.status === 'COMPLETED' ? 'success' : 'info'"
+                          [outlined]="true"
+                          size="small"
+                          [icon]="amendEnv.status === 'COMPLETED' ? 'pi pi-check-circle' : 'pi pi-clock'"
+                          [label]="
+                            amendEnv.status === 'COMPLETED'
+                              ? 'Aditivo Assinado'
+                              : 'Assinatura em andamento'
+                          "
+                          (onClick)="openEnvelopeDetail(amendEnv.id)"
+                        />
+                      } @else {
+                        <p-button
+                          type="button"
+                          severity="secondary"
+                          [outlined]="true"
+                          size="small"
+                          icon="pi pi-send"
+                          label="Enviar Aditivo p/ Assinatura"
+                          (onClick)="openSignAmendmentModal(item)"
+                        />
+                      }
                     </ng-container>
                   </div>
                 </div>
@@ -507,4 +523,5 @@
   [initialLeaseId]="lease()?.id ?? null"
   [initialReadjustmentId]="signingReadjustmentId()"
   (visibleChange)="signAmendmentModalVisible.set($event)"
+  (created)="onAmendmentEnvelopeCreated($event)"
 />

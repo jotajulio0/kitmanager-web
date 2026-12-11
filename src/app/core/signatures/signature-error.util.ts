@@ -227,6 +227,24 @@ export function mapSignatureError(error: unknown, nowMs = Date.now()): MappedSig
   }
 
   if (status === 409) {
+    if (/document.*already.*signed|this document has already been signed/i.test(combined)) {
+      return buildError(
+        parsed,
+        'conflict',
+        'Documento já assinado',
+        'Este documento já foi assinado eletronicamente e não pode receber uma nova assinatura.',
+      );
+    }
+
+    if (/active signature envelope already exists/i.test(combined)) {
+      return buildError(
+        parsed,
+        'conflict',
+        'Assinatura já em andamento',
+        'Já existe um envelope de assinatura em andamento para este documento.',
+      );
+    }
+
     if (/already signed|signer.*signed/i.test(combined)) {
       return buildError(
         parsed,

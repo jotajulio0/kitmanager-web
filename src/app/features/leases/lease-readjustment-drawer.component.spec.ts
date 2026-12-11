@@ -178,6 +178,12 @@ describe('LeaseReadjustmentDrawerComponent', () => {
     const historyReq = httpTesting.expectOne('/api/v1/leases/lease-1/readjustments');
     historyReq.flush({ data: history });
 
+    if (history.length > 0) {
+      httpTesting
+        .expectOne((r) => r.url === '/api/v1/signatures')
+        .flush({ data: [], total: 0, limit: 100, offset: 0 });
+    }
+
     fixture.detectChanges();
 
     const drawer = fixture.debugElement.query(By.directive(LeaseReadjustmentDrawerComponent))

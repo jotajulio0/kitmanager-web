@@ -367,15 +367,31 @@
                 <div class="km-actions-row">
                   @if (isSignableInspectionPdf(att)) {
                     <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
-                      <p-button
-                        type="button"
-                        severity="secondary"
-                        [outlined]="true"
-                        size="small"
-                        icon="pi pi-send"
-                        label="Enviar Vistoria p/ Assinatura"
-                        (onClick)="openSignInspectionModal(att)"
-                      />
+                      @if (getInspectionBlockingEnvelope(att.id); as inspEnv) {
+                        <p-button
+                          type="button"
+                          [severity]="inspEnv.status === 'COMPLETED' ? 'success' : 'info'"
+                          [outlined]="true"
+                          size="small"
+                          [icon]="inspEnv.status === 'COMPLETED' ? 'pi pi-check-circle' : 'pi pi-clock'"
+                          [label]="
+                            inspEnv.status === 'COMPLETED'
+                              ? 'Vistoria Assinada'
+                              : 'Assinatura em andamento'
+                          "
+                          (onClick)="openEnvelopeDetail(inspEnv.id)"
+                        />
+                      } @else {
+                        <p-button
+                          type="button"
+                          severity="secondary"
+                          [outlined]="true"
+                          size="small"
+                          icon="pi pi-send"
+                          label="Enviar Vistoria p/ Assinatura"
+                          (onClick)="openSignInspectionModal(att)"
+                        />
+                      }
                     </ng-container>
                   }
                   <p-button
@@ -419,4 +435,5 @@
   [initialUnitId]="selectedUnit()?.id ?? null"
   [initialAttachmentId]="signingInspectionAttachmentId()"
   (visibleChange)="signInspectionModalVisible.set($event)"
+  (created)="onInspectionEnvelopeCreated($event)"
 />

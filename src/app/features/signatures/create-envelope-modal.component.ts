@@ -51,6 +51,7 @@ import {
   SignerResponse,
 } from '../../core/signatures/signature.models';
 import {
+  findBlockingEnvelope,
   formatSignatureCpf,
   formatSignaturePhoneBr,
   isValidSignatureCpf,
@@ -70,6 +71,7 @@ export const MAX_ADDITIONAL_SIGNERS = 3;
 interface SelectOption<T> {
   label: string;
   value: T;
+  disabled?: boolean;
 }
 
 const strictCpfValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
@@ -153,6 +155,7 @@ export class CreateEnvelopeModalComponent {
   protected readonly leases = signal<readonly LeaseResponse[]>([]);
   protected readonly units = signal<readonly UnitResponse[]>([]);
   protected readonly tenants = signal<readonly TenantResponse[]>([]);
+  protected readonly existingEnvelopes = signal<readonly EnvelopeResponse[]>([]);
   protected readonly readjustments = signal<readonly LeaseReadjustmentResponse[]>([]);
   protected readonly inspectionAttachments = signal<readonly AttachmentResponse[]>([]);
 
@@ -221,15 +224,32 @@ export class CreateEnvelopeModalComponent {
       return b.created_at.localeCompare(a.created_at);
     });
 
+    const docType = this.selectedDocumentType();
+    const envelopes = this.existingEnvelopes();
+
     return sorted.map((lease) => {
       const unitLabel =
         unitById.get(lease.unit_id)?.identifier ?? `Unidade ${lease.unit_id.slice(0, 6)}`;
       const tenantName = tenantById.get(lease.tenant_id)?.full_name ?? 'Inquilino';
       const statusLabel =
         lease.status === 'ACTIVE' ? 'Ativo' : lease.status === 'ENDED' ? 'Encerrado' : 'Cancelado';
+      const blocking =
+        docType === 'LEASE_CONTRACT'
+          ? findBlockingEnvelope(
+              envelopes,
+              (env) => env.document_type === 'LEASE_CONTRACT' && env.lease_id === lease.id,
+            )
+          : null;
+      const suffix =
+        blocking?.status === 'COMPLETED'
+          ? ' · Já assinado'
+          : blocking
+            ? ' · Assinatura em andamento'
+            : '';
       return {
-        label: `${unitLabel} · ${tenantName} (${statusLabel})`,
+        label: `${unitLabel} · ${tenantName} (${statusLabel})${suffix}`,
         value: lease.id,
+        disabled: Boolean(blocking),
       };
     });
   });
@@ -250,23 +270,88 @@ export class CreateEnvelopeModalComponent {
     return this.tenants().find((t) => t.id === lease.tenant_id) ?? null;
   });
 
-  protected readonly readjustmentOptions = computed<SelectOption<string>[]>(() =>
-    this.readjustments().map((item) => ({
-      label: `${formatYearMonthPtBr(item.effective_month)} · ${item.index_code} (${formatRateStringPtBr(item.applied_rate_percent)})`,
-      value: item.id,
-    })),
-  );
+  protected readonly readjustmentOptions = computed<SelectOption<string>[]>(() => {
+    const envelopes = this.existingEnvelopes();
+    return this.readjustments().map((item) => {
+      const blocking = findBlockingEnvelope(
+        envelopes,
+        (env) => env.document_type === 'READJUSTMENT_AMENDMENT' && env.readjustment_id === item.id,
+      );
+      const suffix =
+        blocking?.status === 'COMPLETED'
+          ? ' · Já assinado'
+          : blocking
+            ? ' · Assinatura em andamento'
+            : '';
+      return {
+        label: `${formatYearMonthPtBr(item.effective_month)} · ${item.index_code} (${formatRateStringPtBr(item.applied_rate_percent)})${suffix}`,
+        value: item.id,
+        disabled: Boolean(blocking),
+      };
+    });
+  });
 
-  protected readonly attachmentOptions = computed<SelectOption<string>[]>(() =>
-    this.inspectionAttachments().map((att) => {
+  protected readonly attachmentOptions = computed<SelectOption<string>[]>(() => {
+    const envelopes = this.existingEnvelopes();
+    return this.inspectionAttachments().map((att) => {
       const catLabel =
         att.category === 'INSPECTION_IN' ? 'Vistoria de Entrada' : 'Vistoria de Saída';
+      const blocking = findBlockingEnvelope(
+        envelopes,
+        (env) => env.document_type === 'INSPECTION_REPORT' && env.source_attachment_id === att.id,
+      );
+      const suffix =
+        blocking?.status === 'COMPLETED'
+          ? ' · Já assinado'
+          : blocking
+            ? ' · Assinatura em andamento'
+            : '';
       return {
-        label: `${att.file_name} (${catLabel})`,
+        label: `${att.file_name} (${catLabel})${suffix}`,
         value: att.id,
+        disabled: Boolean(blocking),
       };
-    }),
-  );
+    });
+  });
+
+  protected readonly selectedBlockingEnvelope = computed<EnvelopeResponse | null>(() => {
+    this.formVersion();
+    const envelopes = this.existingEnvelopes();
+    const docType = this.selectedDocumentType();
+    const leaseId = this.selectedLeaseId();
+    if (!leaseId) {
+      return null;
+    }
+
+    if (docType === 'LEASE_CONTRACT') {
+      return findBlockingEnvelope(
+        envelopes,
+        (env) => env.document_type === 'LEASE_CONTRACT' && env.lease_id === leaseId,
+      );
+    }
+
+    if (docType === 'READJUSTMENT_AMENDMENT') {
+      const readjustmentId = this.form.controls.readjustment_id.value;
+      if (!readjustmentId) {
+        return null;
+      }
+      return findBlockingEnvelope(
+        envelopes,
+        (env) =>
+          env.document_type === 'READJUSTMENT_AMENDMENT' && env.readjustment_id === readjustmentId,
+      );
+    }
+
+    const attachmentId = this.form.controls.attachment_id.value;
+    if (!attachmentId) {
+      return null;
+    }
+    return findBlockingEnvelope(
+      envelopes,
+      (env) =>
+        env.document_type === 'INSPECTION_REPORT' && env.source_attachment_id === attachmentId,
+    );
+  });
 
   protected readonly hasDuplicateCpfs = computed<boolean>(() => {
     this.formVersion();
@@ -458,7 +543,12 @@ export class CreateEnvelopeModalComponent {
     this.submitError.set(null);
     this.form.markAllAsTouched();
 
-    if (this.form.invalid || this.hasDuplicateCpfs() || this.submitting()) {
+    if (
+      this.form.invalid ||
+      this.hasDuplicateCpfs() ||
+      this.selectedBlockingEnvelope() !== null ||
+      this.submitting()
+    ) {
       return;
     }
 
@@ -557,6 +647,14 @@ export class CreateEnvelopeModalComponent {
     }
   }
 
+  protected goToBlockingEnvelope(): void {
+    const envelope = this.selectedBlockingEnvelope();
+    this.visibleChange.emit(false);
+    if (envelope) {
+      void this.router.navigate(['/signatures', envelope.id]);
+    }
+  }
+
   private initializeModal(): void {
     this.createdEnvelope.set(null);
     this.submitError.set(null);
@@ -602,13 +700,17 @@ export class CreateEnvelopeModalComponent {
       tenants: this.tenantsService
         .listTenants('', 100, 0)
         .pipe(catchError(() => of({ data: [], limit: 100, offset: 0 }))),
+      envelopes: this.signatureApi
+        .listEnvelopes({ limit: 100, offset: 0 })
+        .pipe(catchError(() => of({ data: [], total: 0, limit: 100, offset: 0 }))),
     })
       .pipe(finalize(() => this.loadingCatalog.set(false)))
       .subscribe({
-        next: ({ leases, units, tenants }) => {
+        next: ({ leases, units, tenants, envelopes }) => {
           this.leases.set(leases.data);
           this.units.set(units.data);
           this.tenants.set(tenants.data);
+          this.existingEnvelopes.set(envelopes.data ?? []);
 
           let effectiveLeaseId = leaseId;
           const unitId = this.initialUnitId();

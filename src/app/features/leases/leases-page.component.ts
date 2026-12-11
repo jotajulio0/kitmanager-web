@@ -31,6 +31,7 @@ import {
 } from '../../core/signatures/signature-error.util';
 import { EnvelopeResponse } from '../../core/signatures/signature.models';
 import {
+  findBlockingEnvelope,
   signatureDocumentTypeLabel,
   signatureEnvelopeStatusBadge,
 } from '../../core/signatures/signature.utils';
@@ -107,6 +108,7 @@ export class LeasesPageComponent implements OnInit {
   protected readonly properties = signal<readonly PropertyResponse[]>([]);
   protected readonly units = signal<readonly UnitResponse[]>([]);
   protected readonly tenants = signal<readonly TenantResponse[]>([]);
+  protected readonly contractEnvelopes = signal<readonly EnvelopeResponse[]>([]);
   protected readonly statusFilter = signal<LeaseFilter>('ALL');
   protected readonly highlightedLeaseId = signal<string | null>(null);
   protected readonly downloadingPdfId = signal<string | null>(null);
@@ -198,6 +200,35 @@ export class LeasesPageComponent implements OnInit {
     this.loadAll(shouldOpenCreate, shouldOpenReadjust ? leaseId : null);
   }
 
+  protected readonly contractEnvelopeByLeaseId = computed(() => {
+    const map = new Map<string, EnvelopeResponse>();
+    for (const lease of this.leases()) {
+      const blocking = findBlockingEnvelope(
+        this.contractEnvelopes(),
+        (env) => env.document_type === 'LEASE_CONTRACT' && env.lease_id === lease.id,
+      );
+      if (blocking) {
+        map.set(lease.id, blocking);
+      }
+    }
+    return map;
+  });
+
+  protected readonly drawerContractBlockingEnvelope = computed<EnvelopeResponse | null>(() => {
+    const row = this.signaturesDrawerRow();
+    if (!row) {
+      return null;
+    }
+    return (
+      findBlockingEnvelope(
+        this.leaseEnvelopes(),
+        (env) => env.document_type === 'LEASE_CONTRACT' && env.lease_id === row.lease.id,
+      ) ??
+      this.contractEnvelopeByLeaseId().get(row.lease.id) ??
+      null
+    );
+  });
+
   protected loadAll(openCreateAfter = false, openReadjustLeaseId: string | null = null): void {
     this.loading.set(true);
     forkJoin({
@@ -211,14 +242,18 @@ export class LeasesPageComponent implements OnInit {
       tenants: this.tenantsService
         .listTenants('', 100, 0)
         .pipe(catchError(() => of({ data: [], limit: 100, offset: 0 }))),
+      contractEnvelopes: this.signatureApi
+        .listEnvelopes({ document_type: 'LEASE_CONTRACT', limit: 100, offset: 0 })
+        .pipe(catchError(() => of({ data: [], total: 0, limit: 100, offset: 0 }))),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: ({ leases, properties, units, tenants }) => {
+        next: ({ leases, properties, units, tenants, contractEnvelopes }) => {
           this.leases.set(leases.data);
           this.properties.set(properties.data);
           this.units.set(units.data);
           this.tenants.set(tenants.data);
+          this.contractEnvelopes.set(contractEnvelopes.data ?? []);
 
           if (openCreateAfter) {
             this.createDialogVisible.set(true);
@@ -273,7 +308,8 @@ export class LeasesPageComponent implements OnInit {
     }
   }
 
-  protected onLeaseEnvelopeCreated(): void {
+  protected onLeaseEnvelopeCreated(created: EnvelopeResponse): void {
+    this.contractEnvelopes.update((list) => [created, ...list.filter((e) => e.id !== created.id)]);
     const activeRow = this.signaturesDrawerRow();
     if (this.signaturesDrawerVisible() && activeRow) {
       this.loadLeaseEnvelopes(activeRow.lease.id);

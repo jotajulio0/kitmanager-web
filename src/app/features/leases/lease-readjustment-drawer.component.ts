@@ -22,7 +22,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { Subscription, finalize } from 'rxjs';
+import { Subscription, catchError, finalize, of } from 'rxjs';
 import {
   LeaseReadjustmentResponse,
   LeaseResponse,
@@ -35,6 +35,9 @@ import {
   mapFinancialErrorAsync,
 } from '../../core/api/financial-error.util';
 import { AuthStore } from '../../core/auth/auth.store';
+import { SignatureApiService } from '../../core/signatures/signature-api.service';
+import { EnvelopeResponse } from '../../core/signatures/signature.models';
+import { findBlockingEnvelope } from '../../core/signatures/signature.utils';
 import { sanitizeFilenameSegment, triggerBlobDownload } from '../../core/utils/download.util';
 import {
   estimateRentFromRateMicros,
@@ -73,6 +76,7 @@ import { LeasesService, readjustmentIndexLabel } from './leases.service';
 })
 export class LeaseReadjustmentDrawerComponent {
   private readonly leasesService = inject(LeasesService);
+  private readonly signatureApi = inject(SignatureApiService);
   private readonly authStore = inject(AuthStore);
   private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
@@ -103,6 +107,7 @@ export class LeaseReadjustmentDrawerComponent {
   protected readonly forceRequiredByServer = signal(false);
   protected readonly signAmendmentModalVisible = signal(false);
   protected readonly signingReadjustmentId = signal<string | null>(null);
+  protected readonly amendmentEnvelopes = signal<readonly EnvelopeResponse[]>([]);
 
   // Form controls as signals
   protected readonly effectiveMonth = signal<string>(formatYearMonth(new Date()));
@@ -220,6 +225,7 @@ export class LeaseReadjustmentDrawerComponent {
 
   private previewSub: Subscription | null = null;
   private historySub: Subscription | null = null;
+  private amendmentEnvelopesSub: Subscription | null = null;
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -392,6 +398,8 @@ export class LeaseReadjustmentDrawerComponent {
     this.previewSub = null;
     this.historySub?.unsubscribe();
     this.historySub = null;
+    this.amendmentEnvelopesSub?.unsubscribe();
+    this.amendmentEnvelopesSub = null;
   }
 
   protected loadPreview(leaseId: string): void {
@@ -424,8 +432,26 @@ export class LeaseReadjustmentDrawerComponent {
     this.signAmendmentModalVisible.set(true);
   }
 
+  protected getAmendmentBlockingEnvelope(readjustmentId: string): EnvelopeResponse | null {
+    return findBlockingEnvelope(
+      this.amendmentEnvelopes(),
+      (env) =>
+        env.document_type === 'READJUSTMENT_AMENDMENT' && env.readjustment_id === readjustmentId,
+    );
+  }
+
+  protected openEnvelopeDetail(envelopeId: string): void {
+    this.visibleChange.emit(false);
+    void this.router.navigate(['/signatures', envelopeId]);
+  }
+
+  protected onAmendmentEnvelopeCreated(created: EnvelopeResponse): void {
+    this.amendmentEnvelopes.update((list) => [created, ...list.filter((e) => e.id !== created.id)]);
+  }
+
   private loadHistory(leaseId: string): void {
     this.historySub?.unsubscribe();
+    this.amendmentEnvelopesSub?.unsubscribe();
     this.loadingHistory.set(true);
     this.historyError.set(null);
 
@@ -433,11 +459,30 @@ export class LeaseReadjustmentDrawerComponent {
       .listReadjustments(leaseId)
       .pipe(finalize(() => this.loadingHistory.set(false)))
       .subscribe({
-        next: (res) => this.history.set(res.data ?? []),
+        next: (res) => {
+          const items = res.data ?? [];
+          this.history.set(items);
+          if (items.length > 0) {
+            this.loadAmendmentEnvelopes(leaseId);
+          } else {
+            this.amendmentEnvelopes.set([]);
+          }
+        },
         error: (err: unknown) => {
           this.history.set([]);
+          this.amendmentEnvelopes.set([]);
           this.historyError.set(mapFinancialError(err, 'readjustment'));
         },
+      });
+  }
+
+  private loadAmendmentEnvelopes(leaseId: string): void {
+    this.amendmentEnvelopesSub?.unsubscribe();
+    this.amendmentEnvelopesSub = this.signatureApi
+      .listEnvelopes({ lease_id: leaseId, document_type: 'READJUSTMENT_AMENDMENT', limit: 100, offset: 0 })
+      .pipe(catchError(() => of({ data: [], total: 0, limit: 100, offset: 0 })))
+      .subscribe({
+        next: (res) => this.amendmentEnvelopes.set(res.data ?? []),
       });
   }
 

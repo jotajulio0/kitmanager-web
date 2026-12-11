@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
@@ -25,6 +26,9 @@ import {
   UnitStatus,
 } from '../../core/api/api-types';
 import { parseProblemDetail } from '../../core/api/problem-detail.util';
+import { SignatureApiService } from '../../core/signatures/signature-api.service';
+import { EnvelopeResponse } from '../../core/signatures/signature.models';
+import { findBlockingEnvelope } from '../../core/signatures/signature.utils';
 import {
   ALLOWED_ATTACHMENT_ACCEPT,
   attachmentCategoryLabel,
@@ -79,6 +83,8 @@ interface CategoryOption {
 })
 export class PropertiesPageComponent implements OnInit {
   private readonly propertiesService = inject(PropertiesService);
+  private readonly signatureApi = inject(SignatureApiService);
+  private readonly router = inject(Router);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
 
@@ -108,6 +114,7 @@ export class PropertiesPageComponent implements OnInit {
   protected readonly openingAttachmentId = signal<string | null>(null);
   protected readonly signInspectionModalVisible = signal(false);
   protected readonly signingInspectionAttachmentId = signal<string | null>(null);
+  protected readonly inspectionEnvelopes = signal<readonly EnvelopeResponse[]>([]);
 
   protected readonly allowedAccept = ALLOWED_ATTACHMENT_ACCEPT;
   protected readonly formatFileSize = formatFileSize;
@@ -378,6 +385,23 @@ export class PropertiesPageComponent implements OnInit {
     this.signInspectionModalVisible.set(true);
   }
 
+  protected getInspectionBlockingEnvelope(attachmentId: string): EnvelopeResponse | null {
+    return findBlockingEnvelope(
+      this.inspectionEnvelopes(),
+      (env) =>
+        env.document_type === 'INSPECTION_REPORT' && env.source_attachment_id === attachmentId,
+    );
+  }
+
+  protected openEnvelopeDetail(envelopeId: string): void {
+    this.drawerVisible.set(false);
+    void this.router.navigate(['/signatures', envelopeId]);
+  }
+
+  protected onInspectionEnvelopeCreated(created: EnvelopeResponse): void {
+    this.inspectionEnvelopes.update((list) => [created, ...list.filter((e) => e.id !== created.id)]);
+  }
+
   protected openAttachment(attachment: AttachmentResponse): void {
     this.openingAttachmentId.set(attachment.id);
     this.propertiesService
@@ -393,7 +417,19 @@ export class PropertiesPageComponent implements OnInit {
       .listUnitAttachments(unitId)
       .pipe(finalize(() => this.loadingAttachments.set(false)))
       .subscribe({
-        next: (res) => this.unitAttachments.set(res.data),
+        next: (res) => {
+          this.unitAttachments.set(res.data);
+          if (res.data.some((att) => this.isSignableInspectionPdf(att))) {
+            this.signatureApi
+              .listEnvelopes({ document_type: 'INSPECTION_REPORT', limit: 100, offset: 0 })
+              .pipe(catchError(() => of({ data: [], total: 0, limit: 100, offset: 0 })))
+              .subscribe({
+                next: (envRes) => this.inspectionEnvelopes.set(envRes.data ?? []),
+              });
+          } else {
+            this.inspectionEnvelopes.set([]);
+          }
+        },
       });
   }
 }
