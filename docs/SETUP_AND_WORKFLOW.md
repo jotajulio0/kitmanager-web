@@ -42,8 +42,8 @@ O frontend é uma SPA estática e **não guarda segredos** — a única configur
 | **Netlify (GitHub CI)** | Conectar repositório (`netlify.toml` já configurado com Node 24) | Cadastrar `API_UPSTREAM_URL` em *Environment variables* na Netlify | Mesmas 3 variáveis acima apontando para a URL da Netlify (ou domínio próprio) |
 | **Vertra Cloud / VPS (Docker + Caddy)** | Conectar repositório (`Dockerfile` Node 24 → Caddy 2 + `vertracloud.config`) | Cadastrar `API_UPSTREAM_URL=https://<API>` no painel | Mesmas 3 variáveis acima apontando para a URL do frontend no Caddy |
 
-> **Regra de ouro para Webhooks:** `PAYMENT_WEBHOOK_BASE_URL` e o webhook de assinaturas do Mercado Pago devem apontar **direto para a API** (ex.: `https://<SUA-API>.vertraweb.app`), nunca através do proxy da Netlify.
-> Veja o passo a passo da Netlify em [`docs/DEPLOY_NETLIFY.md`](./DEPLOY_NETLIFY.md) e o da Vertra Cloud em `../kitmanager/docs/DEPLOY_VERTRA_CLOUD.md`.
+> **Regra de ouro para Webhooks:** `PAYMENT_WEBHOOK_BASE_URL` e o webhook de assinaturas do Mercado Pago devem apontar **direto para a URL pública da API**, nunca através de um proxy de CDN com timeout curto.
+> Para a referência completa das variáveis de ambiente da API, veja `../kitmanager/docs/ENV_CONFIGURATION.md`.
 
 ---
 

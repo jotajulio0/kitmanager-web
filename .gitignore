@@ -50,3 +50,6 @@ Thumbs.db
 
 # Prompts
 /prompts
+
+# Local provider-specific deploy docs (kept locally, excluded from main)
+/docs/DEPLOY_NETLIFY.md

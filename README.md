@@ -59,8 +59,7 @@ npm start
 
 | Documento | Para que serve |
 | :--- | :--- |
-| [`docs/SETUP_AND_WORKFLOW.md`](./docs/SETUP_AND_WORKFLOW.md) | Setup local, sincronização OpenAPI, **comparativo de opções de deploy** e troubleshooting |
-| [`docs/DEPLOY_NETLIFY.md`](./docs/DEPLOY_NETLIFY.md) | **Deploy rápido na Netlify** (upload manual `dist/kitmanager-web/browser` ou GitHub CI) |
+| [`docs/SETUP_AND_WORKFLOW.md`](./docs/SETUP_AND_WORKFLOW.md) | Setup local, sincronização OpenAPI, **opções de deploy (estático, CDN/proxy ou Docker/Caddy)** e troubleshooting |
 | [`docs/PROJECT.md`](./docs/PROJECT.md) | Mapa de telas, perfis de acesso (Staff RBAC, Portal e Público) e fases concluídas |
 | [`ARCHITECTURE.md`](./ARCHITECTURE.md) | Arquitetura Angular, rotas, interceptors e isolamento de sessões |
 | [`docs/SECURITY_CHECKLIST.md`](./docs/SECURITY_CHECKLIST.md) | Checklist executável de segurança frontend, XSS/Blob, cookies e LGPD |
