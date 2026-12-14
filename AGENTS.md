@@ -7,7 +7,7 @@ This file is the primary operating manual for any AI coding agent or engineer wo
 ## 1. Repository Overview
 
 - **Product:** Multi-tenant SaaS web application for Brazilian kitnet and residential rental management with **3 structurally isolated user areas**:
-  1. **Staff Admin Panel (`ADMIN`, `MANAGER`, `VIEWER`):** Dashboard KPIs & alerts, properties & units (with attachments), tenants with LGPD anonymization, leases + contract PDF + annual IPCA/IGP-M readjustments + amendment PDF, automated billing & manual idempotent settlement + receipts, expenses, multi-provider payment gateways (**Asaas API v3** and **Mercado Pago OAuth 2.0 + PKCE**), WhatsApp notification settings & delivery audit history, maintenance tickets, Financial Intelligence & **IRPF / Carnê-Leão** reports (JSON/PDF/CSV), economic indices sync (BCB SGS), team/RBAC management, and **Native Advanced Electronic Signatures**.
+  1. **Staff Admin Panel (`ADMIN`, `MANAGER`, `VIEWER`):** Dashboard KPIs, alerts, guided onboarding & CSV portfolio importer (`ImportPortfolioDialogComponent`), properties & units (ViaCEP, `NOTICE_PERIOD` status, attachments), tenants (PF/PJ CPF/CNPJ, guarantor, LGPD anonymization), leases + contract PDF + preset clauses + IPTU + annual IPCA/IGP-M/INPC readjustments + amendment PDF, automated & manual billing (`"Já recebi"`, idempotent settlement, receipts, debt agreements), expenses, multi-provider payment gateways (**Asaas API v3** and **Mercado Pago OAuth 2.0 + PKCE**), SaaS subscriptions & paywall (**14-day free trial**, `SubscriptionStore`, `KmPaywallGateComponent`, **MercadoPago.js v2** PCI-safe recurring checkout with input auto-formatting at `/settings/plan`), company profile & brand logo (`/settings/company`), WhatsApp notification settings & delivery audit history, maintenance tickets, Financial Intelligence & **12-month Cashflow Projections** (`/reports/projections`) + **IRPF / Carnê-Leão** reports (JSON/PDF/CSV), economic indices sync (BCB SGS), team/RBAC management, and **Native Advanced Electronic Signatures** (with UI re-signing guard).
   2. **Isolated Tenant Portal (`/portal/*`):** Structurally separate tenant authentication (`TENANT_PORTAL` JWT + dedicated `HttpOnly` refresh cookie), mandatory first-password change guard, home dashboard & pending-signature banner, active contract + PDF download, invoices + 2ª via Pix/Boleto + paid receipts, self-service WhatsApp opt-in/opt-out preferences, maintenance tickets with photo/PDF attachments, and in-portal electronic signature signing via WhatsApp OTP.
   3. **Unauthenticated Public Pages (`/sign/:token`, `/verify`, `/verify/:hash`):** Public electronic signature signing via 256-bit link token + CPF + WhatsApp OTP, and public SHA-256 document authenticity verification — including **100% browser-local PDF SHA-256 hashing** (`window.crypto.subtle.digest`) without uploading user PDFs.
 - **Stack (verified from [`package.json`](./package.json)):**
@@ -15,7 +15,8 @@ This file is the primary operating manual for any AI coding agent or engineer wo
   - **Language & Compiler:** TypeScript `~6.0.2` (`strict`, `noImplicitOverride`, `noPropertyAccessFromIndexSignature`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `strictTemplates`) · RxJS `~7.8.0`.
   - **UI & Styling:** PrimeNG `21.1.10` · `@primeng/themes` `21.0.4` (Aura preset customized in [`src/app/core/theme/kitmanager.preset.ts`](./src/app/core/theme/kitmanager.preset.ts)) · `primeicons` `7.0.0` · `chart.js` `^4.6.2` · modular semantic SCSS ([`src/styles/`](./src/styles/)). **Strict prohibition:** zero Tailwind CSS, PrimeFlex, or Bootstrap.
   - **OpenAPI Codegen:** `openapi-typescript` `^7.13.0` via [`scripts/sync-openapi.mjs`](./scripts/sync-openapi.mjs) (`openapi/openapi.yaml` → `src/app/core/api/schema.d.ts`).
-  - **Testing & Formatting:** Vitest `^5.0.0` + `jsdom` `^31.0.0` via `@angular/build:unit-test` · Prettier `^3.8.1` ([`.prettierrc`](./.prettierrc)).
+  - **Runtime & Build Toolchain:** Node.js **24 LTS** (pinned in [`netlify.toml`](./netlify.toml) and [`Dockerfile`](./Dockerfile)) · npm 10+.
+  - **Testing & Formatting:** Vitest `^5.0.0` + `jsdom` `^31.0.0` via `@angular/build:unit-test` · Node built-in `node --test` for deployment scripts ([`scripts/generate-netlify-redirects.spec.mjs`](./scripts/generate-netlify-redirects.spec.mjs)) · Prettier `^3.8.1` ([`.prettierrc`](./.prettierrc)).
 - **Language Policy:**
   - All code, filenames, TypeScript types, tests, comments, AI engineering docs (`AGENTS.md`, `CLAUDE.md`, `ARCHITECTURE.md`, `docs/SECURITY_CHECKLIST.md`, `docs/TESTING_GUIDE.md`), and git commits MUST be in **English**.
   - All user-facing UI labels, badges, validation messages, masks, legal consent copy, error banners, and product/onboarding docs (`README.md`, `docs/PROJECT.md`, `docs/SETUP_AND_WORKFLOW.md`) MUST be in **Brazilian Portuguese (`pt-BR`)**.
@@ -29,7 +30,7 @@ Do not guess conventions — consult the exact source file before modifying a su
 | Need | Read First |
 | :--- | :--- |
 | Module layout, routing tree, interceptors, guards, state/signal patterns, OpenAPI pipeline | [`ARCHITECTURE.md`](./ARCHITECTURE.md) |
-| Product scope, RBAC/Portal/Public flows, and complete module/screen roadmap (Phases 1–5 Part 2) | [`docs/PROJECT.md`](./docs/PROJECT.md) |
+| Product scope, RBAC/Portal/Public flows, and complete module/screen roadmap (Phases 1–6) | [`docs/PROJECT.md`](./docs/PROJECT.md) |
 | Local setup, `proxy.conf.json`, OpenAPI sync & codegen workflow, build/test commands, troubleshooting | [`docs/SETUP_AND_WORKFLOW.md`](./docs/SETUP_AND_WORKFLOW.md) |
 | Security, auth isolation, XSS/Blob safety, LGPD, anti-loop, rate limits, and public token hygiene checklist | [`docs/SECURITY_CHECKLIST.md`](./docs/SECURITY_CHECKLIST.md) |
 | Verification commands, anti-loop & interceptor test standards, and feature test matrix | [`docs/TESTING_GUIDE.md`](./docs/TESTING_GUIDE.md) |
@@ -59,17 +60,19 @@ Do not guess conventions — consult the exact source file before modifying a su
    - Use strictly ASCII decimal digits (`0-9`) for CPF, CNPJ, phone, CEP, and 6-digit OTP parsers/validators.
 5. **Strict RBAC Enforcement in UI & Routes:**
    - Gate `ADMIN`-only routes via `roleGuard(['ADMIN'])` and conditionally render write/mutation controls via `*kmHasRole="['ADMIN', 'MANAGER']"` or `*kmHasRole="['ADMIN']"` ([`has-role.directive.ts`](./src/app/shared/directives/has-role.directive.ts)).
-   - `VIEWER` MUST remain strictly read-only (never rendering create/edit/delete/sign/cancel/regenerate/retry-seal/sync controls). `MANAGER` MUST NOT access `ADMIN`-only settings (team, payment gateways, WhatsApp settings, portal provisioning, tenant LGPD anonymization, BCB index sync).
-6. **Safe DOM, XSS & PDF Blob Lifecycle:**
+   - `VIEWER` MUST remain strictly read-only (never rendering create/edit/delete/sign/cancel/regenerate/retry-seal/sync controls). `MANAGER` MUST NOT access `ADMIN`-only settings (plan/subscription, company profile/logo, team, payment gateways, WhatsApp settings, portal provisioning, tenant LGPD anonymization, BCB index sync).
+6. **Safe DOM, XSS, PCI & PDF Blob Lifecycle:**
    - NEVER use raw `innerHTML` or `DomSanitizer.bypassSecurityTrustHtml` on API or user strings.
    - Restrict `DomSanitizer.bypassSecurityTrustResourceUrl` strictly to locally generated `blob:` URLs for PDF previews, and ALWAYS revoke temporary Object URLs via `URL.revokeObjectURL(...)` using [`ManagedBlobUrl`](./src/app/core/signatures/signature.utils.ts) / `DestroyRef` / [`triggerBlobDownload`](./src/app/core/utils/download.util.ts).
-   - Validate external payment URLs and Pix QR data URIs via [`src/app/core/utils/payment-security.util.ts`](./src/app/core/utils/payment-security.util.ts) (`https://` only, strict PNG base64).
+   - Validate external payment/enterprise URLs and Pix QR data URIs via [`src/app/core/utils/payment-security.util.ts`](./src/app/core/utils/payment-security.util.ts) (`https://` only, strict PNG base64).
+   - **PCI-DSS Scope Reduction:** SaaS subscription checkout ([`PlanSettingsComponent`](./src/app/features/settings/plan-settings.component.ts)) MUST tokenize credit cards exclusively client-side via **MercadoPago.js v2** (`createCardToken`), send ONLY `card_token_id` to `POST /api/v1/subscription/checkout`, clear raw card/CVV fields on dialog close, and NEVER log or persist PAN/CVV.
 7. **LGPD & Secret Hygiene:**
    - Access tokens (`AuthStore`, `PortalAuthStore`) live **exclusively in memory** — NEVER persist JWTs, refresh tokens, public signing tokens (`/sign/:token`), raw CPFs, phones, or OTP codes to `localStorage`/`sessionStorage` or log them to `console.*`.
    - Respect one-time `public_sign_url` display UX immediately after envelope creation (`201`) and signer link regeneration (`200`).
    - Public PDF authenticity verification (`/verify`) MUST compute SHA-256 100% locally in the browser via `window.crypto.subtle.digest('SHA-256', arrayBuffer)` ([`computeBlobSha256Hex`](./src/app/core/signatures/signature.utils.ts)) and enforce the `15 MiB` client cap — NEVER upload user PDFs to the backend.
-8. **Consistent RFC 7807 Error Handling:**
-   - Parse backend `application/problem+json` errors via [`problem-detail.util.ts`](./src/app/core/api/problem-detail.util.ts) and domain mappers ([`signature-error.util.ts`](./src/app/core/signatures/signature-error.util.ts), [`payment-error.util.ts`](./src/app/core/api/payment-error.util.ts), [`financial-error.util.ts`](./src/app/core/api/financial-error.util.ts)), cleanly translating `400`, `401`, `403`, `404`, `409`, `410 Gone`, `413`, `422`, `429`, and `503` into `pt-BR` without exposing stack traces or raw upstream error strings.
+8. **Consistent RFC 7807 Error Handling & Paywall `402`:**
+   - Parse backend `application/problem+json` errors via [`problem-detail.util.ts`](./src/app/core/api/problem-detail.util.ts) and domain mappers ([`signature-error.util.ts`](./src/app/core/signatures/signature-error.util.ts), [`payment-error.util.ts`](./src/app/core/api/payment-error.util.ts), [`financial-error.util.ts`](./src/app/core/api/financial-error.util.ts)), cleanly translating `400`, `401`, `402`, `403`, `404`, `409`, `410 Gone`, `413`, `422`, `429`, and `503` into `pt-BR` without exposing stack traces or raw upstream error strings.
+   - On `402 Payment Required`, [`errorInterceptor`](./src/app/core/auth/error.interceptor.ts) calls `SubscriptionStore.markPaywalled()` and suppresses noisy toasts on `GET` reads so blurred [`KmPaywallGateComponent`](./src/app/shared/components/paywall-gate/km-paywall-gate.component.ts) overlays handle the locked state cleanly.
    - For `responseType: 'blob'` downloads, unwrap JSON error blobs via `unwrapBlobHttpError` / `mapSignatureErrorAsync`.
 9. **Feature Modularity & Angular Conventions:**
    - Every component MUST be standalone with `changeDetection: ChangeDetectionStrategy.OnPush`, `inject()` DI, Angular built-in control flow (`@if`, `@for`, `@switch`), Signals for UI state, and Reactive Forms for complex forms.
@@ -96,10 +99,13 @@ Do not guess conventions — consult the exact source file before modifying a su
    # 3. Code style formatting check on changed files (Prettier)
    npx prettier --check "src/**/*.{ts,html,scss}"
 
-   # 4. Full Vitest unit test suite (must pass 100%)
+   # 4. Deployment script unit tests (Node built-in test runner)
+   node --test scripts/generate-netlify-redirects.spec.mjs
+
+   # 5. Full Vitest unit test suite (must pass 100%)
    npm test -- --watch=false
 
-   # 5. Production static bundle build + Angular strict template check (must exit 0)
+   # 6. Production static bundle build + Angular strict template check (must exit 0)
    npm run build
    ```
 
@@ -118,3 +124,6 @@ Keep these proven failure modes top-of-mind when coding or reviewing:
 7. **Exact Public Route Parity With Backend QR Codes & WhatsApp Links:** Backend WhatsApp notifications and PDF audit-manifest QR Codes hardcode `{SIGNATURE_PUBLIC_BASE_URL}/sign/{token}` and `{SIGNATURE_PUBLIC_BASE_URL}/verify/{sha256}`. NEVER rename `/sign/:token`, `/verify`, or `/verify/:hash` in [`src/app/app.routes.ts`](./src/app/app.routes.ts).
 8. **WhatsApp-Only Electronic Signature OTP:** Electronic signature OTP supports strictly channel `WHATSAPP` with a 60-second resend cooldown (`resend_available_at`), 10-minute expiration, 5-attempt lockout, and strict 6 ASCII digits. Never expose email OTP channels or permit double-submission while `signFn` is in flight.
 9. **Refresh Token Rotation Race (Reuse Detection):** Both Staff (`POST /api/v1/auth/refresh`) and Portal (`POST /api/v1/portal/auth/refresh`) enforce server-side Refresh Token Reuse Detection. Two simultaneous refresh calls revoke the entire token family — NEVER bypass `AuthRefreshCoordinator` / `PortalAuthRefreshCoordinator` single-flight locks.
+10. **Electronic Signature Re-Signing Guard (`409 Conflict` Prevention):** Contracts, readjustment amendments, and inspection attachments with an existing `COMPLETED`, `PENDING`, or `SEALING` envelope MUST NOT allow creating a duplicate envelope — replace the trigger with a direct status badge/shortcut to the existing envelope and disable already-covered documents in [`CreateEnvelopeModalComponent`](./src/app/features/signatures/create-envelope-modal.component.ts) (re-enabling automatically if the previous envelope is `CANCELED` or `EXPIRED`).
+11. **MercadoPago.js v2 Checkout Auto-Formatting & Error Mapping:** Always auto-format card number (`4-4-4-4`), expiry (`MM/AA`), CVV (3–4 ASCII digits), and holder CPF/CNPJ in [`PlanSettingsComponent`](./src/app/features/settings/plan-settings.component.ts), clear card/CVV inputs when closing the dialog, and map Mercado Pago rejection/402 errors cleanly in `pt-BR` without exposing raw gateway payloads.
+12. **Same-Origin Static Deploy & Redirect Rule Safety:** Keep all API traffic on relative `/api/v1/*` and `/healthz` paths via same-origin reverse proxy ([`deploy/Caddyfile.vertra`](./deploy/Caddyfile.vertra) or [`scripts/generate-netlify-redirects.mjs`](./scripts/generate-netlify-redirects.mjs)) so `HttpOnly; SameSite=Strict` cookies never degrade cross-origin; always validate `API_UPSTREAM_URL` as strict `https://` with zero whitespace/credentials/query to prevent `_redirects` injection.

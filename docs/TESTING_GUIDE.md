@@ -18,10 +18,13 @@ npx tsc --noEmit -p tsconfig.app.json && npx tsc --noEmit -p tsconfig.spec.json
 # 3. Prettier formatting check on modified files
 npx prettier --check "src/**/*.{ts,html,scss}"
 
-# 4. Full unit test suite via Angular + Vitest (100% pass, non-watch)
+# 4. Deployment script unit tests (Node built-in test runner — 100% pass)
+node --test scripts/generate-netlify-redirects.spec.mjs
+
+# 5. Full unit test suite via Angular + Vitest (100% pass, non-watch)
 npm test -- --watch=false
 
-# 5. Production static SPA build + Angular strict template check (0 errors)
+# 6. Production static SPA build + Angular strict template check (0 errors)
 npm run build
 ```
 
@@ -34,7 +37,7 @@ npm run build
 
 ## 2. Five-Layer Testing Architecture
 
-The repository uses **Vitest (`^5.0.0`)** + **`jsdom` (`^31.0.0`)** via `@angular/build:unit-test`, with `provideHttpClientTesting()` (`HttpTestingController`) for deterministic, zero-network HTTP verification (currently **52 spec files / 234 tests**).
+The repository uses **Vitest (`^5.0.0`)** + **`jsdom` (`^31.0.0`)** via `@angular/build:unit-test`, with `provideHttpClientTesting()` (`HttpTestingController`) for deterministic, zero-network HTTP verification across Angular component, service, store, interceptor, and utility specs, alongside Node.js built-in `node --test` coverage for deployment scripts.
 
 | Layer | Location | What It Verifies |
 | :--- | :--- | :--- |
@@ -50,7 +53,8 @@ The repository uses **Vitest (`^5.0.0`)** + **`jsdom` (`^31.0.0`)** via `@angula
 
 | Feature Area | Spec Files | Required Scenarios Covered |
 | :--- | :--- | :--- |
-| **Staff Auth & Shell** | `auth.interceptor.spec.ts`, `app-shell.component.spec.ts`, `theme.store.spec.ts`, `km-theme-toggle.component.spec.ts`, `app.spec.ts` | Single-flight refresh lock, `401` retry once, logout redirect, theme persistence & `.km-dark` toggle, navigation section titles. |
+| **Staff Auth, Shell & SaaS Subscription** | `auth.interceptor.spec.ts`, `app-shell.component.spec.ts`, `subscription.store.spec.ts`, `theme.store.spec.ts`, `km-theme-toggle.component.spec.ts`, `app.spec.ts` | Single-flight refresh lock, `401` retry once, logout redirect, `SubscriptionStore` trial/paid/paywall state transitions, 14-day trial banner, theme persistence & `.km-dark` toggle, navigation section titles. |
+| **Deployment Scripts (Node `test`)** | `scripts/generate-netlify-redirects.spec.mjs` | Strict `https://` `API_UPSTREAM_URL` validation, injection rejection (whitespace/control chars/credentials/query/hash), `_redirects` proxy rules, and `_headers` CSP/cache output. |
 | **Properties, Units & Tenants** | `properties-page.component.spec.ts`, `property-form-dialog.component.spec.ts`, `unit-form-dialog.component.spec.ts`, `viacep.service.spec.ts`, `tenants-page.component.spec.ts`, `tenant-form-dialog.component.spec.ts`, `tenant-portal-access-panel.component.spec.ts` | ViaCEP autofill, unit attachments, `VIEWER`/`MANAGER`/`ADMIN` RBAC, LGPD anonymization gating, Portal access provisioning. |
 | **Leases & Annual Readjustment** | `leases.service.spec.ts`, `lease-readjustment-drawer.component.spec.ts`, `period.util.spec.ts` | Deflation floor badge, negative rate `allow_negative` gate, 11-month `force` confirmation, `VIEWER` read-only + amendment PDF Blob download. |
 | **Billing, Payments & Gateways** | `invoices-page.component.spec.ts`, `manual-settlement-dialog.component.spec.ts`, `mercadopago-callback.component.spec.ts`, `settings.spec.ts`, `payment-security.util.spec.ts`, `payment-error.util.spec.ts` | Multi-provider (`MERCADO_PAGO` vs `ASAAS`) billing type gating, `Idempotency-Key`, unsafe URL & QR rejection, OAuth callback handling, `MANAGER` blocked from `GET /settings/payment-gateway`. |
@@ -58,7 +62,7 @@ The repository uses **Vitest (`^5.0.0`)** + **`jsdom` (`^31.0.0`)** via `@angula
 | **Maintenance & Dashboard** | `maintenance-page.component.spec.ts`, `dashboard.component.spec.ts` | Ticket lifecycle & attachments, KPI cards, alert store sync & navigation. |
 | **Financial Intelligence & Reports** | `reports.service.spec.ts`, `reports-components.spec.ts`, `financial-error.util.spec.ts` | Cashflow, Profitability/ROI, Delinquency, Financial Statement, IRPF/Carnê-Leão JSON/PDF/CSV exports, BCB SGS sync RBAC. |
 | **Tenant Portal (Isolated)** | `portal-auth.interceptor.spec.ts`, `portal-guards.spec.ts`, `portal-home.component.spec.ts`, `portal-preferences-card.component.spec.ts`, `portal-invoice-drawer.component.spec.ts`, `portal-maintenance.component.spec.ts` | Portal refresh lock, `must_change_password` guard & `403` redirect, single-fetch invoice drawer anti-loop, 2ª via Pix/Boleto, pending signatures CTA banner, self-service WhatsApp opt-in/out. |
-| **Electronic Signatures (Staff)** | `signature-services.spec.ts`, `signatures-list-page.component.spec.ts`, `create-envelope-modal.component.spec.ts`, `signature-detail-page.component.spec.ts` | 9 Staff endpoints, `VIEWER` read-only RBAC, 3 document types, max 3 additional signers, duplicate CPF block, blank optional email omission, one-time public links modal, landlord OTP signing, regenerate link, retry seal, cancel, route-error recovery, Blob URL revocation. |
+| **Electronic Signatures (Staff)** | `signature-services.spec.ts`, `signatures-list-page.component.spec.ts`, `create-envelope-modal.component.spec.ts`, `signature-detail-page.component.spec.ts` | 9 Staff endpoints, `VIEWER` read-only RBAC, 3 document types, duplicate-document re-signing guard (`COMPLETED`/`PENDING`/`SEALING` disabled), max 3 additional signers, duplicate CPF block, blank optional email omission, one-time public links modal, landlord OTP signing, regenerate link, retry seal, cancel, route-error recovery, Blob URL revocation. |
 | **Electronic Signatures (Portal & Shared Form)** | `signature-signing-form.component.spec.ts`, `portal-signatures-list.component.spec.ts`, `portal-signature-detail.component.spec.ts` | 5 Portal endpoints, WhatsApp-only 60s countdown + `clearInterval` teardown, 6-digit ASCII OTP + mod-11 CPF + consent gate, double-submit lock, `409`/`410`/`422`/`429`/`503` banners, single-fetch anti-loop, zero extra GET after signing, Blob revocation. |
 | **Electronic Signatures (Public `/sign` & `/verify`)** | `signature-interceptor-isolation.spec.ts`, `public-sign-page.component.spec.ts`, `public-verify-page.component.spec.ts`, `signature.utils.spec.ts`, `signature-error.util.spec.ts` | 5 Public endpoints with zero `Authorization` headers & `withCredentials: false`, `404`/`410` canceled vs expired/`429` without auto-retry, local Web Crypto SHA-256 PDF hashing without upload, `> 15 MiB` & non-PDF rejection, malformed hash `400`, `valid=true`/`valid=false` & TSA/LGPD signer display. |
 

@@ -22,12 +22,12 @@ A aplicação separa estruturalmente **três experiências independentes** (rota
 | Criar/editar/excluir imóveis, unidades, inquilinos, contratos, faturas, despesas e chamados | Sim | Sim | Não |
 | Simular reajuste anual e baixar PDFs (contrato, termo aditivo, recibo, envelope) | Sim | Sim | Sim |
 | Aplicar reajuste anual e gerenciar envelopes de assinatura (criar, assinar como locador, regenerar link, tentar selagem, cancelar) | Sim | Sim | Não |
-| Configurações da organização (`/settings/*`): equipe, gateways de pagamento (Asaas / Mercado Pago OAuth) e WhatsApp | Sim | Não | Não |
+| Configurações da organização (`/settings/*`): plano e assinatura SaaS, empresa e logotipo, equipe, gateways de pagamento (Asaas / Mercado Pago OAuth) e WhatsApp | Sim | Não | Não |
 | Provisionar acesso ao Portal do Inquilino, anonimizar inquilino (LGPD) e sincronizar índices BCB | Sim | Não | Não |
 
 ---
 
-## 2. Mapa Completo de Funcionalidades por Fase (Fases 1 a 5 Parte 2)
+## 2. Mapa Completo de Funcionalidades por Fase (Fases 1 a 6)
 
 ### Fase 1 — Core MVP (Gestão Imobiliária e Financeira)
 - **Autenticação & Onboarding (`/login`, `/register`):** Login de equipe, cadastro de nova organização (CPF/CNPJ) com política de senha, restauração silenciosa de sessão no boot via cookie `HttpOnly` e modo Claro/Escuro (`ThemeStore`).
@@ -78,7 +78,7 @@ Em conformidade com a **MP nº 2.200-2/2001**, **Lei nº 14.063/2020** e **art. 
 - **Proteção contra Re-assinatura:** Contratos, aditivos de reajuste e laudos de vistoria já assinados (`COMPLETED`) ou em andamento (`PENDING`/`SEALING`) têm o botão de nova assinatura substituído por badge/atalho direto para o envelope existente e ficam desabilitados no modal de criação (reativando automaticamente apenas se o envelope anterior for cancelado ou expirar).
 
 ### Fase 6 — Launch Readiness, Assinaturas SaaS & Produtividade Comercial
-- **Assinaturas SaaS & Paywall (`/settings/plan`):** Cadastro obrigatório com CPF/CNPJ + trial gratuito de 14 dias (1 imóvel/1 unidade + contratos e faturas liberados; WhatsApp, equipe, assinaturas e importação CSV com *blur* paywall até assinatura paga), catálogo de 4 planos e checkout recorrente PCI-safe com **MercadoPago.js v2**.
+- **Assinaturas SaaS & Paywall (`/settings/plan`):** Cadastro obrigatório com CPF/CNPJ + trial gratuito de 14 dias (1 imóvel/1 unidade + contratos e faturas liberados; WhatsApp, equipe, assinaturas e importação CSV com *blur* paywall até assinatura paga), catálogo de 4 planos e checkout recorrente PCI-safe com **MercadoPago.js v2** (com auto-formatação de cartão, validade, CVV e CPF/CNPJ).
 - **Empresa e Marca (`/settings/company`):** Perfil comercial com ViaCEP, CRECI, upload de logotipo em S3/R2 e preferências de exibição nos PDFs.
 - **Financeiro & Locação Aprimorados:** Faturas manuais (`"Já recebi"`, IPTU, filtro `5d/10d/30d`), **Acordos de Dívida** parcelados, inquilinos PF/PJ + fiador, índice oficial **INPC**, cláusulas rápidas de contrato e status de unidade **`Aviso prévio` (`NOTICE_PERIOD`)**.
 - **Onboarding, Importação & Projeções:** Card guiado *"Comece em 5 minutos"*, importador CSV de carteira com *dry-run* no Dashboard e nova aba **Projeções (12m)** (`/reports/projections`) com gráfico Chart.js e exportação CSV.
