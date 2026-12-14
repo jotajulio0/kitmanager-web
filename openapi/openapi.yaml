@@ -53,6 +53,26 @@ security:
   - BearerAuth: []
 
 paths:
+  /:
+    get:
+      tags: [System]
+      operationId: rootHealthCheck
+      summary: Root liveness and database health check for PaaS edge routers
+      security: []
+      responses:
+        "200":
+          description: Service and PostgreSQL healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Service unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+
   /healthz:
     get:
       tags: [System]
