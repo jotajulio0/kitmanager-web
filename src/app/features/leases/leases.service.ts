@@ -37,6 +37,7 @@ const GUARANTEE_LABELS: Readonly<Record<GuaranteeType, string>> = {
 const READJUSTMENT_INDEX_LABELS: Readonly<Record<string, string>> = {
   IPCA: 'IPCA',
   IGPM: 'IGP-M',
+  INPC: 'INPC',
   FIXED: 'Fixo',
   MANUAL: 'Manual',
 };

@@ -6,10 +6,10 @@ This document defines the non-negotiable architectural standards for `kitmanager
 
 ## 1. Core Stack & Deployment Model
 
-- **Framework:** Modern Angular (Standalone Components only — **zero `NgModule`**).
-- **Rendering:** Pure Static SPA (**SSR disabled**), compiled to static assets for low-RAM VPS deployment behind Caddy or Nginx.
-- **UI Library:** PrimeNG (`primeng`, `@primeng/themes`, `primeicons`) + `chart.js` for financial and occupancy charts.
-- **TypeScript Strictness:** `strict`, `noImplicitOverride`, `noPropertyAccessFromIndexSignature`, `noImplicitReturns`, and `strictTemplates` enabled globally.
+- **Framework & Toolchain:** Angular 22 (Standalone Components only — **zero `NgModule`**), TypeScript 6, Node.js 24 LTS, Vitest 5 (`jsdom`).
+- **Rendering:** Pure Static SPA (**SSR disabled**), compiled to static assets (`dist/kitmanager-web/browser/`) for deployment via Docker/Caddy (`Dockerfile`, `deploy/Caddyfile.vertra`) or Netlify (`netlify.toml`, `scripts/generate-netlify-redirects.mjs`) with zero Node.js runtime RAM overhead.
+- **UI Library:** PrimeNG 21 (`primeng`, `@primeng/themes`, `primeicons`) + `chart.js` for financial, occupancy, and 12-month projection charts.
+- **TypeScript Strictness:** `strict`, `noImplicitOverride`, `noPropertyAccessFromIndexSignature`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, and `strictTemplates` enabled globally.
 - **Locale:** `pt-BR` registered globally (`LOCALE_ID = 'pt-BR'`) alongside full PrimeNG Portuguese translations (`src/app/core/theme/primeng-pt-br.ts`).
 
 ---
@@ -36,9 +36,9 @@ This document defines the non-negotiable architectural standards for `kitmanager
 - **Signals-First State:** Prefer `signal()`, `computed()`, `input()`, `output()`, and `effect()` over manual RxJS `BehaviorSubject` chains for UI state. Use RxJS where streams genuinely shine (HTTP pipelines, interceptors, debounced search).
 - **Control Flow & Injection:** Always use Angular's built-in control flow (`@if`, `@for`, `@switch`, `@defer`) and `inject()` rather than constructor injection or legacy `*ngIf`/`*ngFor` directives.
 - **Feature Boundaries:**
-  - `src/app/core/` — App-wide singletons: API contract types, HTTP interceptors, auth/session stores, theme preset, locale config.
-  - `src/app/shared/` — Pure, reusable UI components, pipes (e.g., BRL cents formatter), and directives with no feature coupling.
-  - `src/app/features/` — Lazy-loaded domain routes (dashboard, properties, units, tenants, leases, invoices, payments, expenses, reports, settings).
+  - `src/app/core/` — App-wide singletons: API contract types, HTTP interceptors, auth/session stores (`AuthStore`, `PortalAuthStore`), `SubscriptionStore`, signature API services, theme preset, locale config.
+  - `src/app/shared/` — Pure, reusable UI components (`KmPaywallGateComponent`, `SignatureSigningFormComponent`, `KmKpiCardComponent`, `KmStatusPillComponent`, etc.), pipes (BRL cents, CPF/CNPJ, phone), and directives (`*kmHasRole`, `BrlMoneyInputDirective`) with no feature coupling.
+  - `src/app/features/` — Lazy-loaded domain routes (`auth`, `dashboard`, `properties`, `tenants`, `leases`, `billing`, `maintenance`, `notifications`, `reports`, `settings`, `signatures`, `portal`, `public-signatures`).
 
 ---
 
@@ -68,7 +68,7 @@ This document defines the non-negotiable architectural standards for `kitmanager
 
 ---
 
-## 6. Local Development Proxy & Auth Cookies
+## 6. Same-Origin Proxy & Auth Cookies
 
-- `proxy.conf.json` proxies `/api` and `/healthz` to `http://localhost:8080` with `changeOrigin: false` and `secure: false`.
-- Running `npm start` serves the SPA on `http://localhost:4200`, allowing `HttpOnly` refresh cookies issued by the backend to work seamlessly as same-origin requests without CORS hacks.
+- **Development:** `proxy.conf.json` proxies `/api` and `/healthz` to `http://localhost:8080` with `changeOrigin: false` and `secure: false`. Running `npm start` serves the SPA on `http://localhost:4200`, allowing `HttpOnly` refresh cookies issued by the backend to work seamlessly as same-origin requests without CORS hacks.
+- **Production:** Both Caddy (`deploy/Caddyfile.vertra` / `deploy/Caddyfile.example`) and Netlify (`scripts/generate-netlify-redirects.mjs`) reverse-proxy `/api/*` and `/healthz` to `API_UPSTREAM_URL` on the exact same origin while attaching strict security headers and CSP, preserving `HttpOnly; Secure; SameSite=Strict` cookies.

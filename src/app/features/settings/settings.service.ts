@@ -8,9 +8,12 @@ import {
   MercadoPagoAuthorizeResponse,
   MercadoPagoCallbackRequest,
   OrgUserResponse,
+  OrganizationLogoURLResponse,
+  OrganizationProfileResponse,
   PaymentGatewayConfigResponse,
   PaymentGatewayProvider,
   RotateWebhookSecretResponse,
+  UpdateOrganizationProfileRequest,
   UpsertPaymentGatewayConfigRequest,
 } from '../../core/api/api-types';
 import { SKIP_ERROR_TOAST } from '../../core/api/http-context.tokens';
@@ -111,6 +114,38 @@ export class SettingsService {
 
   deactivateUser(userId: string): Observable<OrgUserResponse> {
     return this.api.post<OrgUserResponse>(`/organization/users/${userId}/deactivate`, null);
+  }
+
+  getOrganizationProfile(): Observable<OrganizationProfileResponse> {
+    return this.api.get<OrganizationProfileResponse>('/organization/profile');
+  }
+
+  updateOrganizationProfile(
+    payload: UpdateOrganizationProfileRequest,
+  ): Observable<OrganizationProfileResponse> {
+    return this.api.put<OrganizationProfileResponse>('/organization/profile', payload, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  getOrganizationLogoUrl(): Observable<OrganizationLogoURLResponse> {
+    return this.api.get<OrganizationLogoURLResponse>('/organization/logo', {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  uploadOrganizationLogo(file: File): Observable<OrganizationProfileResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.api.post<OrganizationProfileResponse>('/organization/logo', formData, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  deleteOrganizationLogo(): Observable<OrganizationProfileResponse> {
+    return this.api.delete<OrganizationProfileResponse>('/organization/logo', {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
   }
 
   getPaymentGatewayConfig(

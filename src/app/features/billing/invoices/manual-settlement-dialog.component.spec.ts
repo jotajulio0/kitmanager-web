@@ -21,6 +21,7 @@ const SAMPLE_INVOICE: InvoiceResponse = {
   total_due_cents: 123000,
   paid_amount_cents: 0,
   status: 'OVERDUE',
+  charge_kind: 'MONTHLY',
   created_at: '2026-11-01T00:00:00Z',
   updated_at: '2026-11-12T00:00:00Z',
 };

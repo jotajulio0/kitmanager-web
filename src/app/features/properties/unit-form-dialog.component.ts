@@ -41,6 +41,7 @@ interface StatusOption {
 const UNIT_STATUS_OPTIONS: StatusOption[] = [
   { label: 'Disponível', value: 'AVAILABLE' },
   { label: 'Ocupada', value: 'OCCUPIED' },
+  { label: 'Aviso prévio', value: 'NOTICE_PERIOD' },
   { label: 'Manutenção', value: 'MAINTENANCE' },
   { label: 'Reservada', value: 'RESERVED' },
 ];

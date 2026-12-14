@@ -230,6 +230,15 @@ export const routes: Routes = [
             data: { sectionTitle: 'Inteligência Financeira · Fluxo de Caixa' },
           },
           {
+            path: 'projections',
+            loadComponent: () =>
+              import('./features/reports/cashflow-projection-report.component').then(
+                (m) => m.CashflowProjectionReportComponent,
+              ),
+            title: 'Projeções (12 meses)',
+            data: { sectionTitle: 'Inteligência Financeira · Projeções (12 meses)' },
+          },
+          {
             path: 'profitability',
             loadComponent: () =>
               import('./features/reports/profitability-report.component').then(
@@ -304,7 +313,25 @@ export const routes: Routes = [
           {
             path: '',
             pathMatch: 'full',
-            redirectTo: 'team',
+            redirectTo: 'plan',
+          },
+          {
+            path: 'plan',
+            loadComponent: () =>
+              import('./features/settings/plan-settings.component').then(
+                (m) => m.PlanSettingsComponent,
+              ),
+            title: 'Plano e Assinatura',
+            data: { sectionTitle: 'Configurações · Plano e Assinatura' },
+          },
+          {
+            path: 'company',
+            loadComponent: () =>
+              import('./features/settings/company-settings.component').then(
+                (m) => m.CompanySettingsComponent,
+              ),
+            title: 'Empresa e Marca',
+            data: { sectionTitle: 'Configurações · Empresa' },
           },
           {
             path: 'team',

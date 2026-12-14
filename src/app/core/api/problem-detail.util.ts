@@ -40,6 +40,7 @@ const TITLE_TRANSLATIONS: Readonly<Record<string, string>> = {
   'bad request': 'Requisição inválida',
   unauthorized: 'Sessão expirada ou credenciais inválidas',
   'invalid credentials': 'Credenciais inválidas',
+  'payment required': 'Assinatura necessária',
   forbidden: 'Acesso negado',
   'not found': 'Registro não encontrado',
   'method not allowed': 'Método não permitido',
@@ -69,6 +70,14 @@ const TITLE_TRANSLATIONS: Readonly<Record<string, string>> = {
 
 const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacement]> = [
   // Auth, users, team & portal access
+  [
+    /active paid subscription|requires an active paid subscription|trial.*expired|free trial/i,
+    'Esta funcionalidade exige uma assinatura ativa. Escolha um plano em Configurações → Plano e Assinatura.',
+  ],
+  [
+    /property limit|unit limit|plan limit/i,
+    'Você atingiu o limite do seu plano atual. Faça upgrade em Configurações → Plano e Assinatura para continuar.',
+  ],
   [
     /user.*email.*already (registered|exists|in use)|email.*already (registered|exists|in use)|duplicate.*email/i,
     'Já existe um usuário cadastrado com este e-mail.',
@@ -255,6 +264,18 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
   [
     /idempotency/i,
     'Conflito de idempotência: esta requisição já foi enviada com dados diferentes.',
+  ],
+  [
+    /sandbox checkout requires.*test buyer email|testuser\.com|real or test users/i,
+    'Em modo de teste (Sandbox), informe o e-mail de uma Conta de Teste compradora do Mercado Pago (@testuser.com).',
+  ],
+  [
+    /payer email cannot be the same account|payer_equals_collector/i,
+    'Não é possível assinar usando o mesmo e-mail da conta vendedora do Mercado Pago. Informe outro e-mail de comprador.',
+  ],
+  [
+    /subscription payment was not authorized|payment.*not authorized/i,
+    'O pagamento da assinatura não foi autorizado pelo Mercado Pago. Confira os dados do cartão (e, em modo Sandbox, use o e-mail de uma conta de teste @testuser.com) e tente novamente.',
   ],
   [
     /asaas|mercado\s*pago|payment (gateway|provider)/i,
@@ -450,6 +471,8 @@ function defaultTitleForStatus(status: number): string {
       return 'Requisição inválida';
     case 401:
       return 'Sessão expirada ou credenciais inválidas';
+    case 402:
+      return 'Assinatura necessária';
     case 403:
       return 'Acesso negado';
     case 404:
@@ -485,6 +508,8 @@ function defaultDetailForStatus(status: number): string {
       return 'A requisição enviada contém dados inválidos. Revise as informações e tente novamente.';
     case 401:
       return 'Faça login novamente para continuar.';
+    case 402:
+      return 'Esta funcionalidade está disponível apenas para contas com assinatura ativa. Escolha um plano para liberar.';
     case 403:
       return 'Você não tem permissão para executar esta ação.';
     case 404:

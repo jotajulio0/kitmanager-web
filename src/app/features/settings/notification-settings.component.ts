@@ -36,6 +36,7 @@ import {
   formatPhoneBr,
   isValidBrazilianPhone,
 } from '../../core/utils/document.util';
+import { KmPaywallGateComponent } from '../../shared/components/paywall-gate/km-paywall-gate.component';
 import { KmStatusPillComponent } from '../../shared/components/status-pill/km-status-pill.component';
 import {
   NotificationsService,
@@ -95,6 +96,7 @@ const notificationConfigCrossValidator: ValidatorFn = (
     ProgressBarModule,
     SkeletonModule,
     ToggleSwitchModule,
+    KmPaywallGateComponent,
     KmStatusPillComponent,
   ],
   templateUrl: './notification-settings.component.html',

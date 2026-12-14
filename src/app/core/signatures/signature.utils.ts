@@ -1,6 +1,7 @@
 import { DestroyRef } from '@angular/core';
 import { KmPillTone } from '../../shared/components/status-pill/km-status-pill.component';
 import {
+  EnvelopeResponse,
   SignatureDocumentType,
   SignatureEnvelopeStatus,
   SignatureEventType,
@@ -146,6 +147,35 @@ export function signatureEventTypeLabel(
     return 'Evento';
   }
   return lookupRecord(EVENT_TYPE_LABELS, type) ?? 'Evento de assinatura';
+}
+
+export function isBlockingEnvelopeStatus(
+  status: SignatureEnvelopeStatus | string | null | undefined,
+): boolean {
+  return status === 'COMPLETED' || status === 'PENDING' || status === 'SEALING';
+}
+
+/**
+ * Finds a blocking envelope (COMPLETED prioritized over PENDING/SEALING) matching predicate.
+ * Envelopes that were CANCELED or EXPIRED do not block creating a new signature envelope.
+ */
+export function findBlockingEnvelope(
+  envelopes: readonly EnvelopeResponse[],
+  predicate: (envelope: EnvelopeResponse) => boolean,
+): EnvelopeResponse | null {
+  let activeMatch: EnvelopeResponse | null = null;
+  for (const envelope of envelopes) {
+    if (!isBlockingEnvelopeStatus(envelope.status) || !predicate(envelope)) {
+      continue;
+    }
+    if (envelope.status === 'COMPLETED') {
+      return envelope;
+    }
+    if (!activeMatch) {
+      activeMatch = envelope;
+    }
+  }
+  return activeMatch;
 }
 
 /**

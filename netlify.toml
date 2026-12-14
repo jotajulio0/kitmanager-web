@@ -1,0 +1,14 @@
+# KitManager Web — Netlify Configuration
+#
+# Supports both:
+#   1. Manual local build + drag-and-drop of dist/kitmanager-web/browser/
+#      (scripts/generate-netlify-redirects.mjs writes _redirects and _headers inside dist/)
+#   2. Future GitHub continuous deployment on Netlify
+#      (set API_UPSTREAM_URL in Netlify Site configuration -> Environment variables)
+
+[build]
+  command = "npm run build:netlify"
+  publish = "dist/kitmanager-web/browser"
+
+[build.environment]
+  NODE_VERSION = "24"

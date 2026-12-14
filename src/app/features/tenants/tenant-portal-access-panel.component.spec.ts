@@ -15,6 +15,7 @@ const BASE_TENANT: TenantResponse = {
   organization_id: 'org-1',
   full_name: 'Maria Oliveira',
   cpf: '52998224725',
+  document_type: 'CPF',
   rg: '12.345.678-9',
   phone: '11987654321',
   email: 'maria@email.com',

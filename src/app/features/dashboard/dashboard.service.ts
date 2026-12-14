@@ -9,6 +9,7 @@ import {
   ListInvoicesResponse,
   ListTenantsResponse,
   ListUnitsResponse,
+  PortfolioImportReport,
   UnitMetrics,
 } from '../../core/api/api-types';
 import { DashboardAlertsStore } from '../../core/state/dashboard-alerts.store';
@@ -43,7 +44,7 @@ export interface FinancialChartBucket {
 }
 
 export interface UnitDistributionRow {
-  key: 'occupied' | 'available' | 'reserved' | 'maintenance';
+  key: 'occupied' | 'available' | 'notice_period' | 'reserved' | 'maintenance';
   label: string;
   count: number;
   percent: number;
@@ -255,6 +256,14 @@ export function buildUnitDistribution(units: UnitMetrics): readonly UnitDistribu
       tone: 'success',
     },
     {
+      key: 'notice_period',
+      label: 'Aviso prévio',
+      count: units.notice_period ?? 0,
+      percent: computeSafePercent(units.notice_period ?? 0, total),
+      color: '#f97316',
+      tone: 'warning',
+    },
+    {
       key: 'reserved',
       label: 'Reservadas',
       count: units.reserved,
@@ -277,6 +286,14 @@ export function buildUnitDistribution(units: UnitMetrics): readonly UnitDistribu
 export class DashboardService {
   private readonly api = inject(ApiClientService);
   private readonly alertsStore = inject(DashboardAlertsStore);
+
+  importPortfolioCsv(file: File, dryRun: boolean): Observable<PortfolioImportReport> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.api.post<PortfolioImportReport>('/imports/portfolio', formData, {
+      params: { dry_run: dryRun },
+    });
+  }
 
   loadDashboardData(): Observable<DashboardDataSnapshot> {
     const today = new Date();

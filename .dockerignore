@@ -1,0 +1,15 @@
+.git
+.gitignore
+.angular
+.vscode
+.idea
+node_modules
+dist
+coverage
+out-tsc
+tmp
+*.log
+*.spec.ts
+.env
+.env.*
+README.md

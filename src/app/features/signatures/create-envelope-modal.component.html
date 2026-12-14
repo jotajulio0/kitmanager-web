@@ -123,6 +123,7 @@
               [options]="leaseOptions()"
               optionLabel="label"
               optionValue="value"
+              optionDisabled="disabled"
               placeholder="Selecione um contrato"
               [filter]="true"
               filterBy="label"
@@ -157,6 +158,7 @@
                   [options]="readjustmentOptions()"
                   optionLabel="label"
                   optionValue="value"
+                  optionDisabled="disabled"
                   placeholder="Selecione o reajuste"
                   [fluid]="true"
                   appendTo="body"
@@ -191,6 +193,7 @@
                   [options]="attachmentOptions()"
                   optionLabel="label"
                   optionValue="value"
+                  optionDisabled="disabled"
                   placeholder="Selecione o PDF de vistoria"
                   [fluid]="true"
                   appendTo="body"
@@ -466,6 +469,40 @@
         </div>
       </section>
 
+      @if (selectedBlockingEnvelope(); as blockingEnv) {
+        <div class="km-sig-banner km-sig-banner--warning" role="alert">
+          <i
+            [class]="blockingEnv.status === 'COMPLETED' ? 'pi pi-check-circle' : 'pi pi-clock'"
+            aria-hidden="true"
+          ></i>
+          <div>
+            <strong>
+              {{
+                blockingEnv.status === 'COMPLETED'
+                  ? 'Este documento já foi assinado'
+                  : 'Assinatura já em andamento'
+              }}
+            </strong>
+            <p>
+              {{
+                blockingEnv.status === 'COMPLETED'
+                  ? 'Este documento já possui um envelope concluído e selado, portanto não pode receber uma nova assinatura.'
+                  : 'Já existe um envelope de assinatura em andamento para este documento. Cancele o anterior caso precise gerar um novo.'
+              }}
+            </p>
+            <p-button
+              type="button"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              icon="pi pi-eye"
+              label="Abrir Envelope Existente"
+              (onClick)="goToBlockingEnvelope()"
+            />
+          </div>
+        </div>
+      }
+
       @if (hasDuplicateCpfs()) {
         <div class="km-sig-banner km-sig-banner--danger" role="alert">
           <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
@@ -500,7 +537,7 @@
           icon="pi pi-send"
           [label]="submitting() ? 'Criando envelope...' : 'Criar Envelope de Assinatura'"
           [loading]="submitting()"
-          [disabled]="submitting() || hasDuplicateCpfs()"
+          [disabled]="submitting() || hasDuplicateCpfs() || selectedBlockingEnvelope() !== null"
         />
       </div>
     </form>
