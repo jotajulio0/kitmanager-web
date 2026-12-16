@@ -219,6 +219,7 @@ describe('Dashboard', () => {
     let router: Router;
 
     beforeEach(async () => {
+      window.localStorage.removeItem('km_onboarding_dismissed');
       await TestBed.configureTestingModule({
         imports: [DashboardComponent],
         providers: [
@@ -235,6 +236,7 @@ describe('Dashboard', () => {
     });
 
     afterEach(() => {
+      window.localStorage.removeItem('km_onboarding_dismissed');
       httpTesting.verify();
     });
 
@@ -300,6 +302,36 @@ describe('Dashboard', () => {
       expect(navigateSpy).toHaveBeenCalledWith(['/billing/invoices'], {
         queryParams: { invoiceId: 'inv-2' },
       });
+    });
+
+    it('dismisses the Comece em 5 minutos card and persists across reloads', () => {
+      const fixture = TestBed.createComponent(DashboardComponent);
+      fixture.detectChanges();
+
+      flushDashboardRequests(EMPTY_SUMMARY, [], []);
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.textContent).toContain('Comece em 5 minutos');
+
+      const closeBtn = el.querySelector(
+        'button[aria-label="Fechar guia Comece em 5 minutos"]'
+      ) as HTMLButtonElement | null;
+      expect(closeBtn).toBeTruthy();
+      closeBtn?.click();
+      fixture.detectChanges();
+
+      expect(el.textContent).not.toContain('Comece em 5 minutos');
+      expect(window.localStorage.getItem('km_onboarding_dismissed')).toBe('1');
+
+      // Re-mounting the component respects the saved dismissal state.
+      const reloaded = TestBed.createComponent(DashboardComponent);
+      reloaded.detectChanges();
+      flushDashboardRequests(EMPTY_SUMMARY, [], []);
+      reloaded.detectChanges();
+      expect((reloaded.nativeElement as HTMLElement).textContent).not.toContain(
+        'Comece em 5 minutos'
+      );
     });
   });
 });

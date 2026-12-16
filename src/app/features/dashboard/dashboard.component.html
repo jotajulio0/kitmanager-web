@@ -54,10 +54,22 @@
             Complete os passos abaixo para automatizar cobranças, contratos e notificações da sua carteira.
           </p>
         </div>
-        <km-status-pill
-          [label]="(onboarding()?.completed_steps ?? 0) + ' de ' + (onboarding()?.total_steps ?? 5) + ' concluídos'"
-          tone="info"
-        />
+        <div class="km-onboarding-head__actions">
+          <km-status-pill
+            [label]="(onboarding()?.completed_steps ?? 0) + ' de ' + (onboarding()?.total_steps ?? 5) + ' concluídos'"
+            tone="info"
+          />
+          <p-button
+            type="button"
+            icon="pi pi-times"
+            severity="secondary"
+            [text]="true"
+            [rounded]="true"
+            size="small"
+            ariaLabel="Fechar guia Comece em 5 minutos"
+            (onClick)="dismissOnboarding()"
+          />
+        </div>
       </div>
 
       <p-progressbar

@@ -19,6 +19,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { finalize } from 'rxjs';
 import { ThemeStore } from '../../core/theme/theme.store';
+import { AuthStore } from '../../core/auth/auth.store';
 import { formatCentsToBrl } from '../../core/utils/money.util';
 import { KmEmptyStateComponent } from '../../shared/components/empty-state/km-empty-state.component';
 import { KmKpiCardComponent } from '../../shared/components/kpi-card/km-kpi-card.component';
@@ -81,6 +82,7 @@ interface LegendSeriesItem {
 })
 export class DashboardComponent implements OnInit {
   private readonly dashboardService = inject(DashboardService);
+  private readonly authStore = inject(AuthStore);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly themeStore = inject(ThemeStore);
@@ -90,9 +92,13 @@ export class DashboardComponent implements OnInit {
   protected readonly period = signal<DashboardPeriod>('monthly');
   protected readonly hiddenSeries = signal<ReadonlySet<SeriesKey>>(new Set());
   protected readonly importDialogVisible = signal(false);
+  protected readonly onboardingDismissed = signal<boolean>(false);
 
   protected readonly onboarding = computed(() => this.summary()?.onboarding ?? null);
   protected readonly showOnboarding = computed(() => {
+    if (this.onboardingDismissed()) {
+      return false;
+    }
     const ob = this.onboarding();
     return Boolean(ob && ob.completed_steps < ob.total_steps);
   });
@@ -108,7 +114,7 @@ export class DashboardComponent implements OnInit {
     return [
       {
         key: 'property',
-        label: 'Cadastrar imóvel e unidade',
+        label: 'Cadastrar empreendimento e unidade',
         done: Boolean(ob?.has_property && ob?.has_unit),
         route: '/properties',
       },
@@ -408,7 +414,35 @@ export class DashboardComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.onboardingDismissed.set(this.readOnboardingDismissed());
     this.loadData();
+  }
+
+  protected dismissOnboarding(): void {
+    this.onboardingDismissed.set(true);
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(this.onboardingDismissStorageKey(), '1');
+      }
+    } catch {
+      // Ignore storage errors (private browsing / quota restrictions).
+    }
+  }
+
+  private onboardingDismissStorageKey(): string {
+    const orgId = this.authStore.user()?.organizationId;
+    return orgId ? `km_onboarding_dismissed_${orgId}` : 'km_onboarding_dismissed';
+  }
+
+  private readOnboardingDismissed(): boolean {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        return window.localStorage.getItem(this.onboardingDismissStorageKey()) === '1';
+      }
+    } catch {
+      return false;
+    }
+    return false;
   }
 
   protected loadData(): void {
