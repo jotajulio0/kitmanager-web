@@ -164,7 +164,7 @@ function formatCepMask(value: string): string {
 
       <form class="km-dialog-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
         <div class="km-field">
-          <label class="km-field__label" for="prop-name">Nome do imóvel *</label>
+          <label class="km-field__label" for="prop-name">Nome do empreendimento *</label>
           <input
             id="prop-name"
             pInputText
@@ -301,7 +301,7 @@ function formatCepMask(value: string): string {
 
           <div class="km-field">
             <label class="km-field__label" for="prop-estimated-value">
-              Valor estimado do imóvel (opcional — para ROI/Yield)
+              Valor estimado do empreendimento (opcional — para ROI/Yield)
             </label>
             <input
               id="prop-estimated-value"
@@ -340,7 +340,7 @@ function formatCepMask(value: string): string {
           />
           <p-button
             type="submit"
-            [label]="property() ? 'Salvar alterações' : 'Criar imóvel'"
+            [label]="property() ? 'Salvar alterações' : 'Criar empreendimento'"
             icon="pi pi-check"
             [loading]="saving()"
             [disabled]="saving() || cepLookupState() === 'not_found'"
@@ -368,7 +368,7 @@ export class PropertyFormDialogComponent {
   readonly cepLookupState = signal<CepLookupState>('idle');
 
   protected readonly dialogTitle = computed(() =>
-    this.property() ? 'Editar Imóvel' : 'Novo Imóvel',
+    this.property() ? 'Editar Empreendimento' : 'Novo Empreendimento',
   );
 
   protected readonly form = this.fb.nonNullable.group({
@@ -515,7 +515,7 @@ export class PropertyFormDialogComponent {
       next: (savedProp) => {
         this.messageService.add({
           severity: 'success',
-          summary: editing ? 'Imóvel atualizado' : 'Imóvel criado',
+          summary: editing ? 'Empreendimento atualizado' : 'Empreendimento criado',
           detail: `${savedProp.name} salvo com sucesso.`,
         });
         this.saved.emit(savedProp);

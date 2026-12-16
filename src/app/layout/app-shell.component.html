@@ -102,7 +102,7 @@
             pInputText
             type="search"
             class="km-search-box__input"
-            placeholder="Buscar imóveis, unidades, inquilinos..."
+            placeholder="Buscar empreendimentos, unidades, inquilinos..."
             [value]="shellAlerts.searchQuery()"
             (input)="onSearchInput($event)"
           />
@@ -161,13 +161,13 @@
           @if (subscriptionStore.trialExpired()) {
             <span>
               <strong>Seu teste gratuito de 14 dias encerrou.</strong> Assine um plano para liberar
-              contratos, cobranças, WhatsApp e novos imóveis.
+              contratos, cobranças, WhatsApp e novos empreendimentos.
             </span>
           } @else {
             <span>
               <strong>Teste gratuito de 14 dias:</strong>
               restam <strong>{{ subscriptionStore.trialDaysRemaining() }}</strong>
-              {{ subscriptionStore.trialDaysRemaining() === 1 ? 'dia' : 'dias' }} (1 imóvel, contratos e cobranças liberados).
+              {{ subscriptionStore.trialDaysRemaining() === 1 ? 'dia' : 'dias' }} (1 empreendimento, 1 unidade, contratos e cobranças liberados).
               Assine a partir de R$ 39,90/mês para liberar WhatsApp, equipe e mais unidades.
             </span>
           }

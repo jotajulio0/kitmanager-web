@@ -141,7 +141,7 @@ describe('mapPaymentError (pt-BR RFC 7807 error mapper)', () => {
       error: makeHttpError(422, 'Property zip_code and street are required for Boleto'),
       expectedKind: 'validation',
       expectedDetail:
-        'Verifique os dados obrigatórios da cobrança (incluindo o endereço completo do imóvel para emissão de Boleto).',
+        'Verifique os dados obrigatórios da cobrança (incluindo o endereço completo do empreendimento para emissão de Boleto).',
     },
     {
       name: '429 OAuth rate limit',

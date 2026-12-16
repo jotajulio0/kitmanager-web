@@ -272,7 +272,7 @@ describe('Dashboard', () => {
       expect(text).toContain('R$ 0,00');
       expect(text).toContain('0%');
       expect(text).toContain('Em dia');
-      expect(text).toContain('Comece cadastrando seu primeiro imóvel');
+      expect(text).toContain('Comece cadastrando seu primeiro empreendimento');
       expect(alertsStore.totalCount()).toBe(0);
     });
 

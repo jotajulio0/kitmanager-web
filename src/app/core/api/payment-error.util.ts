@@ -340,7 +340,7 @@ export function mapPaymentError(error: unknown, context: PaymentErrorContext): M
         parsed,
         'validation',
         'Dados obrigatórios incompletos',
-        'Verifique os dados obrigatórios da cobrança (incluindo o endereço completo do imóvel para emissão de Boleto).',
+        'Verifique os dados obrigatórios da cobrança (incluindo o endereço completo do empreendimento para emissão de Boleto).',
       );
     }
 
@@ -350,7 +350,7 @@ export function mapPaymentError(error: unknown, context: PaymentErrorContext): M
         'validation',
         'Erro de validação',
         context === 'staff-charge' || context === 'portal-charge'
-          ? 'Verifique os dados obrigatórios da cobrança (incluindo o endereço completo do imóvel para emissão de Boleto).'
+          ? 'Verifique os dados obrigatórios da cobrança (incluindo o endereço completo do empreendimento para emissão de Boleto).'
           : parsed.fieldErrors.map((fe) => fe.message).join(' '),
       );
     }
@@ -364,7 +364,7 @@ export function mapPaymentError(error: unknown, context: PaymentErrorContext): M
       'validation',
       'Dados inválidos',
       context === 'staff-charge' || context === 'portal-charge'
-        ? 'Verifique os dados obrigatórios da cobrança (incluindo o endereço completo do imóvel para emissão de Boleto).'
+        ? 'Verifique os dados obrigatórios da cobrança (incluindo o endereço completo do empreendimento para emissão de Boleto).'
         : 'Revise os dados informados e tente novamente.',
     );
   }

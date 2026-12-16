@@ -101,7 +101,7 @@ import { SettingsService } from './settings.service';
     <km-paywall-gate
       feature="team_invite"
       title="Gestão de Equipe exclusiva para assinantes"
-      description="Adicione gerentes e visualizadores com permissões granulares para colaborar na administração dos seus imóveis."
+      description="Adicione gerentes e visualizadores com permissões granulares para colaborar na administração dos seus empreendimentos."
     >
     <div class="km-team-header">
       <div>

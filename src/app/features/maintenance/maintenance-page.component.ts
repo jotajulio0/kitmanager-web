@@ -185,7 +185,7 @@ export class MaintenancePageComponent implements OnInit {
   }
 
   protected getLocationLabel(ticket: TicketResponse): string {
-    const prop = this.propertyById().get(ticket.property_id)?.name ?? 'Imóvel';
+    const prop = this.propertyById().get(ticket.property_id)?.name ?? 'Empreendimento';
     const unit = ticket.unit_id ? this.unitById().get(ticket.unit_id)?.identifier : null;
     return unit ? `${prop} · ${unit}` : `${prop} · Área comum`;
   }

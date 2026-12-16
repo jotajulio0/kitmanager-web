@@ -96,7 +96,7 @@ const SAMPLE_CSV =
     >
       <div class="km-import-stack">
         <p class="km-page-subtitle" style="margin: 0">
-          Migre seus imóveis, unidades, inquilinos e contratos ativos de uma só vez (até 500 linhas por arquivo, máximo 2 MB).
+          Migre seus empreendimentos, unidades, inquilinos e contratos ativos de uma só vez (até 500 linhas por arquivo, máximo 2 MB).
           Primeiro validamos a planilha em modo simulação (dry-run) antes de gravar.
         </p>
 
@@ -168,7 +168,7 @@ const SAMPLE_CSV =
             </div>
             @if (!rep.dry_run) {
               <div class="km-import-stat">
-                <span class="km-import-stat__label">Imóveis</span>
+                <span class="km-import-stat__label">Empreendimentos</span>
                 <span class="km-import-stat__value km-numeric">{{ rep.created_properties }}</span>
               </div>
               <div class="km-import-stat">
@@ -302,7 +302,7 @@ export class ImportPortfolioDialogComponent {
             this.messageService?.add({
               severity: 'success',
               summary: 'Carteira importada',
-              detail: `${rep.created_properties} imóvel(is), ${rep.created_units} unidade(s) e ${rep.created_leases} contrato(s) criados.`,
+              detail: `${rep.created_properties} empreendimento(s), ${rep.created_units} unidade(s) e ${rep.created_leases} contrato(s) criados.`,
             });
           }
         },

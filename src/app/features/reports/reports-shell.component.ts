@@ -90,7 +90,7 @@ function resolveReportsTab(url: string): ReportsTabValue {
       >
         @if (showPropertyFilter()) {
           <div class="km-property-filter">
-            <label class="km-property-filter__label" for="reports-property-select">Imóvel</label>
+            <label class="km-property-filter__label" for="reports-property-select">Empreendimento</label>
             <p-select
               inputId="reports-property-select"
               [ngModel]="filterStore.selectedPropertyId()"
@@ -98,7 +98,7 @@ function resolveReportsTab(url: string): ReportsTabValue {
               [options]="filterStore.propertyOptions()"
               optionLabel="label"
               optionValue="value"
-              placeholder="Todos os imóveis"
+              placeholder="Todos os empreendimentos"
               [loading]="filterStore.loadingProperties()"
               [fluid]="true"
               appendTo="body"

@@ -123,7 +123,7 @@ const PRIORITY_OPTIONS: { label: string; value: TicketPriority }[] = [
 
         <div class="km-form-grid">
           <div class="km-field">
-            <label class="km-field__label" for="ticket-prop">Imóvel *</label>
+            <label class="km-field__label" for="ticket-prop">Empreendimento *</label>
             <p-select
               inputId="ticket-prop"
               formControlName="property_id"

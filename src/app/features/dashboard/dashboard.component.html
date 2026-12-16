@@ -161,14 +161,14 @@
   @if (!loading() && isEmptyPortfolio()) {
     <km-empty-state
       icon="pi pi-building"
-      title="Comece cadastrando seu primeiro imóvel"
-      description="Ainda não há imóveis, unidades, contratos ou faturas registrados nesta organização. Cadastre seu primeiro imóvel para acompanhar ocupação e fluxo financeiro aqui."
+      title="Comece cadastrando seu primeiro empreendimento"
+      description="Ainda não há empreendimentos, unidades, contratos ou faturas registrados nesta organização. Cadastre seu primeiro empreendimento para acompanhar ocupação e fluxo financeiro aqui."
     >
       <ng-container *kmHasRole="['ADMIN', 'MANAGER']">
         <p-button
           type="button"
           icon="pi pi-plus"
-          label="Cadastrar imóvel"
+          label="Cadastrar empreendimento"
           (onClick)="goToProperties()"
         />
       </ng-container>
@@ -337,7 +337,7 @@
               severity="secondary"
               [outlined]="true"
               [fluid]="true"
-              label="Ver imóveis →"
+              label="Ver empreendimentos →"
               (onClick)="goToProperties()"
             />
           </div>

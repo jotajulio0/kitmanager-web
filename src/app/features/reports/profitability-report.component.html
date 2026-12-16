@@ -154,8 +154,8 @@
       <section class="km-card">
         <km-empty-state
           icon="pi pi-percentage"
-          title="Nenhum imóvel encontrado para análise"
-          description="Cadastre imóveis e unidades para acompanhar a rentabilidade e o retorno sobre patrimônio."
+          title="Nenhum empreendimento encontrado para análise"
+          description="Cadastre empreendimentos e unidades para acompanhar a rentabilidade e o retorno sobre patrimônio."
         />
       </section>
     } @else {
@@ -257,7 +257,7 @@
             @if (isPropertyExpanded(prop.property_id)) {
               <div class="km-units-breakdown">
                 @if (prop.units.length === 0) {
-                  <p class="km-cell-sub">Nenhuma unidade vinculada a este imóvel.</p>
+                  <p class="km-cell-sub">Nenhuma unidade vinculada a este empreendimento.</p>
                 } @else {
                   <p-table
                     [value]="prop.units"

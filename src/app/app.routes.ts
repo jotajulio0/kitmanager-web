@@ -145,8 +145,8 @@ export const routes: Routes = [
           import('./features/properties/properties-page.component').then(
             (m) => m.PropertiesPageComponent,
           ),
-        title: 'Imóveis',
-        data: { sectionTitle: 'Imóveis' },
+        title: 'Empreendimentos',
+        data: { sectionTitle: 'Empreendimentos' },
       },
       {
         path: 'tenants',

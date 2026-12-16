@@ -87,7 +87,7 @@ export class RegisterComponent {
   );
 
   protected readonly organizationPlaceholder = computed(() =>
-    this.documentType() === 'CPF' ? 'Ex.: Residencial Flores' : 'Ex.: Horizonte Imóveis Ltda'
+    this.documentType() === 'CPF' ? 'Ex.: Residencial Flores' : 'Ex.: Horizonte Empreendimentos Ltda'
   );
 
   protected readonly documentLabel = computed(() =>

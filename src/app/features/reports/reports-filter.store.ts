@@ -21,7 +21,7 @@ export class ReportsFilterStore {
   readonly loadingProperties = this._loadingProperties.asReadonly();
 
   readonly propertyOptions = computed<PropertyFilterOption[]>(() => [
-    { label: 'Todos os imóveis', value: null },
+    { label: 'Todos os empreendimentos', value: null },
     ...this._properties().map((prop) => ({
       label: prop.name,
       value: prop.id,

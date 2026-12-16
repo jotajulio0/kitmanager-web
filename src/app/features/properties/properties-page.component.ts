@@ -226,7 +226,7 @@ export class PropertiesPageComponent implements OnInit {
 
   protected confirmDeleteProperty(property: PropertyResponse): void {
     this.confirmationService.confirm({
-      header: 'Excluir imóvel',
+      header: 'Excluir empreendimento',
       message: `Deseja excluir "${property.name}"? Esta ação só é permitida se não houver contratos ativos nas unidades.`,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Excluir',
@@ -237,7 +237,7 @@ export class PropertiesPageComponent implements OnInit {
           next: () => {
             this.messageService.add({
               severity: 'success',
-              summary: 'Imóvel excluído',
+              summary: 'Empreendimento excluído',
               detail: `${property.name} foi removido.`,
             });
             this.loadWorkspace(null);
@@ -249,7 +249,7 @@ export class PropertiesPageComponent implements OnInit {
               summary: problem.status === 409 ? 'Não é possível excluir' : problem.title,
               detail:
                 problem.status === 409
-                  ? 'Este imóvel possui unidades com contratos ativos. Encerre os contratos antes de excluir.'
+                  ? 'Este empreendimento possui unidades com contratos ativos. Encerre os contratos antes de excluir.'
                   : problem.detail,
               life: 6000,
             });

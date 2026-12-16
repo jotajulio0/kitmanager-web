@@ -31,7 +31,7 @@ interface RawProblemPayload extends Partial<ProblemDetail> {
 type DetailReplacement = string | ((match: RegExpMatchArray) => string);
 
 const PORTUGUESE_HINT_REGEX =
-  /[áàâãéêíóôõúç]|\b(não|já|informe|inválid[oa]|obrigatóri[oa]|tente novamente|faça login|permissão|encontrad[oa]|fatura|contrato|inquilino|unidade|imóvel|senha|e-mail|usuário|organização|chamado|despesa|cobrança|recibo|arquivo|campo|selecione)\b/i;
+  /[áàâãéêíóôõúç]|\b(não|já|informe|inválid[oa]|obrigatóri[oa]|tente novamente|faça login|permissão|encontrad[oa]|fatura|contrato|inquilino|unidade|imóvel|empreendimento|senha|e-mail|usuário|organização|chamado|despesa|cobrança|recibo|arquivo|campo|selecione)\b/i;
 
 const ENGLISH_HINT_REGEX =
   /\b(must|should|cannot|can't|already|invalid|required|missing|failed|failure|unable|please|does not|do not|is not|are not|not found|not allowed|not enabled|not configured|not available|too many|too large|too short|too long|exceeds|expired|locked|disabled|inactive|unauthorized|forbidden|conflict|duplicate|malformed|unexpected|error|timeout|timed out|unavailable|at least|at most|greater than|less than|between|characters|bad request|unprocessable|unsupported|payload|request|server|user|email|password|token|account|lease|invoice|tenant|unit|property|ticket|expense|charge|attachment)\b/i;
@@ -148,7 +148,7 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
   // Properties & units
   [
     /property.*active lease|cannot delete property.*active/i,
-    'Não é possível excluir o imóvel pois há unidades com contrato ativo.',
+    'Não é possível excluir o empreendimento pois há unidades com contrato ativo.',
   ],
   [
     /unit.*active lease|cannot delete unit.*active/i,
@@ -156,10 +156,10 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
   ],
   [
     /unit.*identifier.*already|duplicate unit|unit.*already exists/i,
-    'Já existe uma unidade com este identificador neste imóvel.',
+    'Já existe uma unidade com este identificador neste empreendimento.',
   ],
   [/unit.*(not available|occupied)/i, 'A unidade selecionada não está disponível para locação.'],
-  [/\bproperty not found\b/i, 'Imóvel não encontrado.'],
+  [/\bproperty not found\b/i, 'Empreendimento não encontrado.'],
   [/\bunit not found\b/i, 'Unidade não encontrada.'],
 
   // Tenants
@@ -430,7 +430,7 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   item_type: 'Tipo de item',
   readjustment_index: 'Índice de reajuste',
   guarantee_type: 'Tipo de garantia',
-  property_id: 'Imóvel',
+  property_id: 'Empreendimento',
   unit_id: 'Unidade',
   tenant_id: 'Inquilino',
   lease_id: 'Contrato',

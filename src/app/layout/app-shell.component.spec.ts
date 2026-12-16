@@ -84,7 +84,7 @@ describe('AppShellComponent', () => {
       firstChild: null;
     } = {
       snapshot: {
-        data: { sectionTitle: 'Imóveis' },
+        data: { sectionTitle: 'Empreendimentos' },
       },
       firstChild: null,
     };
@@ -108,7 +108,7 @@ describe('AppShellComponent', () => {
     const fixture = TestBed.createComponent(AppShellComponent);
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.resolveCurrentSection()).toBe('Imóveis');
+    expect(fixture.componentInstance.resolveCurrentSection()).toBe('Empreendimentos');
 
     childRoute.snapshot = { data: { section: 'Faturas' } };
     expect(fixture.componentInstance.resolveCurrentSection()).toBe('Faturas');
@@ -205,7 +205,7 @@ describe('AppShellComponent', () => {
               {
                 path: 'properties',
                 component: StubPageComponent,
-                data: { sectionTitle: 'Imóveis' },
+                data: { sectionTitle: 'Empreendimentos' },
               },
               {
                 path: 'settings',
@@ -232,7 +232,7 @@ describe('AppShellComponent', () => {
     expect(getBreadcrumb()).toBe('Visão Geral');
 
     await harness.navigateByUrl('/properties');
-    expect(getBreadcrumb()).toBe('Imóveis');
+    expect(getBreadcrumb()).toBe('Empreendimentos');
 
     await harness.navigateByUrl('/settings/payments');
     expect(getBreadcrumb()).toBe('Configurações · Pagamentos (Asaas)');
