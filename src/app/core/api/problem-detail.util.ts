@@ -75,8 +75,20 @@ const DETAIL_TRANSLATION_RULES: ReadonlyArray<readonly [RegExp, DetailReplacemen
     'Esta funcionalidade exige uma assinatura ativa. Escolha um plano em Configurações → Plano e Assinatura.',
   ],
   [
+    /monthly electronic signature quota reached|signature.*quota/i,
+    'Você atingiu o limite mensal de assinaturas eletrônicas do seu plano atual. Faça upgrade em Configurações → Plano e Assinatura.',
+  ],
+  [
+    /cannot switch to a plan whose property limit is below/i,
+    'Não é possível migrar para este plano porque você possui mais empreendimentos ativos do que o limite permitido.',
+  ],
+  [
+    /cannot switch to a plan whose unit limit is below/i,
+    'Não é possível migrar para este plano porque você possui mais unidades ativas do que o limite permitido.',
+  ],
+  [
     /property limit|unit limit|plan limit/i,
-    'Você atingiu o limite do seu plano atual. Faça upgrade em Configurações → Plano e Assinatura para continuar.',
+    'Você atingiu o limite de empreendimentos ou unidades do seu plano atual. Faça upgrade em Configurações → Plano e Assinatura para continuar.',
   ],
   [
     /user.*email.*already (registered|exists|in use)|email.*already (registered|exists|in use)|duplicate.*email/i,

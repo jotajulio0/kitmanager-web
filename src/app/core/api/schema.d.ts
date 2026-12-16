@@ -4033,6 +4033,8 @@ export interface components {
             max_units?: number | null;
             /** Format: int32 */
             monthly_whatsapp_quota?: number | null;
+            /** Format: int32 */
+            monthly_signature_quota?: number | null;
             is_popular: boolean;
             contact_only: boolean;
             features: string[];
@@ -4050,6 +4052,10 @@ export interface components {
             whatsapp_used_month: number;
             /** Format: int32 */
             monthly_whatsapp_quota: number;
+            /** Format: int64 */
+            signatures_used_month: number;
+            /** Format: int32 */
+            monthly_signature_quota: number;
         };
         SubscriptionFeatureAccess: {
             leases: boolean;

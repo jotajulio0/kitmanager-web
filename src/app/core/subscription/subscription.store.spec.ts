@@ -20,11 +20,13 @@ function makeStatus(paid: boolean, trialExpired = false): SubscriptionStatusResp
     checkout_enabled: true,
     usage: {
       properties_used: 1,
-      max_properties: paid ? null : 1,
+      max_properties: paid ? 2 : 1,
       units_used: 1,
-      max_units: paid ? 10 : 1,
+      max_units: paid ? 5 : 1,
       whatsapp_used_month: 0,
-      monthly_whatsapp_quota: paid ? 100 : 0,
+      monthly_whatsapp_quota: paid ? 50 : 0,
+      signatures_used_month: 0,
+      monthly_signature_quota: paid ? 5 : 0,
     },
     features: {
       leases: leasesAndBilling,

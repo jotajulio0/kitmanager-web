@@ -372,7 +372,7 @@ function loadMercadoPagoSdk(): Promise<MercadoPagoConstructor> {
               } @else {
                 Período de teste gratuito de 14 dias · restam
                 <strong>{{ sub.trial_days_remaining }}</strong>
-                {{ sub.trial_days_remaining === 1 ? 'dia' : 'dias' }} (1 imóvel, contratos e faturas liberados).
+                {{ sub.trial_days_remaining === 1 ? 'dia' : 'dias' }} (1 empreendimento, 1 unidade, contratos e faturas liberados).
               }
             </p>
           </div>
@@ -395,7 +395,7 @@ function loadMercadoPagoSdk(): Promise<MercadoPagoConstructor> {
         <section class="km-usage-grid" aria-label="Consumo do plano">
           <div class="km-card km-usage-card">
             <div class="km-usage-card__head">
-              <span>Imóveis cadastrados</span>
+              <span>Empreendimentos cadastrados</span>
               <span class="km-usage-card__value km-numeric">
                 {{ sub.usage.properties_used }} /
                 {{ sub.usage.max_properties === null || sub.usage.max_properties === undefined ? 'Ilimitado' : sub.usage.max_properties }}
@@ -424,13 +424,27 @@ function loadMercadoPagoSdk(): Promise<MercadoPagoConstructor> {
 
           <div class="km-card km-usage-card">
             <div class="km-usage-card__head">
-              <span>Notificações WhatsApp (mês)</span>
+              <span>Mensagens WhatsApp (mês)</span>
               <span class="km-usage-card__value km-numeric">
                 {{ sub.usage.whatsapp_used_month }} / {{ sub.usage.monthly_whatsapp_quota }}
               </span>
             </div>
             <p-progressbar
               [value]="whatsappPercent()"
+              [showValue]="false"
+              [style]="{ height: '6px' }"
+            />
+          </div>
+
+          <div class="km-card km-usage-card">
+            <div class="km-usage-card__head">
+              <span>Assinaturas eletrônicas (mês)</span>
+              <span class="km-usage-card__value km-numeric">
+                {{ sub.usage.signatures_used_month }} / {{ sub.usage.monthly_signature_quota }}
+              </span>
+            </div>
+            <p-progressbar
+              [value]="signaturesPercent()"
               [showValue]="false"
               [style]="{ height: '6px' }"
             />
@@ -446,12 +460,14 @@ function loadMercadoPagoSdk(): Promise<MercadoPagoConstructor> {
               [class.km-plan-card--current]="sub.is_paid_active && sub.plan_code === plan.code"
             >
               @if (plan.is_popular) {
-                <span class="km-plan-card__badge">Mais popular</span>
+                <span class="km-plan-card__badge">Plano popular</span>
               }
 
               <div>
                 <h3 class="km-plan-card__name">{{ plan.name }}</h3>
-                <p class="km-plan-card__desc">{{ plan.description }}</p>
+                @if (plan.description) {
+                  <p class="km-plan-card__desc">{{ plan.description }}</p>
+                }
 
                 <div class="km-plan-card__price">
                   @if (plan.contact_only) {
@@ -527,7 +543,7 @@ function loadMercadoPagoSdk(): Promise<MercadoPagoConstructor> {
           <div>
             <strong>{{ plan.name }}</strong>
             <div style="font-size: 0.78rem; color: var(--km-text-muted)">
-              Até {{ plan.max_units }} unidades · {{ plan.monthly_whatsapp_quota }} mensagens WhatsApp/mês
+              Até {{ plan.max_properties }} empreendimentos · Até {{ plan.max_units }} unidades · {{ plan.monthly_whatsapp_quota }} WhatsApp/mês · {{ plan.monthly_signature_quota }} assinaturas/mês
             </div>
           </div>
           <strong class="km-numeric" style="font-size: 1.1rem">
@@ -745,6 +761,14 @@ export class PlanSettingsComponent implements OnInit {
       return 0;
     }
     return Math.min(100, Math.round((u.whatsapp_used_month / u.monthly_whatsapp_quota) * 100));
+  });
+
+  protected readonly signaturesPercent = computed(() => {
+    const u = this.status()?.usage;
+    if (!u || !u.monthly_signature_quota) {
+      return 0;
+    }
+    return Math.min(100, Math.round((u.signatures_used_month / u.monthly_signature_quota) * 100));
   });
 
   ngOnInit(): void {

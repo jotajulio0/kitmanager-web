@@ -6723,6 +6723,7 @@ components:
         max_properties: { type: integer, format: int32, nullable: true }
         max_units: { type: integer, format: int32, nullable: true }
         monthly_whatsapp_quota: { type: integer, format: int32, nullable: true }
+        monthly_signature_quota: { type: integer, format: int32, nullable: true }
         is_popular: { type: boolean }
         contact_only: { type: boolean }
         features:
@@ -6731,7 +6732,7 @@ components:
 
     SubscriptionUsageMetrics:
       type: object
-      required: [properties_used, units_used, max_units, whatsapp_used_month, monthly_whatsapp_quota]
+      required: [properties_used, units_used, max_units, whatsapp_used_month, monthly_whatsapp_quota, signatures_used_month, monthly_signature_quota]
       properties:
         properties_used: { type: integer, format: int64 }
         max_properties: { type: integer, format: int32, nullable: true }
@@ -6739,6 +6740,8 @@ components:
         max_units: { type: integer, format: int32 }
         whatsapp_used_month: { type: integer, format: int64 }
         monthly_whatsapp_quota: { type: integer, format: int32 }
+        signatures_used_month: { type: integer, format: int64 }
+        monthly_signature_quota: { type: integer, format: int32 }
 
     SubscriptionFeatureAccess:
       type: object
